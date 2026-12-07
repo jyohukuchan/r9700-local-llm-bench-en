@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
-  "default_snapshot_id": "2026-12-07_996383a0",
-  "notice": "Published benchmark configurations and measured results.",
+  "default_snapshot_id": "2026-12-08_ed01e320",
+  "notice": "Published benchmark configurations and measured results (1× R9700 engine comparison & 1× R9700 throughput unified at pp2048→tg512; KV tiering & multi-turn re-measured on shelf ed01e320 4.01 bpw; 2×/4× R9700 cards carried forward from 2026-12-07 pp512→tg256).",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -20,14 +20,24 @@
   ],
   "snapshots": [
     {
+      "commit": "ed01e320",
+      "date": "2026-12-08",
+      "file": "data/snapshots/2026-12-08_ed01e320.json",
+      "id": "2026-12-08_ed01e320",
+      "label": "Latest (2026-12-08)",
+      "note": "Measured results from 2026-12-08 (shelf ed01e320 · 4.01 bpw Hybrid HC: 1× R9700 unified pp2048→tg512; 2×/4× R9700 carried forward from 2026-12-07 pp512→tg256)",
+      "role": "latest",
+      "short_label": "Latest"
+    },
+    {
       "commit": "996383a0",
       "date": "2026-12-07",
       "file": "data/snapshots/2026-12-07_996383a0.json",
       "id": "2026-12-07_996383a0",
-      "label": "Latest (2026-12-07)",
-      "note": "Measured results from 2026-12-07 (shelf 996383a0)",
-      "role": "latest",
-      "short_label": "Latest"
+      "label": "1d ago (2026-12-07)",
+      "note": "Measured results from 2026-12-07 (shelf 996383a0 · pp512→tg256)",
+      "role": "history",
+      "short_label": "1d ago"
     }
   ]
 }
