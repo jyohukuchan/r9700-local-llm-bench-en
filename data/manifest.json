@@ -1,0 +1,33 @@
+{
+  "data_mode": "measured",
+  "default_snapshot_id": "2026-12-07_996383a0",
+  "notice": "Published benchmark configurations and measured results.",
+  "project": "shelf",
+  "schema_version": "1.1",
+  "title": "R9700 Local LLM Benchmark",
+  "default_compare_ids": [],
+  "long_context_lengths": [
+    "2Ki",
+    "16Ki",
+    "128Ki"
+  ],
+  "concurrency_levels": [
+    1,
+    2,
+    4,
+    8,
+    16
+  ],
+  "snapshots": [
+    {
+      "commit": "996383a0",
+      "date": "2026-12-07",
+      "file": "data/snapshots/2026-12-07_996383a0.json",
+      "id": "2026-12-07_996383a0",
+      "label": "Latest (2026-12-07)",
+      "note": "Measured results from 2026-12-07 (shelf 996383a0)",
+      "role": "latest",
+      "short_label": "Latest"
+    }
+  ]
+}
