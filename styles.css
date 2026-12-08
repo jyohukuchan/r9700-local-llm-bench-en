@@ -660,6 +660,14 @@ body {
   flex-shrink: 0;
 }
 
+.snapshot-rule-note {
+  flex: 1 0 100%;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 /* Main Content Flow */
 .main-content {
   margin-top: 16px;
@@ -2204,6 +2212,14 @@ body {
   border-bottom: 1px solid var(--border-subtle);
 }
 
+.eng-pareto-section + .eng-pareto-section {
+  border-top: none;
+}
+
+.eng-speed-kld-section {
+  background: transparent;
+}
+
 .eng-pareto-head {
   display: flex;
   flex-wrap: wrap;
@@ -2295,8 +2311,15 @@ body {
   cursor: pointer;
 }
 
-.eng-pareto-hit:hover {
+.eng-pareto-hit:hover,
+.eng-pareto-hit:focus-visible {
   fill: var(--accent-soft);
+  outline: none;
+}
+
+.eng-pareto-hit:focus-visible {
+  stroke: var(--accent);
+  stroke-width: 1.8;
 }
 
 .tt-pareto-badge {

@@ -235,7 +235,23 @@
     engSummaryClosedFiltered: (sel, tot) => `Show engine summary table (${sel} / ${tot} configs)`,
     engSummaryOpenFiltered: (sel, tot) => `Hide engine summary table (${sel} / ${tot} configs)`,
     ttPrefillBadge: (ctx) => `Prefill · ${ctx}`,
-    ttPrefillAllCtxTitle: "Prefill by Context Length (tok/s)"
+    ttPrefillAllCtxTitle: "Prefill by Context Length (tok/s)",
+    snapshotRuleNote:
+      "Shows 1 representative snapshot each for 1, 2, 4, and 6 days before Latest (uses the newest run when multiple exist on the same day)",
+    engSpeedKldTitle: "c=1 Decode Speed vs KLD vs Official BF16 (Speed & Accuracy Pareto)",
+    engSpeedKldSub: (n, chain) =>
+      `Lower-right means faster c=1 decode and higher accuracy (lower KLD). Dashed line connects the ${n} Pareto-optimal configurations (${chain}).`,
+    engSpeedKldAria: (model) => `${model} c=1 Decode speed vs KLD scatter plot with Pareto frontier`,
+    engSpeedKldXAxis: "c=1 Decode Speed [tok/s] (Faster →)",
+    engSpeedKldYAxis: "KLD (all) vs Official BF16 (Lower is better)",
+    engSpeedKldHint: "↘ Lower-right is better (Faster Decode · Higher Accuracy)",
+    engSpeedKldLegendAria: "c=1 Decode vs KLD Pareto scatter legend",
+    engSpeedKldPointAria: (name, speed, kld) => `${name}: c=1 Decode ${speed} tok/s, KLD ${kld}`,
+    ttModeLabel: "Mode / Config:",
+    ttC1DecodeLabel: "c=1 Decode:",
+    ttPeakVramLabel: "VRAM (Peak):",
+    ttSpeedKldOnFrontier: "On the Pareto frontier (non-dominated in c=1 decode speed and accuracy)",
+    ttSpeedKldDominated: "Dominated by another configuration in both c=1 decode speed and accuracy"
   };
 
   const I18N = I18N_EN;
@@ -392,6 +408,7 @@
     kvAccChartEngines: new Set(KV_ACC_DEFAULT_CHART_ENGINES),
     expandedKvAccTables: new Set(),
     pleAccEngineFilter: "all",
+    tooltipPinned: false,
     pleAccSort: "engine", // "engine" | "kld" | "size"
     expandedPleAccTables: new Set()
   };
@@ -810,6 +827,30 @@
     return Math.floor(ms / 86400000);
   }
 
+  function getSnapshotTimestamp(entry) {
+    if (!entry || typeof entry !== "object") return "";
+    for (const key of ["measured_utc", "timestamp_utc", "updated_utc"]) {
+      const val = entry[key];
+      if (typeof val === "string" && val.trim()) return val.trim();
+    }
+    return "";
+  }
+
+  function pickNewestSnapshot(list) {
+    if (!Array.isArray(list) || !list.length) return null;
+    let best = list[0];
+    let bestTs = getSnapshotTimestamp(best);
+    for (let i = 1; i < list.length; i += 1) {
+      const cand = list[i];
+      const candTs = getSnapshotTimestamp(cand);
+      if (candTs && (!bestTs || candTs > bestTs)) {
+        best = cand;
+        bestTs = candTs;
+      }
+    }
+    return best;
+  }
+
   function resolveCompareSlots() {
     const manifest = state.manifest;
     if (!manifest || !Array.isArray(manifest.snapshots)) {
@@ -831,23 +872,23 @@
     const dailySlots = COMPARE_DAY_SLOTS.map((days, idx) => {
       let matched = null;
       if (baseDayNum !== null) {
-        matched =
-          candidates.find((s) => {
-            if (usedIds.has(s.id)) return false;
-            const dNum = parseIsoDateDayNum(s.date);
-            return dNum !== null && baseDayNum - dNum === days;
-          }) || null;
+        const sameDayMatches = candidates.filter((s) => {
+          if (usedIds.has(s.id)) return false;
+          const dNum = parseIsoDateDayNum(s.date);
+          return dNum !== null && baseDayNum - dNum === days;
+        });
+        matched = pickNewestSnapshot(sameDayMatches);
       }
-      if (!matched) {
+      if (!matched && baseDayNum === null) {
         const expectedShort = I18N.daysAgo(days);
-        matched =
-          candidates.find((s) => {
-            if (usedIds.has(s.id)) return false;
-            return (
-              s.short_label === expectedShort ||
-              (typeof s.label === "string" && s.label.startsWith(`${expectedShort} `))
-            );
-          }) || null;
+        const labelMatches = candidates.filter((s) => {
+          if (usedIds.has(s.id)) return false;
+          return (
+            s.short_label === expectedShort ||
+            (typeof s.label === "string" && s.label.startsWith(`${expectedShort} `))
+          );
+        });
+        matched = pickNewestSnapshot(labelMatches);
       }
       if (matched) {
         usedIds.add(matched.id);
@@ -855,12 +896,8 @@
       return { days, styleIdx: idx, snap: matched };
     });
 
-    const extraSnapshots = candidates
-      .filter((s) => !usedIds.has(s.id))
-      .map((snap, extraIdx) => ({
-        snap,
-        styleIdx: COMPARE_DAY_SLOTS.length + extraIdx
-      }));
+    // Strictly cap comparison slots to 1/2/4/6 days before Latest (1 representative each).
+    const extraSnapshots = [];
 
     const styleIndexById = new Map();
     const orderedHistoryIds = [];
@@ -869,10 +906,6 @@
         styleIndexById.set(slot.snap.id, slot.styleIdx);
         orderedHistoryIds.push(slot.snap.id);
       }
-    }
-    for (const extra of extraSnapshots) {
-      styleIndexById.set(extra.snap.id, extra.styleIdx);
-      orderedHistoryIds.push(extra.snap.id);
     }
 
     return { dailySlots, extraSnapshots, styleIndexById, orderedHistoryIds };
@@ -937,7 +970,7 @@
     if (!manifest) return;
 
     const baseMeta = getSnapshotMeta(state.baseSnapshotId);
-    const { dailySlots, extraSnapshots } = resolveCompareSlots();
+    const { dailySlots } = resolveCompareSlots();
 
     const parts = [];
     if (baseMeta) {
@@ -982,20 +1015,7 @@
       }
     });
 
-    extraSnapshots.forEach(({ snap, styleIdx }) => {
-      const checked = state.selectedOverlayIds.has(snap.id);
-      const chipDash = OVERLAY_CHIP_DASHES[styleIdx % OVERLAY_CHIP_DASHES.length];
-      parts.push(`
-        <label class="snap-pill overlay ${checked ? "selected" : ""}" data-compare-extra="true" title="${escapeHtml(snap.note || "")}">
-          <input type="checkbox" data-overlay-id="${escapeHtml(snap.id)}" ${checked ? "checked" : ""} />
-          <svg class="line-sample" viewBox="0 0 26 8" aria-hidden="true">
-            <line x1="1" y1="4" x2="25" y2="4" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${chipDash}" opacity="0.9" />
-          </svg>
-          <span>${escapeHtml(snap.label || snap.id)}</span>
-          <span class="snap-commit">${escapeHtml(snap.commit)}</span>
-        </label>
-      `);
-    });
+    parts.push(`<div class="snapshot-rule-note" data-snapshot-rule-note="true">${escapeHtml(I18N.snapshotRuleNote)}</div>`);
 
     dom.snapshotSelector.innerHTML = parts.join("");
   }
@@ -2718,6 +2738,64 @@
     `;
   }
 
+  function computeEngineSpeedKldPareto(engines) {
+    const points = (engines || [])
+      .map((eng) => {
+        const c1 = getSeriesValue(eng, 1, "per_user");
+        const kld = eng?.kld_vs_bf16;
+        if (typeof c1 !== "number" || !Number.isFinite(c1) || typeof kld !== "number" || !Number.isFinite(kld)) {
+          return null;
+        }
+        return { eng, x: c1, y: kld };
+      })
+      .filter(Boolean);
+
+    // Lower-right is optimal: higher c=1 Decode (x) and lower KLD (y)
+    const frontier = points
+      .filter((pt) => {
+        return !points.some(
+          (other) =>
+            other !== pt &&
+            other.x >= pt.x &&
+            other.y <= pt.y &&
+            (other.x > pt.x || other.y < pt.y)
+        );
+      })
+      .sort((a, b) => a.x - b.x || a.y - b.y);
+
+    const frontierIds = new Set(frontier.map((pt) => pt.eng.id));
+    return { points, frontier, frontierIds };
+  }
+
+  function computeEngineSpeedScatterXScale(values) {
+    if (!values.length) {
+      return { min: 50, max: 250, ticks: [50, 100, 150, 200, 250] };
+    }
+    const minVal = Math.min(...values);
+    const maxVal = Math.max(...values);
+    const rawSpan = Math.max(20, maxVal - minVal);
+    const step =
+      rawSpan <= 50
+        ? 10
+        : rawSpan <= 110
+          ? 20
+          : rawSpan <= 220
+            ? 25
+            : rawSpan <= 450
+              ? 50
+              : 100;
+    const min = Math.max(0, Math.floor((minVal - rawSpan * 0.14) / step) * step);
+    let max = Math.ceil((maxVal + rawSpan * 0.14) / step) * step;
+    if (max - min < step * 2) {
+      max = min + step * 2;
+    }
+    const ticks = [];
+    for (let v = min; v <= max + 1e-9; v += step) {
+      ticks.push(Number(v.toFixed(1)));
+    }
+    return { min, max, ticks };
+  }
+
   function computeEngineVramKldPareto(engines) {
     const points = (engines || [])
       .filter(
@@ -2796,7 +2874,12 @@
     return { min, max, ticks };
   }
 
-  function placeVramKldScatterLabels(plottedPts, frontierPts, bounds) {
+  function placeEngineScatterLabels(plottedPts, frontierPts, bounds, options = {}) {
+    const formatSub =
+      typeof options.formatSub === "function"
+        ? options.formatSub
+        : (pt) => `${formatNum(pt.x, 2)} GiB · ${formatKld(pt.y)}`;
+    const preferParetoSide = options.preferParetoSide || "bottom-left";
     const placedBoxes = [];
     const placements = new Map();
 
@@ -2820,7 +2903,7 @@
 
     for (const pt of pointOrder) {
       const nameStr = String(pt.eng.name || pt.eng.id);
-      const subStr = `${formatNum(pt.x, 2)} GiB · ${formatKld(pt.y)}`;
+      const subStr = formatSub(pt);
       const wName = nameStr.length * 7.4 + 8;
       const wSub = subStr.length * 6.1 + 6;
       const boxW = Math.max(wName, wSub);
@@ -2853,7 +2936,9 @@
         const y1 = y0 + boxH;
 
         let cost = cand.pref * 3;
-        if (pt.isPareto && cand.anchor === "end" && cand.dy > 0) {
+        if (pt.isPareto && preferParetoSide === "bottom-left" && cand.anchor === "end" && cand.dy > 0) {
+          cost -= 5;
+        } else if (pt.isPareto && preferParetoSide === "bottom-right" && cand.anchor === "end" && cand.dy < 0) {
           cost -= 5;
         }
 
@@ -2905,6 +2990,186 @@
     }
 
     return placements;
+  }
+
+  function placeVramKldScatterLabels(plottedPts, frontierPts, bounds) {
+    return placeEngineScatterLabels(plottedPts, frontierPts, bounds, {
+      formatSub: (pt) => `${formatNum(pt.x, 2)} GiB · ${formatKld(pt.y)}`,
+      preferParetoSide: "bottom-left"
+    });
+  }
+
+  function buildEngineSpeedKldScatterSvg(card, paretoData, overlayIds = []) {
+    const pareto = paretoData || computeEngineSpeedKldPareto(getVisibleEngines(card));
+    if (!pareto.points.length) return "";
+
+    const W = 800;
+    const H = 440;
+    const pad = { top: 44, right: 44, bottom: 56, left: 78 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const allX = pareto.points.map((p) => p.x);
+    const allY = pareto.points.map((p) => p.y);
+    const overlayEntries = [];
+    for (const ovId of overlayIds || []) {
+      const ovCard = findMatchingEngineCompareCard(ovId, card.id);
+      if (!ovCard) continue;
+      const histIdx = getHistoryIndex(ovId);
+      const style = OVERLAY_CHART_STYLES[histIdx % OVERLAY_CHART_STYLES.length];
+      for (const pt of pareto.points) {
+        const ovEng = findMatchingEngineEntry(ovCard, pt.eng.id);
+        if (!ovEng) continue;
+        const ovX = getSeriesValue(ovEng, 1, "per_user");
+        const ovY = ovEng.kld_vs_bf16;
+        if (typeof ovX === "number" && Number.isFinite(ovX) && typeof ovY === "number" && Number.isFinite(ovY)) {
+          allX.push(ovX);
+          allY.push(ovY);
+          overlayEntries.push({ engId: pt.eng.id, currX: pt.x, currY: pt.y, ovX, ovY, style });
+        }
+      }
+    }
+
+    const xScale = computeEngineSpeedScatterXScale(allX);
+    const yScale = computeEngineScatterYScale(allY);
+    const xSpan = Math.max(1e-6, xScale.max - xScale.min);
+    const ySpan = Math.max(1e-6, yScale.max - yScale.min);
+    const xPos = (v) => pad.left + ((v - xScale.min) / xSpan) * plotW;
+    const yPos = (v) => pad.top + plotH * (1 - (v - yScale.min) / ySpan);
+    const bgSurface = getCssVar("--bg-surface") || "#111621";
+
+    const gridSvg = [];
+    for (const v of yScale.ticks) {
+      const y = yPos(v);
+      const isBottom = Math.abs(v - yScale.min) < 1e-9;
+      gridSvg.push(
+        `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" class="${isBottom ? "chart-axis" : "chart-grid"}" />`
+      );
+      gridSvg.push(
+        `<text x="${pad.left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="chart-tick-label">${escapeHtml(v.toFixed(4))}</text>`
+      );
+    }
+
+    for (const v of xScale.ticks) {
+      const x = xPos(v);
+      const isLeft = Math.abs(v - xScale.min) < 1e-9;
+      gridSvg.push(
+        `<line x1="${x.toFixed(1)}" y1="${pad.top}" x2="${x.toFixed(1)}" y2="${pad.top + plotH}" class="${isLeft ? "chart-axis" : "kvq-regime-line"}" />`
+      );
+      gridSvg.push(
+        `<line x1="${x.toFixed(1)}" y1="${pad.top + plotH}" x2="${x.toFixed(1)}" y2="${pad.top + plotH + 6}" class="chart-axis" />`
+      );
+      gridSvg.push(
+        `<text x="${x.toFixed(1)}" y="${pad.top + plotH + 24}" text-anchor="middle" class="chart-tick-label">${escapeHtml(String(v))}</text>`
+      );
+    }
+
+    const plottedPts = pareto.points.map((pt) => ({
+      ...pt,
+      px: Number(xPos(pt.x).toFixed(1)),
+      py: Number(yPos(pt.y).toFixed(1)),
+      isPareto: pareto.frontierIds.has(pt.eng.id)
+    }));
+
+    const frontierPlotted = pareto.frontier.map((pt) => ({
+      ...pt,
+      px: Number(xPos(pt.x).toFixed(1)),
+      py: Number(yPos(pt.y).toFixed(1)),
+      isPareto: true
+    }));
+
+    const overlayLayers = [];
+    for (const ov of overlayEntries) {
+      const meta = ENGINE_META[ov.engId] || ENGINE_META.shelf;
+      const color = getCssVar(meta.colorVar) || "#38bdf8";
+      const ox = Number(xPos(ov.ovX).toFixed(1));
+      const oy = Number(yPos(ov.ovY).toFixed(1));
+      const cx = Number(xPos(ov.currX).toFixed(1));
+      const cy = Number(yPos(ov.currY).toFixed(1));
+      if (Math.hypot(cx - ox, cy - oy) > 2.5) {
+        overlayLayers.push(
+          `<line x1="${ox.toFixed(1)}" y1="${oy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${color}" stroke-width="1.5" stroke-dasharray="${ov.style.dash}" opacity="${Math.max(0.35, ov.style.opacity * 0.65).toFixed(2)}" />`
+        );
+      }
+      overlayLayers.push(
+        `<g opacity="${Math.max(0.45, ov.style.opacity * 0.85).toFixed(2)}">${renderMarkerSvg(meta.shape, ox, oy, 4.6, color, false, bgSurface)}</g>`
+      );
+    }
+
+    let paretoLineSvg = "";
+    if (frontierPlotted.length >= 2) {
+      const d = frontierPlotted
+        .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.px.toFixed(1)},${pt.py.toFixed(1)}`)
+        .join(" ");
+      paretoLineSvg = `<path d="${d}" fill="none" class="eng-pareto-line" stroke-dasharray="6 4" data-speed-kld-frontier="true" data-pareto-engines="${escapeHtml(frontierPlotted.map((p) => p.eng.id).join(","))}" />`;
+    }
+
+    const labelPlacements = placeEngineScatterLabels(plottedPts, frontierPlotted, {
+      left: pad.left + 4,
+      right: W - pad.right - 4,
+      top: pad.top + 4,
+      bottom: pad.top + plotH - 4
+    }, {
+      formatSub: (pt) => `${formatNum(pt.x, 1)} tok/s · ${formatKld(pt.y)}`,
+      preferParetoSide: "bottom-right"
+    });
+
+    const ringLayers = [];
+    const markerLayers = [];
+    const labelLayers = [];
+    const hitLayers = [];
+
+    for (const pt of plottedPts) {
+      const meta = ENGINE_META[pt.eng.id] || ENGINE_META.shelf;
+      const color = getCssVar(meta.colorVar) || "#38bdf8";
+      const markerR = pt.isPareto ? 7.0 : 6.0;
+
+      if (pt.isPareto) {
+        ringLayers.push(
+          `<circle cx="${pt.px.toFixed(1)}" cy="${pt.py.toFixed(1)}" r="11.5" class="eng-pareto-ring" stroke="${color}" data-speed-kld-ring="${escapeHtml(pt.eng.id)}" />`
+        );
+      }
+
+      markerLayers.push(
+        `<g class="eng-pareto-marker" data-eng-speed-kld-point="${escapeHtml(pt.eng.id)}" data-eng-pareto="${pt.isPareto ? "true" : "false"}">${renderMarkerSvg(meta.shape, pt.px, pt.py, markerR, color, true, bgSurface)}</g>`
+      );
+
+      const placed = labelPlacements.get(pt.eng.id);
+      if (placed) {
+        labelLayers.push(
+          `<text x="${placed.tx.toFixed(1)}" y="${placed.ty.toFixed(1)}" text-anchor="${placed.anchor}" class="eng-pareto-label">${escapeHtml(pt.eng.name)}</text>`
+        );
+        labelLayers.push(
+          `<text x="${placed.tx.toFixed(1)}" y="${(placed.ty + 13.5).toFixed(1)}" text-anchor="${placed.anchor}" class="eng-pareto-sub">${escapeHtml(placed.subStr)}</text>`
+        );
+      }
+
+      hitLayers.push(
+        `<circle cx="${pt.px.toFixed(1)}" cy="${pt.py.toFixed(1)}" r="18" class="eng-pareto-hit eng-speed-kld-hit" tabindex="0" role="button" aria-label="${escapeHtml(I18N.engSpeedKldPointAria(pt.eng.name, formatNum(pt.x, 1), formatKld(pt.y)))}" data-eng-speed-kld-card="${escapeHtml(card.id)}" data-eng-speed-kld-id="${escapeHtml(pt.eng.id)}" data-eng-c1-decode="${pt.x}" data-eng-kld="${pt.y}" data-eng-pareto="${pt.isPareto ? "true" : "false"}" />`
+      );
+    }
+
+    return `
+      <svg class="eng-pareto-svg eng-speed-kld-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img"
+           data-eng-speed-kld-svg="${escapeHtml(card.id)}"
+           data-point-count="${plottedPts.length}"
+           data-x-min="${xScale.min}" data-x-max="${xScale.max}"
+           data-y-min="${yScale.min.toFixed(4)}" data-y-max="${yScale.max.toFixed(4)}"
+           data-pareto-count="${frontierPlotted.length}"
+           data-pareto-engines="${escapeHtml(frontierPlotted.map((p) => p.eng.id).join(","))}"
+           aria-label="${escapeHtml(I18N.engSpeedKldAria(card.model))}">
+        <text x="${pad.left}" y="22" class="chart-tick-label">${escapeHtml(I18N.engSpeedKldYAxis)}</text>
+        <text x="${W - pad.right}" y="22" text-anchor="end" class="ax-pareto-hint">${escapeHtml(I18N.engSpeedKldHint)}</text>
+        ${gridSvg.join("")}
+        ${overlayLayers.join("")}
+        ${paretoLineSvg}
+        ${ringLayers.join("")}
+        ${markerLayers.join("")}
+        ${labelLayers.join("")}
+        ${hitLayers.join("")}
+        <text x="${(pad.left + plotW / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle" class="chart-x-label">${escapeHtml(I18N.engSpeedKldXAxis)}</text>
+      </svg>
+    `;
   }
 
   function buildEngineVramKldScatterSvg(card, paretoData) {
@@ -3201,6 +3466,7 @@
     const activeCmdEng = allEngines.find((e) => e.id === activeCmdEngId) || allEngines[0];
     const isExpanded = state.expandedEngineCmdCards.has(card.id);
     const isSummaryTableOpen = state.expandedEngineSummaryTables.has(card.id);
+    const speedKldPareto = computeEngineSpeedKldPareto(selectedEngines);
     const pareto = computeEngineVramKldPareto(selectedEngines);
 
     const cmdTabsHtml = allEngines
@@ -3211,6 +3477,38 @@
       .join("");
 
     const c16ColLabel = state.metric === "total" ? I18N.engC16TotalCol : "c=16 (tok/s/user)";
+    const speedKldChainText = speedKldPareto.frontier.map((p) => p.eng.name).join(" → ");
+    const speedKldScatterHtml = speedKldPareto.points.length
+      ? `
+        <div class="eng-pareto-section eng-speed-kld-section">
+          <div class="eng-pareto-head">
+            <div class="kvq-chart-title-group">
+              <span class="kvq-chart-title">${escapeHtml(I18N.engSpeedKldTitle)}</span>
+              <span class="kvq-chart-sub">${escapeHtml(I18N.engSpeedKldSub(speedKldPareto.frontier.length, speedKldChainText))}</span>
+            </div>
+            <div class="eng-pareto-legend" aria-label="${escapeHtml(I18N.engSpeedKldLegendAria)}">
+              <span class="eng-pareto-legend-item">
+                <svg width="24" height="10" viewBox="0 0 24 10" aria-hidden="true">
+                  <line x1="1" y1="5" x2="23" y2="5" class="eng-pareto-line" stroke-dasharray="5 3" />
+                </svg>
+                <span>${escapeHtml(I18N.engParetoFrontier)}</span>
+              </span>
+              <span class="eng-pareto-legend-item">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" class="eng-pareto-ring-swatch" />
+                  <circle cx="8" cy="8" r="2.8" fill="var(--accent)" />
+                </svg>
+                <span>${escapeHtml(I18N.engParetoOptimal)}</span>
+              </span>
+            </div>
+          </div>
+          <div class="eng-pareto-chart-wrap">
+            ${buildEngineSpeedKldScatterSvg(card, speedKldPareto, overlayIds)}
+          </div>
+        </div>
+      `
+      : "";
+
     const paretoChainText = pareto.frontier.map((p) => p.eng.name).join(" → ");
     const vramKldScatterHtml = pareto.points.length
       ? `
@@ -3275,6 +3573,8 @@
             ${buildEnginePrefillChartSvg(card, overlayIds, selectedEngines)}
           </div>
         </div>
+
+        ${speedKldScatterHtml}
 
         ${vramKldScatterHtml}
       `;
@@ -4439,6 +4739,105 @@
     dom.tooltip.style.top = `${Math.round(top)}px`;
   }
 
+  function positionTooltipAt(clientX, clientY) {
+    const ttRect = dom.tooltip.getBoundingClientRect();
+    const margin = 14;
+    let left = clientX + 16;
+    let top = clientY - 24;
+    if (left + ttRect.width > window.innerWidth - margin) {
+      left = clientX - ttRect.width - 16;
+    }
+    if (left < margin) left = margin;
+    if (top + ttRect.height > window.innerHeight - margin) {
+      top = window.innerHeight - ttRect.height - margin;
+    }
+    if (top < margin) top = margin;
+    dom.tooltip.style.left = `${Math.round(left)}px`;
+    dom.tooltip.style.top = `${Math.round(top)}px`;
+  }
+
+  function showEngineSpeedKldTooltip(cardId, engineId, clientX, clientY) {
+    const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
+    const card = (baseSnap?.engine_compare || []).find((c) => c.id === cardId);
+    if (!card) return;
+
+    const visibleEngines = getSelectedEngines(card);
+    const eng = visibleEngines.find((e) => e.id === engineId);
+    if (!eng) return;
+
+    const { frontierIds } = computeEngineSpeedKldPareto(visibleEngines);
+    const isPareto = frontierIds.has(eng.id);
+    const c1Val = getSeriesValue(eng, 1, "per_user");
+    const overlayIds = getOrderedSelectedOverlayIds();
+
+    const modeParts = [];
+    if (eng.quant) modeParts.push(eng.quant);
+    if (eng.kv_dtype) modeParts.push(`KV ${kvFormatLabel(eng.kv_dtype, eng.id)}`);
+    if (eng.note) modeParts.push(eng.note);
+    const modeText = modeParts.length ? modeParts.join(" · ") : "—";
+
+    const peakVramText =
+      typeof eng.vram_gib === "number" && Number.isFinite(eng.vram_gib)
+        ? `${formatNum(eng.vram_gib, 2)} GiB`
+        : "—";
+    const modelVramText =
+      typeof eng.model_vram_excl_kv_gib === "number" && Number.isFinite(eng.model_vram_excl_kv_gib)
+        ? `${formatNum(eng.model_vram_excl_kv_gib, 2)} GiB`
+        : null;
+
+    const compareRows = overlayIds
+      .map((ovId) => {
+        const ovMeta = getSnapshotMeta(ovId);
+        const ovCard = findMatchingEngineCompareCard(ovId, card.id);
+        const ovEng = findMatchingEngineEntry(ovCard, eng.id);
+        const ovC1 = ovEng ? getSeriesValue(ovEng, 1, "per_user") : null;
+        const speedDelta = computeDelta(c1Val, ovC1);
+        const kldDiff = ovEng ? computeKldDiffBadge(eng.kld_vs_bf16, ovEng.kld_vs_bf16) : null;
+        return `
+          <div class="tt-compare-row tabular">
+            <span>vs ${escapeHtml(ovMeta?.short_label || ovId)} (${escapeHtml(ovMeta?.date || "")})</span>
+            <span class="tt-compare-nums">
+              <span>${ovC1 !== null ? `${formatNum(ovC1, 1)} tok/s` : "—"}</span>
+              ${speedDelta ? `<span class="delta-inline ${speedDelta.cls}">${speedDelta.pctText}</span>` : ""}
+              ${kldDiff ? `<span class="delta-inline ${kldDiff.cls}">KLD ${kldDiff.text}</span>` : ""}
+            </span>
+          </div>
+        `;
+      })
+      .join("");
+
+    dom.tooltip.innerHTML = `
+      <div class="tt-header">
+        <span class="tt-title tt-series-name">
+          ${renderEngineSwatchHtml(eng.id)}
+          <span>${escapeHtml(eng.name)}</span>
+        </span>
+        <span class="tt-pareto-badge ${isPareto ? "is-pareto" : "is-dominated"}">${escapeHtml(isPareto ? I18N.paretoOptimalBadge : I18N.paretoDominatedBadge)}</span>
+      </div>
+      <div class="tt-series-block">
+        <div class="tt-series-secondary">
+          <span>${escapeHtml(I18N.ttModeLabel)} <span class="mono">${escapeHtml(modeText)}</span></span>
+        </div>
+        <div class="tt-series-secondary tabular">
+          <span>${escapeHtml(I18N.ttC1DecodeLabel)} <strong>${c1Val !== null ? `${formatNum(c1Val, 1)} tok/s` : "—"}</strong></span>
+          <span>KLD (all): <strong>${formatKld(eng.kld_vs_bf16)}</strong></span>
+        </div>
+        <div class="tt-series-secondary tabular">
+          <span>${escapeHtml(I18N.ttTop1Label)} <strong>${formatNum(eng.top1_pct, 2)}%</strong></span>
+          <span>${escapeHtml(I18N.ttPeakVramLabel)} <strong>${escapeHtml(peakVramText)}</strong></span>
+        </div>
+        ${modelVramText ? `<div class="tt-series-secondary tabular"><span>${escapeHtml(I18N.ttModelVramLabel)} <strong>${escapeHtml(modelVramText)}</strong></span><span></span></div>` : ""}
+        ${compareRows}
+        <div class="tt-series-secondary">
+          <span>${escapeHtml(isPareto ? I18N.ttSpeedKldOnFrontier : I18N.ttSpeedKldDominated)}</span>
+        </div>
+      </div>
+    `;
+
+    dom.tooltip.hidden = false;
+    positionTooltipAt(clientX, clientY);
+  }
+
   function showEngineScatterTooltip(cardId, engineId, clientX, clientY) {
     const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
     const card = (baseSnap?.engine_compare || []).find((c) => c.id === cardId);
@@ -4641,6 +5040,7 @@
   }
 
   function hideTooltip() {
+    state.tooltipPinned = false;
     dom.tooltip.hidden = true;
     document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
       el.classList.remove("visible");
@@ -5160,12 +5560,61 @@
           state.expandedPleAccTables.add(pleSort.dataset.pleaccCard);
         }
         renderAll();
+        return;
+      }
+
+      const speedKldPt = e.target.closest(".eng-speed-kld-hit[data-eng-speed-kld-card]");
+      if (speedKldPt) {
+        const rect = typeof speedKldPt.getBoundingClientRect === "function" ? speedKldPt.getBoundingClientRect() : null;
+        const cx = e.clientX || (rect ? rect.left + rect.width / 2 : 320);
+        const cy = e.clientY || (rect ? rect.top + rect.height / 2 : 240);
+        state.tooltipPinned = true;
+        showEngineSpeedKldTooltip(
+          speedKldPt.dataset.engSpeedKldCard,
+          speedKldPt.dataset.engSpeedKldId,
+          cx,
+          cy
+        );
+        return;
+      }
+
+      const vramScatterPt = e.target.closest(".eng-pareto-hit[data-eng-scatter-card]");
+      if (vramScatterPt) {
+        const rect = typeof vramScatterPt.getBoundingClientRect === "function" ? vramScatterPt.getBoundingClientRect() : null;
+        const cx = e.clientX || (rect ? rect.left + rect.width / 2 : 320);
+        const cy = e.clientY || (rect ? rect.top + rect.height / 2 : 240);
+        state.tooltipPinned = true;
+        showEngineScatterTooltip(
+          vramScatterPt.dataset.engScatterCard,
+          vramScatterPt.dataset.engScatterId,
+          cx,
+          cy
+        );
+      }
+    });
+
+    dom.engineCompareSection.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const speedKldPt = e.target.closest(".eng-speed-kld-hit[data-eng-speed-kld-card]");
+      if (speedKldPt) {
+        e.preventDefault();
+        const rect = typeof speedKldPt.getBoundingClientRect === "function" ? speedKldPt.getBoundingClientRect() : null;
+        const cx = rect ? rect.left + rect.width / 2 : 320;
+        const cy = rect ? rect.top + rect.height / 2 : 240;
+        state.tooltipPinned = true;
+        showEngineSpeedKldTooltip(
+          speedKldPt.dataset.engSpeedKldCard,
+          speedKldPt.dataset.engSpeedKldId,
+          cx,
+          cy
+        );
       }
     });
 
     dom.engineCompareSection.addEventListener("mousemove", (e) => {
       const prefillBar = e.target.closest(".eng-prefill-hit[data-eng-prefill-card]");
       if (prefillBar) {
+        state.tooltipPinned = false;
         document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
           el.classList.remove("visible");
         });
@@ -5179,8 +5628,24 @@
         return;
       }
 
+      const speedKldPt = e.target.closest(".eng-speed-kld-hit[data-eng-speed-kld-card]");
+      if (speedKldPt) {
+        state.tooltipPinned = false;
+        document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
+          el.classList.remove("visible");
+        });
+        showEngineSpeedKldTooltip(
+          speedKldPt.dataset.engSpeedKldCard,
+          speedKldPt.dataset.engSpeedKldId,
+          e.clientX,
+          e.clientY
+        );
+        return;
+      }
+
       const scatterPt = e.target.closest(".eng-pareto-hit[data-eng-scatter-card]");
       if (scatterPt) {
+        state.tooltipPinned = false;
         document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
           el.classList.remove("visible");
         });
@@ -5195,6 +5660,7 @@
 
       const kvqPt = e.target.closest(".kvq-hit-pt[data-kvq-card]");
       if (kvqPt) {
+        state.tooltipPinned = false;
         document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
           el.classList.remove("visible");
         });
@@ -5211,9 +5677,12 @@
 
       const col = e.target.closest(".chart-hit-col[data-eng-card]");
       if (!col) {
-        hideTooltip();
+        if (!state.tooltipPinned) {
+          hideTooltip();
+        }
         return;
       }
+      state.tooltipPinned = false;
       const cardId = col.dataset.engCard;
       const cVal = Number(col.dataset.c);
       const cx = col.dataset.cx;
@@ -5234,6 +5703,20 @@
     });
 
     dom.engineCompareSection.addEventListener("mouseleave", () => {
+      if (!state.tooltipPinned) {
+        hideTooltip();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!state.tooltipPinned) return;
+      if (
+        e.target.closest(".eng-speed-kld-hit[data-eng-speed-kld-card]") ||
+        e.target.closest(".eng-pareto-hit[data-eng-scatter-card]") ||
+        e.target.closest("#chart-tooltip")
+      ) {
+        return;
+      }
       hideTooltip();
     });
 
@@ -5250,15 +5733,18 @@
       state.manifest = manifest;
       state.baseSnapshotId = manifest.default_snapshot_id || manifest.snapshots[0]?.id;
 
-      const availableIds = new Set(manifest.snapshots.map((s) => s.id));
+      const { orderedHistoryIds } = resolveCompareSlots();
+      const activeIds = new Set([state.baseSnapshotId, ...orderedHistoryIds].filter(Boolean));
+      const allowedCompareIds = new Set(orderedHistoryIds);
       for (const id of manifest.default_compare_ids || []) {
-        if (id !== state.baseSnapshotId && availableIds.has(id)) {
+        if (id !== state.baseSnapshotId && allowedCompareIds.has(id)) {
           state.selectedOverlayIds.add(id);
         }
       }
 
+      const snapshotsToLoad = manifest.snapshots.filter((s) => activeIds.has(s.id));
       const loaded = await Promise.all(
-        manifest.snapshots.map(async (snapMeta) => {
+        snapshotsToLoad.map(async (snapMeta) => {
           if (!/^data\/snapshots\/[a-zA-Z0-9_-]+\.json$/.test(snapMeta.file)) {
             throw new Error(I18N.errInvalidSnapFile);
           }
