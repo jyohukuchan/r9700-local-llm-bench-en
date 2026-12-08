@@ -215,12 +215,33 @@
     errSnapLoad: (file, st) => `Failed to load ${file} (HTTP ${st})`,
     prototypeBadgeFallback: "Showing prototype dummy data",
     errDataLoadTitle: "Failed to load benchmark data",
-    errDataLoadHint: "Please verify that the page is served over HTTP."
+    errDataLoadHint: "Please verify that the page is served over HTTP.",
+    engFilterLabel: "Visible Engines",
+    engFilterShowAll: "Show All",
+    engFilterTop3: "Top 3",
+    engFilterStatus: (sel, tot) => `Showing ${sel} / ${tot} configs`,
+    engFilterChipsAria: "Select inference engines to compare",
+    engFilterActionsAria: "Quick engine visibility actions",
+    engFilterChipTitle: (name, active) => `${active ? "Hide" : "Show"} ${name}`,
+    engEmptySelection: "No inference engines selected. Click any chip above or press Show All.",
+    engDecodeTitle: "Decode Throughput (Concurrency c = 1..16)",
+    engPrefillTitle: "Prefill Speed (Prompt Length 2Ki / 16Ki / 128Ki)",
+    engPrefillSub: "Prompt processing throughput (tok/s) per context bucket. Bar widths and Y-axis auto-scale to selected engines.",
+    engPrefillAxis: "Prefill Speed (tok/s)",
+    engPrefillHint: "Higher is faster · Hover bars for details",
+    engPrefillCompareTick: (lbl) => `Dashed tick: ${lbl}`,
+    engPrefillSvgAria: (model) => `${model} Inference engine Prefill speed comparison (2Ki / 16Ki / 128Ki)`,
+    engPrefillEmptyData: "No prefill speed measurements for selected engines",
+    engSummaryClosedFiltered: (sel, tot) => `Show engine summary table (${sel} / ${tot} configs)`,
+    engSummaryOpenFiltered: (sel, tot) => `Hide engine summary table (${sel} / ${tot} configs)`,
+    ttPrefillBadge: (ctx) => `Prefill · ${ctx}`,
+    ttPrefillAllCtxTitle: "Prefill by Context Length (tok/s)"
   };
 
   const I18N = I18N_EN;
 
   const CONCURRENCIES = [1, 2, 4, 8, 16];
+  const PREFILL_CONTEXTS = ["2Ki", "16Ki", "128Ki"];
   const COMPARE_DAY_SLOTS = [1, 2, 4, 6];
   // Distinct patterns per daily comparison slot:
   // 1d ago (long dash), 2d ago (medium dash), 4d ago (dotted), 6d ago (dash-dot)
@@ -364,6 +385,7 @@
     engineCmdByCard: new Map(),
     expandedEngineCmdCards: new Set(),
     expandedEngineSummaryTables: new Set(),
+    engineCompareHiddenByCard: new Map(), // cardId -> Set<engineId> (empty/absent => all visible)
     kvAccEngineFilter: "all",
     kvAccSort: "engine", // "engine" | "kld"
     kvAccChartMetric: "delta_kld", // "delta_kld" | "kld_8k" | "top1_pct"
@@ -681,6 +703,54 @@
       if (state.publicPreview && eng.public === false) return false;
       return true;
     });
+  }
+
+  function getHiddenEngineSet(cardId) {
+    let hidden = state.engineCompareHiddenByCard.get(cardId);
+    if (!hidden) {
+      hidden = new Set();
+      state.engineCompareHiddenByCard.set(cardId, hidden);
+    }
+    return hidden;
+  }
+
+  function getSelectedEngines(card) {
+    const allEngines = getVisibleEngines(card);
+    const hidden = state.engineCompareHiddenByCard.get(card?.id);
+    if (!hidden || hidden.size === 0) return allEngines;
+    return allEngines.filter((eng) => !hidden.has(eng.id));
+  }
+
+  function getPrefillValue(eng, ctx) {
+    if (!eng || !eng.prefill) return null;
+    const v = eng.prefill[ctx];
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  }
+
+  function formatCompactTokS(val) {
+    if (typeof val !== "number" || !Number.isFinite(val)) return "";
+    if (val >= 1000) return `${(val / 1000).toFixed(1)}k`;
+    return String(Math.round(val));
+  }
+
+  function getTopEngineIds(card, limit = 3) {
+    const allEngines = getVisibleEngines(card);
+    const scoreOf = (eng) => {
+      let best = -1;
+      for (const c of CONCURRENCIES) {
+        const v = getSeriesValue(eng, c, state.metric);
+        if (typeof v === "number" && v > best) best = v;
+      }
+      if (best >= 0) return best;
+      const c1 = getSeriesValue(eng, 1, "per_user");
+      if (typeof c1 === "number") return c1;
+      const pf2k = getPrefillValue(eng, "2Ki");
+      return pf2k !== null ? pf2k / 1000 : -1;
+    };
+    return [...allEngines]
+      .sort((a, b) => scoreOf(b) - scoreOf(a))
+      .slice(0, Math.min(limit, allEngines.length))
+      .map((eng) => eng.id);
   }
 
   function getHighestMeasuredConcurrency(seriesObj, metric) {
@@ -2338,8 +2408,8 @@
     dom.tooltip.style.top = `${Math.round(top)}px`;
   }
 
-  function buildEngineCompareChartSvg(card, overlayIds) {
-    const engines = getVisibleEngines(card);
+  function buildEngineCompareChartSvg(card, overlayIds, selectedEngines) {
+    const engines = Array.isArray(selectedEngines) ? selectedEngines : getSelectedEngines(card);
     if (!engines.length) return "";
 
     const W = 800;
@@ -2467,7 +2537,11 @@
     const metricMeta = getMetricMeta();
 
     return `
-      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(I18N.engDecodeSvgAria(card.model, metricMeta.axisLabel))}">
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img"
+           data-eng-decode-svg="${escapeHtml(card.id)}"
+           data-engine-count="${engines.length}"
+           data-y-max="${yMax}"
+           aria-label="${escapeHtml(I18N.engDecodeSvgAria(card.model, metricMeta.axisLabel))}">
         <text x="${pad.left}" y="20" class="chart-tick-label">${escapeHtml(metricMeta.axisLabel)}</text>
         <text x="${W - pad.right}" y="20" text-anchor="end" class="chart-metric-sub">${escapeHtml(metricMeta.englishLabel)}</text>
         ${gridLines.join("")}
@@ -2476,6 +2550,176 @@
         ${overlayLayers.join("")}
         ${currentLayers.join("")}
         ${hitCols}
+      </svg>
+    `;
+  }
+
+  function buildEnginePrefillChartSvg(card, overlayIds, selectedEngines) {
+    const engines = Array.isArray(selectedEngines) ? selectedEngines : getSelectedEngines(card);
+    if (!engines.length) return "";
+
+    const primaryCompareId = overlayIds && overlayIds.length ? overlayIds[0] : null;
+    const primaryCompareCard = primaryCompareId ? findMatchingEngineCompareCard(primaryCompareId, card.id) : null;
+    const primaryCompareMeta = primaryCompareId ? getSnapshotMeta(primaryCompareId) : null;
+
+    let rawMax = 0;
+    for (const eng of engines) {
+      for (const ctx of PREFILL_CONTEXTS) {
+        const v = getPrefillValue(eng, ctx);
+        if (v !== null && v > rawMax) rawMax = v;
+      }
+      if (primaryCompareCard) {
+        const ovEng = findMatchingEngineEntry(primaryCompareCard, eng.id);
+        for (const ctx of PREFILL_CONTEXTS) {
+          const ovVal = getPrefillValue(ovEng, ctx);
+          if (ovVal !== null && ovVal > rawMax) rawMax = ovVal;
+        }
+      }
+    }
+
+    if (rawMax <= 0) {
+      return `<div class="chart-empty chart-empty-compact">${escapeHtml(I18N.engPrefillEmptyData)}</div>`;
+    }
+
+    const W = 800;
+    const H = 400;
+    const pad = { top: 42, right: 28, bottom: 50, left: 72 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+    const baseY = pad.top + plotH;
+
+    const yMax = niceMax(rawMax);
+    const tickCount = 5;
+    const yPos = (val) => pad.top + plotH * (1 - Math.max(0, val) / yMax);
+    const bgSurface = getCssVar("--bg-surface") || "#111621";
+
+    const gridSvg = [];
+    for (let i = 0; i <= tickCount; i += 1) {
+      const val = (yMax * i) / tickCount;
+      const y = yPos(val);
+      const cls = i === 0 ? "chart-axis" : "chart-grid";
+      gridSvg.push(
+        `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" class="${cls}" />`
+      );
+      gridSvg.push(
+        `<text x="${pad.left - 11}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" class="chart-tick-label">${escapeHtml(formatInt(val))}</text>`
+      );
+    }
+
+    const groupCount = PREFILL_CONTEXTS.length;
+    const groupSlotW = plotW / groupCount;
+    const innerPadX = 16;
+    const availGroupW = Math.max(24, groupSlotW - innerPadX * 2);
+    const n = engines.length;
+    const barGap = n <= 3 ? 8 : n <= 5 ? 6 : 4;
+    const maxBarW = 54;
+    const rawBarW = (availGroupW - barGap * Math.max(0, n - 1)) / Math.max(1, n);
+    const barW = Math.max(6, Math.min(maxBarW, rawBarW));
+    const barStep = barW + barGap;
+    const actualClusterW = barW * n + barGap * Math.max(0, n - 1);
+
+    const groupSeparators = [];
+    const xLabels = [];
+    const barLayers = [];
+    const overlayTickLayers = [];
+    const labelLayers = [];
+    const hitLayers = [];
+
+    PREFILL_CONTEXTS.forEach((ctx, gIdx) => {
+      const groupLeft = pad.left + groupSlotW * gIdx;
+      const groupCenterX = groupLeft + groupSlotW / 2;
+      const clusterStartX = groupCenterX - actualClusterW / 2;
+
+      if (gIdx > 0) {
+        groupSeparators.push(
+          `<line x1="${groupLeft.toFixed(1)}" y1="${pad.top}" x2="${groupLeft.toFixed(1)}" y2="${baseY.toFixed(1)}" class="kvq-regime-line" />`
+        );
+      }
+
+      xLabels.push(
+        `<text x="${groupCenterX.toFixed(1)}" y="${H - 16}" text-anchor="middle" class="chart-x-label">${escapeHtml(ctx)}</text>`
+      );
+
+      engines.forEach((eng, eIdx) => {
+        const meta = ENGINE_META[eng.id] || ENGINE_META.shelf;
+        const color = getCssVar(meta.colorVar) || "#38bdf8";
+        const val = getPrefillValue(eng, ctx);
+        const bx = clusterStartX + eIdx * barStep;
+        const cx = bx + barW / 2;
+
+        const ovEng = primaryCompareCard ? findMatchingEngineEntry(primaryCompareCard, eng.id) : null;
+        const ovVal = getPrefillValue(ovEng, ctx);
+        const ovy = ovVal !== null ? yPos(ovVal) : null;
+
+        if (val !== null) {
+          const by = yPos(val);
+          const bh = Math.max(2, baseY - by);
+          const r = Math.min(3.5, barW / 4, bh / 2);
+          const d = [
+            `M${bx.toFixed(1)},${baseY.toFixed(1)}`,
+            `L${bx.toFixed(1)},${(by + r).toFixed(1)}`,
+            `Q${bx.toFixed(1)},${by.toFixed(1)} ${(bx + r).toFixed(1)},${by.toFixed(1)}`,
+            `L${(bx + barW - r).toFixed(1)},${by.toFixed(1)}`,
+            `Q${(bx + barW).toFixed(1)},${by.toFixed(1)} ${(bx + barW).toFixed(1)},${(by + r).toFixed(1)}`,
+            `L${(bx + barW).toFixed(1)},${baseY.toFixed(1)}`,
+            "Z"
+          ].join(" ");
+          barLayers.push(
+            `<path d="${d}" fill="${color}" class="eng-prefill-bar" data-eng-prefill-bar="${escapeHtml(eng.id)}" data-eng-prefill-ctx="${escapeHtml(ctx)}" />`
+          );
+
+          if (barStep >= 28) {
+            const labelText = barStep >= 52 ? formatInt(Math.round(val)) : formatCompactTokS(val);
+            const topAnchorY = ovy !== null ? Math.min(by, ovy) : by;
+            const labelY = Math.max(pad.top + 10, topAnchorY - 6);
+            labelLayers.push(
+              `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" class="eng-prefill-val-label">${escapeHtml(labelText)}</text>`
+            );
+          }
+        } else {
+          barLayers.push(
+            `<line x1="${(bx + 2).toFixed(1)}" y1="${(baseY - 2).toFixed(1)}" x2="${(bx + barW - 2).toFixed(1)}" y2="${(baseY - 2).toFixed(1)}" stroke="${color}" stroke-width="1.5" stroke-dasharray="2 2" opacity="0.5" />`
+          );
+        }
+
+        if (ovy !== null) {
+          const x1 = (bx - 1.5).toFixed(1);
+          const x2 = (bx + barW + 1.5).toFixed(1);
+          const yt = ovy.toFixed(1);
+          overlayTickLayers.push(
+            `<line x1="${x1}" y1="${yt}" x2="${x2}" y2="${yt}" stroke="${bgSurface}" stroke-width="3.6" stroke-linecap="round" class="eng-prefill-ov-halo" />`
+          );
+          overlayTickLayers.push(
+            `<line x1="${x1}" y1="${yt}" x2="${x2}" y2="${yt}" class="eng-prefill-ov-tick" stroke-dasharray="3 2" />`
+          );
+        }
+
+        hitLayers.push(
+          `<rect x="${(bx - barGap / 2).toFixed(1)}" y="${pad.top}" width="${(barW + barGap).toFixed(1)}" height="${plotH.toFixed(1)}" class="eng-prefill-hit" data-eng-prefill-card="${escapeHtml(card.id)}" data-eng-prefill-ctx="${escapeHtml(ctx)}" data-eng-prefill-id="${escapeHtml(eng.id)}" />`
+        );
+      });
+    });
+
+    const rightHint = primaryCompareMeta
+      ? `${I18N.engPrefillCompareTick(primaryCompareMeta.short_label)} · ${I18N.engPrefillHint}`
+      : I18N.engPrefillHint;
+
+    return `
+      <svg class="eng-prefill-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img"
+           data-eng-prefill-svg="${escapeHtml(card.id)}"
+           data-engine-count="${engines.length}"
+           data-y-max="${yMax}"
+           aria-label="${escapeHtml(I18N.engPrefillSvgAria(card.model))}">
+        <text x="${pad.left}" y="22" class="chart-tick-label">${escapeHtml(I18N.engPrefillAxis)}</text>
+        <text x="${W - pad.right}" y="22" text-anchor="end" class="chart-metric-sub">${escapeHtml(rightHint)}</text>
+        ${gridSvg.join("")}
+        ${groupSeparators.join("")}
+        <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${baseY.toFixed(1)}" class="chart-axis" />
+        ${xLabels.join("")}
+        ${barLayers.join("")}
+        ${overlayTickLayers.join("")}
+        ${labelLayers.join("")}
+        ${hitLayers.join("")}
       </svg>
     `;
   }
@@ -2799,19 +3043,36 @@
   }
 
   function renderEngineCompareCard(card, overlayIds) {
-    const engines = getVisibleEngines(card);
+    const allEngines = getVisibleEngines(card);
+    const selectedEngines = getSelectedEngines(card);
+    const selectedIds = new Set(selectedEngines.map((e) => e.id));
+    const allSelected = selectedEngines.length === allEngines.length;
+    const noneSelected = selectedEngines.length === 0;
+    const top3Ids = getTopEngineIds(card, 3);
+    const isTop3Selected =
+      allEngines.length > 3 &&
+      selectedEngines.length === top3Ids.length &&
+      top3Ids.every((id) => selectedIds.has(id));
+
     const primaryCompareId = overlayIds[0] || null;
     const primaryCompareCard = primaryCompareId ? findMatchingEngineCompareCard(primaryCompareId, card.id) : null;
     const primaryCompareMeta = primaryCompareId ? getSnapshotMeta(primaryCompareId) : null;
     const metricMeta = getMetricMeta();
 
     const targetC = state.metric === "total" ? 16 : 1;
-    const shelfEng = engines.find((e) => e.id === "shelf") || engines[0];
+    const shelfEng = allEngines.find((e) => e.id === "shelf") || allEngines[0];
     const shelfVal = shelfEng ? getSeriesValue(shelfEng, targetC, state.metric) : null;
     const prevShelf = primaryCompareCard ? findMatchingEngineEntry(primaryCompareCard, shelfEng?.id) : null;
     const shelfDelta = prevShelf ? computeDelta(shelfVal, getSeriesValue(prevShelf, targetC, state.metric)) : null;
 
-    const legendItems = engines
+    const filterChipsHtml = allEngines
+      .map((eng) => {
+        const active = selectedIds.has(eng.id);
+        return `<button type="button" class="eng-filter-chip ${active ? "active" : ""}" data-eng-toggle-card="${escapeHtml(card.id)}" data-eng-toggle-id="${escapeHtml(eng.id)}" aria-pressed="${active}" title="${escapeHtml(I18N.engFilterChipTitle(eng.name, active))}">${renderEngineSwatchHtml(eng.id)}<span>${escapeHtml(eng.name)}</span></button>`;
+      })
+      .join("");
+
+    const legendItems = selectedEngines
       .map((eng) => {
         const refVal = getSeriesValue(eng, targetC, state.metric);
         let valDisplay = refVal !== null ? formatNum(refVal, 1) : "—";
@@ -2837,108 +3098,118 @@
       })
       .join("");
 
-    const minKld = Math.min(...engines.map((e) => e.kld_vs_bf16).filter(Number.isFinite));
-    const validKvVramVals = engines
+    const validKlds = selectedEngines.map((e) => e.kld_vs_bf16).filter(Number.isFinite);
+    const minKld = validKlds.length ? Math.min(...validKlds) : Infinity;
+    const validKvVramVals = selectedEngines
       .map((e) => e.kv_available_vram_gib)
       .filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
     const maxKvVram = validKvVramVals.length ? Math.max(...validKvVramVals) : 0;
 
-    const summaryRows = engines
-      .map((eng) => {
-        const prevEng = findMatchingEngineEntry(primaryCompareCard, eng.id);
-        const c1Curr = getSeriesValue(eng, 1, "per_user");
-        const c1Prev = prevEng ? getSeriesValue(prevEng, 1, "per_user") : null;
-        const c1Delta = computeDelta(c1Curr, c1Prev);
+    const summaryRows = noneSelected
+      ? `
+        <tr>
+          <td colspan="9" class="eng-table-empty-cell">
+            <span>${escapeHtml(I18N.engEmptySelection)}</span>
+            <button type="button" class="eng-show-all-btn" data-eng-select-all="${escapeHtml(card.id)}">${escapeHtml(I18N.engFilterShowAll)}</button>
+          </td>
+        </tr>
+      `
+      : selectedEngines
+          .map((eng) => {
+            const prevEng = findMatchingEngineEntry(primaryCompareCard, eng.id);
+            const c1Curr = getSeriesValue(eng, 1, "per_user");
+            const c1Prev = prevEng ? getSeriesValue(prevEng, 1, "per_user") : null;
+            const c1Delta = computeDelta(c1Curr, c1Prev);
 
-        const c16Curr = getSeriesValue(eng, 16, state.metric);
-        const c16Prev = prevEng ? getSeriesValue(prevEng, 16, state.metric) : null;
-        const c16Delta = computeDelta(c16Curr, c16Prev);
+            const c16Curr = getSeriesValue(eng, 16, state.metric);
+            const c16Prev = prevEng ? getSeriesValue(prevEng, 16, state.metric) : null;
+            const c16Delta = computeDelta(c16Curr, c16Prev);
 
-        const kldDiff = prevEng ? computeKldDiffBadge(eng.kld_vs_bf16, prevEng.kld_vs_bf16) : null;
-        const pf = eng.prefill || {};
-        const isBestKld = Number.isFinite(eng.kld_vs_bf16) && Math.abs(eng.kld_vs_bf16 - minKld) < 0.00005;
+            const kldDiff = prevEng ? computeKldDiffBadge(eng.kld_vs_bf16, prevEng.kld_vs_bf16) : null;
+            const pf = eng.prefill || {};
+            const isBestKld = Number.isFinite(eng.kld_vs_bf16) && Math.abs(eng.kld_vs_bf16 - minKld) < 0.00005;
 
-        const modelVram =
-          typeof eng.model_vram_excl_kv_gib === "number" && Number.isFinite(eng.model_vram_excl_kv_gib)
-            ? eng.model_vram_excl_kv_gib
-            : null;
-        const prevModelVram =
-          prevEng && typeof prevEng.model_vram_excl_kv_gib === "number" && Number.isFinite(prevEng.model_vram_excl_kv_gib)
-            ? prevEng.model_vram_excl_kv_gib
-            : null;
-        const modelVramDelta = computeLowerIsBetterDelta(modelVram, prevModelVram);
-        const offloadText = typeof eng.offload_summary === "string" && eng.offload_summary.trim() ? eng.offload_summary.trim() : "";
-        const vramTipParts = [];
-        if (modelVram !== null) vramTipParts.push(I18N.tipModelVram(formatNum(modelVram, 2)));
-        if (offloadText) vramTipParts.push(I18N.tipHostOffload(offloadText));
-        if (typeof eng.host_rss_gib === "number" && Number.isFinite(eng.host_rss_gib)) {
-          vramTipParts.push(I18N.tipHostRss(formatNum(eng.host_rss_gib, 2)));
-        }
+            const modelVram =
+              typeof eng.model_vram_excl_kv_gib === "number" && Number.isFinite(eng.model_vram_excl_kv_gib)
+                ? eng.model_vram_excl_kv_gib
+                : null;
+            const prevModelVram =
+              prevEng && typeof prevEng.model_vram_excl_kv_gib === "number" && Number.isFinite(prevEng.model_vram_excl_kv_gib)
+                ? prevEng.model_vram_excl_kv_gib
+                : null;
+            const modelVramDelta = computeLowerIsBetterDelta(modelVram, prevModelVram);
+            const offloadText = typeof eng.offload_summary === "string" && eng.offload_summary.trim() ? eng.offload_summary.trim() : "";
+            const vramTipParts = [];
+            if (modelVram !== null) vramTipParts.push(I18N.tipModelVram(formatNum(modelVram, 2)));
+            if (offloadText) vramTipParts.push(I18N.tipHostOffload(offloadText));
+            if (typeof eng.host_rss_gib === "number" && Number.isFinite(eng.host_rss_gib)) {
+              vramTipParts.push(I18N.tipHostRss(formatNum(eng.host_rss_gib, 2)));
+            }
 
-        const kvAvail =
-          typeof eng.kv_available_vram_gib === "number" && Number.isFinite(eng.kv_available_vram_gib)
-            ? eng.kv_available_vram_gib
-            : null;
-        const prevKvAvail =
-          prevEng && typeof prevEng.kv_available_vram_gib === "number" && Number.isFinite(prevEng.kv_available_vram_gib)
-            ? prevEng.kv_available_vram_gib
-            : null;
-        const kvAvailDelta = computeDelta(kvAvail, prevKvAvail);
-        const isBestKvVram = kvAvail !== null && maxKvVram > 0 && kvAvail >= maxKvVram;
-        const kvTipParts = [];
-        if (kvAvail !== null) kvTipParts.push(I18N.tipKvAvailVram(formatNum(kvAvail, 2)));
-        if (eng.kv_dtype) kvTipParts.push(I18N.tipSpeedKvFmt(kvFormatLabel(eng.kv_dtype, eng.id)));
+            const kvAvail =
+              typeof eng.kv_available_vram_gib === "number" && Number.isFinite(eng.kv_available_vram_gib)
+                ? eng.kv_available_vram_gib
+                : null;
+            const prevKvAvail =
+              prevEng && typeof prevEng.kv_available_vram_gib === "number" && Number.isFinite(prevEng.kv_available_vram_gib)
+                ? prevEng.kv_available_vram_gib
+                : null;
+            const kvAvailDelta = computeDelta(kvAvail, prevKvAvail);
+            const isBestKvVram = kvAvail !== null && maxKvVram > 0 && kvAvail >= maxKvVram;
+            const kvTipParts = [];
+            if (kvAvail !== null) kvTipParts.push(I18N.tipKvAvailVram(formatNum(kvAvail, 2)));
+            if (eng.kv_dtype) kvTipParts.push(I18N.tipSpeedKvFmt(kvFormatLabel(eng.kv_dtype, eng.id)));
 
-        return `
-          <tr>
-            <td>
-              <span class="kv-tier-name-cell">
-                ${renderEngineSwatchHtml(eng.id)}
-                <span>${escapeHtml(eng.name)}</span>
-                ${eng.max_c < 16 || eng.serial_queue_detected ? `<span class="eng-note-tag">${escapeHtml(eng.serial_queue_detected ? I18N.serialQueueShort : eng.note)}</span>` : ""}
-              </span>
-            </td>
-            <td class="mono">${escapeHtml(eng.quant)}</td>
-            <td class="tabular eng-vram-cell" title="${escapeHtml(vramTipParts.join(" · "))}">
-              <span class="cell-main">${modelVram !== null ? `${formatNum(modelVram, 2)} GiB` : "—"}</span>
-              ${modelVramDelta ? `<span class="delta-inline ${modelVramDelta.cls}">${modelVramDelta.pctText}</span>` : ""}
-              ${offloadText ? `<span class="eng-cell-sub">${escapeHtml(offloadText)}</span>` : ""}
-            </td>
-            <td class="tabular eng-ctx-cell" title="${escapeHtml(kvTipParts.join(" · "))}">
-              <span class="${isBestKvVram ? "eng-ctx-best" : "cell-main"}">${kvAvail !== null ? `${formatNum(kvAvail, 2)} GiB` : "—"}</span>
-              ${kvAvailDelta ? `<span class="delta-inline ${kvAvailDelta.cls}">${kvAvailDelta.pctText}</span>` : ""}
-            </td>
-            <td class="tabular">
-              <span class="${isBestKld ? "kld-best" : ""}">${formatKld(eng.kld_vs_bf16)}</span>
-              ${kldDiff ? `<span class="delta-inline ${kldDiff.cls}">${kldDiff.text}</span>` : ""}
-            </td>
-            <td class="tabular">${formatNum(eng.top1_pct, 1)}%</td>
-            <td class="tabular">
-              <span class="cell-main">${formatNum(c1Curr, 1)}</span>
-              ${c1Delta ? `<span class="delta-inline ${c1Delta.cls}">${c1Delta.pctText}</span>` : ""}
-            </td>
-            <td class="tabular">
-              ${c16Curr !== null ? `<span class="cell-main">${formatNum(c16Curr, 1)}</span>${c16Delta ? `<span class="delta-inline ${c16Delta.cls}">${c16Delta.pctText}</span>` : ""}` : "—"}
-            </td>
-            <td class="tabular eng-prefill-triple">
-              ${formatInt(pf["2Ki"])} / ${formatInt(pf["16Ki"])} / ${formatInt(pf["128Ki"])}
-            </td>
-          </tr>
-        `;
-      })
-      .join("");
+            return `
+              <tr>
+                <td>
+                  <span class="kv-tier-name-cell">
+                    ${renderEngineSwatchHtml(eng.id)}
+                    <span>${escapeHtml(eng.name)}</span>
+                    ${eng.max_c < 16 || eng.serial_queue_detected ? `<span class="eng-note-tag">${escapeHtml(eng.serial_queue_detected ? I18N.serialQueueShort : eng.note)}</span>` : ""}
+                  </span>
+                </td>
+                <td class="mono">${escapeHtml(eng.quant)}</td>
+                <td class="tabular eng-vram-cell" title="${escapeHtml(vramTipParts.join(" · "))}">
+                  <span class="cell-main">${modelVram !== null ? `${formatNum(modelVram, 2)} GiB` : "—"}</span>
+                  ${modelVramDelta ? `<span class="delta-inline ${modelVramDelta.cls}">${modelVramDelta.pctText}</span>` : ""}
+                  ${offloadText ? `<span class="eng-cell-sub">${escapeHtml(offloadText)}</span>` : ""}
+                </td>
+                <td class="tabular eng-ctx-cell" title="${escapeHtml(kvTipParts.join(" · "))}">
+                  <span class="${isBestKvVram ? "eng-ctx-best" : "cell-main"}">${kvAvail !== null ? `${formatNum(kvAvail, 2)} GiB` : "—"}</span>
+                  ${kvAvailDelta ? `<span class="delta-inline ${kvAvailDelta.cls}">${kvAvailDelta.pctText}</span>` : ""}
+                </td>
+                <td class="tabular">
+                  <span class="${isBestKld ? "kld-best" : ""}">${formatKld(eng.kld_vs_bf16)}</span>
+                  ${kldDiff ? `<span class="delta-inline ${kldDiff.cls}">${kldDiff.text}</span>` : ""}
+                </td>
+                <td class="tabular">${formatNum(eng.top1_pct, 1)}%</td>
+                <td class="tabular">
+                  <span class="cell-main">${formatNum(c1Curr, 1)}</span>
+                  ${c1Delta ? `<span class="delta-inline ${c1Delta.cls}">${c1Delta.pctText}</span>` : ""}
+                </td>
+                <td class="tabular">
+                  ${c16Curr !== null ? `<span class="cell-main">${formatNum(c16Curr, 1)}</span>${c16Delta ? `<span class="delta-inline ${c16Delta.cls}">${c16Delta.pctText}</span>` : ""}` : "—"}
+                </td>
+                <td class="tabular eng-prefill-triple">
+                  ${formatInt(pf["2Ki"])} / ${formatInt(pf["16Ki"])} / ${formatInt(pf["128Ki"])}
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
 
     let activeCmdEngId = state.engineCmdByCard.get(card.id);
-    if (!engines.some((e) => e.id === activeCmdEngId)) {
-      activeCmdEngId = engines[0]?.id || null;
+    if (!allEngines.some((e) => e.id === activeCmdEngId)) {
+      activeCmdEngId = allEngines[0]?.id || null;
       if (activeCmdEngId) state.engineCmdByCard.set(card.id, activeCmdEngId);
     }
-    const activeCmdEng = engines.find((e) => e.id === activeCmdEngId) || engines[0];
+    const activeCmdEng = allEngines.find((e) => e.id === activeCmdEngId) || allEngines[0];
     const isExpanded = state.expandedEngineCmdCards.has(card.id);
     const isSummaryTableOpen = state.expandedEngineSummaryTables.has(card.id);
-    const pareto = computeEngineVramKldPareto(engines);
+    const pareto = computeEngineVramKldPareto(selectedEngines);
 
-    const cmdTabsHtml = engines
+    const cmdTabsHtml = allEngines
       .map((eng) => {
         const active = eng.id === activeCmdEngId ? "active" : "";
         return `<button type="button" class="cmd-tab ${active}" data-eng-cmd-card="${escapeHtml(card.id)}" data-eng-cmd-id="${escapeHtml(eng.id)}">${escapeHtml(eng.name)}</button>`;
@@ -2978,6 +3249,49 @@
       `
       : "";
 
+    const chartsBodyHtml = noneSelected
+      ? `
+        <div class="eng-empty-state" role="status">
+          <p class="eng-empty-text">${escapeHtml(I18N.engEmptySelection)}</p>
+          <button type="button" class="eng-show-all-btn" data-eng-select-all="${escapeHtml(card.id)}">${escapeHtml(I18N.engFilterShowAll)}</button>
+        </div>
+      `
+      : `
+        <div class="eng-chart-section eng-decode-section">
+          <div class="eng-subchart-head">
+            <span class="kvq-chart-title">${escapeHtml(I18N.engDecodeTitle)}</span>
+            <span class="legend-axis-hint">${escapeHtml(metricMeta.hint)}</span>
+          </div>
+          <div class="card-legend eng-decode-legend">
+            <div class="legend-series-list">${legendItems}</div>
+          </div>
+          <div class="chart-wrap">
+            ${buildEngineCompareChartSvg(card, overlayIds, selectedEngines)}
+          </div>
+        </div>
+
+        <div class="eng-chart-section eng-prefill-section">
+          <div class="eng-subchart-head">
+            <div class="kvq-chart-title-group">
+              <span class="kvq-chart-title">${escapeHtml(I18N.engPrefillTitle)}</span>
+              <span class="kvq-chart-sub">${escapeHtml(I18N.engPrefillSub)}</span>
+            </div>
+          </div>
+          <div class="eng-prefill-chart-wrap">
+            ${buildEnginePrefillChartSvg(card, overlayIds, selectedEngines)}
+          </div>
+        </div>
+
+        ${vramKldScatterHtml}
+      `;
+
+    const summaryClosedLabel = allSelected
+      ? I18N.engSummaryClosed(allEngines.length)
+      : I18N.engSummaryClosedFiltered(selectedEngines.length, allEngines.length);
+    const summaryOpenLabel = allSelected
+      ? I18N.engSummaryOpen(allEngines.length)
+      : I18N.engSummaryOpenFiltered(selectedEngines.length, allEngines.length);
+
     return `
       <article class="profile-card engine-compare-card" data-eng-card-id="${escapeHtml(card.id)}">
         <div class="card-header">
@@ -2989,8 +3303,8 @@
               <span class="meta-pill">${escapeHtml(I18N.refBadge(card.reference_logits))}</span>
             </div>
             <div class="model-line">
-              <h2 class="model-name">${escapeHtml(I18N.engCardTitle(card.model, engines.length))}</h2>
-              <span class="quant-meta">${escapeHtml(engines.map((e) => e.name).join(" / "))}</span>
+              <h2 class="model-name">${escapeHtml(I18N.engCardTitle(card.model, allEngines.length))}</h2>
+              <span class="quant-meta">${escapeHtml(allEngines.map((e) => e.name).join(" / "))}</span>
             </div>
           </div>
 
@@ -3004,24 +3318,29 @@
           </div>
         </div>
 
-        <div class="card-legend">
-          <div class="legend-series-list">${legendItems}</div>
-          <span class="legend-axis-hint">${escapeHtml(metricMeta.hint)}</span>
+        <div class="eng-filter-controls" data-eng-filter-bar="${escapeHtml(card.id)}">
+          <div class="eng-filter-bar">
+            <span class="kvq-engine-label">${escapeHtml(I18N.engFilterLabel)}</span>
+            <div class="eng-filter-actions" role="group" aria-label="${escapeHtml(I18N.engFilterActionsAria)}">
+              <button type="button" class="kvq-preset-btn ${allSelected ? "active" : "is-actionable"}" data-eng-select-all="${escapeHtml(card.id)}" aria-pressed="${allSelected}" ${allSelected ? "disabled" : ""}>${escapeHtml(I18N.engFilterShowAll)}</button>
+              ${allEngines.length > 3 ? `<button type="button" class="kvq-preset-btn ${isTop3Selected ? "active" : ""}" data-eng-select-top="${escapeHtml(card.id)}" aria-pressed="${isTop3Selected}">${escapeHtml(I18N.engFilterTop3)}</button>` : ""}
+            </div>
+            <span class="kvq-engine-status tabular">${escapeHtml(I18N.engFilterStatus(selectedEngines.length, allEngines.length))}</span>
+          </div>
+          <div class="eng-filter-chips" role="group" aria-label="${escapeHtml(I18N.engFilterChipsAria)}">
+            ${filterChipsHtml}
+          </div>
         </div>
 
-        <div class="chart-wrap">
-          ${buildEngineCompareChartSvg(card, overlayIds)}
-        </div>
-
-        ${vramKldScatterHtml}
+        ${chartsBodyHtml}
 
         <div class="kv-table-section kv-table-collapsible">
           <details class="table-details" data-eng-summary-details="${escapeHtml(card.id)}"${isSummaryTableOpen ? " open" : ""}>
             <summary class="table-details-summary">
               <span class="table-details-summary-main">
                 <span class="table-details-caret" aria-hidden="true">▸</span>
-                <span class="table-details-label-closed">${escapeHtml(I18N.engSummaryClosed(engines.length))}</span>
-                <span class="table-details-label-open">${escapeHtml(I18N.engSummaryOpen(engines.length))}</span>
+                <span class="table-details-label-closed">${escapeHtml(summaryClosedLabel)}</span>
+                <span class="table-details-label-open">${escapeHtml(summaryOpenLabel)}</span>
               </span>
               <span class="table-details-meta">${escapeHtml(I18N.engSummaryMeta)}${primaryCompareMeta ? ` · ${escapeHtml(I18N.diffVs(primaryCompareMeta.short_label))}` : ""}</span>
             </summary>
@@ -3053,7 +3372,7 @@
         <div class="cmd-footer">
           <details class="cmd-details" data-eng-details="${escapeHtml(card.id)}" ${isExpanded ? "open" : ""}>
             <summary class="cmd-details-summary">
-              <span>${escapeHtml(I18N.engCmdSummary(engines.length, activeCmdEng?.name || ""))}</span>
+              <span>${escapeHtml(I18N.engCmdSummary(allEngines.length, activeCmdEng?.name || ""))}</span>
               <span class="cmd-details-caret" aria-hidden="true">▸</span>
             </summary>
             <div class="cmd-details-body">
@@ -3919,7 +4238,7 @@
     const altMetric = state.metric === "total" ? "per_user" : "total";
     const altMeta = getMetricMeta(altMetric);
 
-    const visibleEngines = getVisibleEngines(card);
+    const visibleEngines = getSelectedEngines(card);
     const activeEngines = visibleEngines.filter((eng) => getSeriesValue(eng, cVal, state.metric) !== null);
     if (!activeEngines.length) return;
 
@@ -4025,12 +4344,115 @@
     dom.tooltip.style.top = `${Math.round(top)}px`;
   }
 
+  function showEnginePrefillTooltip(cardId, ctx, engineId, clientX, clientY) {
+    const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
+    const card = (baseSnap?.engine_compare || []).find((c) => c.id === cardId);
+    if (!card) return;
+
+    const selectedEngines = getSelectedEngines(card);
+    const eng = selectedEngines.find((e) => e.id === engineId);
+    if (!eng) return;
+
+    const overlayIds = getOrderedSelectedOverlayIds();
+    const primaryCompareId = overlayIds[0] || null;
+    const primaryCompareCard = primaryCompareId ? findMatchingEngineCompareCard(primaryCompareId, card.id) : null;
+    const primaryCompareEng = primaryCompareCard ? findMatchingEngineEntry(primaryCompareCard, eng.id) : null;
+    const hoveredVal = getPrefillValue(eng, ctx);
+
+    const compareRows = overlayIds
+      .map((ovId) => {
+        const ovMeta = getSnapshotMeta(ovId);
+        const ovCard = findMatchingEngineCompareCard(ovId, card.id);
+        const ovEng = findMatchingEngineEntry(ovCard, eng.id);
+        const ovVal = getPrefillValue(ovEng, ctx);
+        const d = computeDelta(hoveredVal, ovVal);
+        return `
+          <div class="tt-compare-row tabular">
+            <span>vs ${escapeHtml(ovMeta?.short_label || ovId)} (${escapeHtml(ovMeta?.date || "")})</span>
+            <span class="tt-compare-nums">
+              <span>${ovVal !== null ? `${formatInt(Math.round(ovVal))} tok/s` : "—"}</span>
+              ${d ? `<span class="delta-inline ${d.cls}">${d.pctText}</span><span>${d.ratioText}</span>` : ""}
+            </span>
+          </div>
+        `;
+      })
+      .join("");
+
+    const allCtxRows = PREFILL_CONTEXTS.map((cLen) => {
+      const v = getPrefillValue(eng, cLen);
+      const ovVal = primaryCompareEng ? getPrefillValue(primaryCompareEng, cLen) : null;
+      const d = computeDelta(v, ovVal);
+      const isHovered = cLen === ctx;
+      return `
+        <div class="tt-prefill-ctx-row tabular ${isHovered ? "is-active" : ""}">
+          <span class="mono">${escapeHtml(cLen)}</span>
+          <span class="tt-compare-nums">
+            <span>${v !== null ? `${formatInt(Math.round(v))} tok/s` : "—"}</span>
+            ${d ? `<span class="delta-inline ${d.cls}">${d.pctText}</span>` : ""}
+          </span>
+        </div>
+      `;
+    }).join("");
+
+    const memParts = [];
+    if (typeof eng.model_vram_excl_kv_gib === "number" && Number.isFinite(eng.model_vram_excl_kv_gib)) {
+      memParts.push(I18N.ttModelVramShort(formatNum(eng.model_vram_excl_kv_gib, 2)));
+    }
+    if (typeof eng.kv_available_vram_gib === "number" && Number.isFinite(eng.kv_available_vram_gib)) {
+      memParts.push(I18N.ttKvAvailShort(formatNum(eng.kv_available_vram_gib, 2)));
+    }
+
+    dom.tooltip.innerHTML = `
+      <div class="tt-header">
+        <span class="tt-title tt-series-name">
+          ${renderEngineSwatchHtml(eng.id)}
+          <span>${escapeHtml(eng.name)}</span>
+        </span>
+        <span class="tt-c-badge">${escapeHtml(I18N.ttPrefillBadge(ctx))}</span>
+      </div>
+      <div class="tt-series-block">
+        <div class="tt-series-main">
+          <span class="tt-series-name mono">${escapeHtml(ctx)}</span>
+          <span class="tt-series-val tabular">${hoveredVal !== null ? `${formatInt(Math.round(hoveredVal))} tok/s` : "—"}</span>
+        </div>
+        ${compareRows}
+      </div>
+      <div class="tt-series-block">
+        <div class="tt-prefill-subhead">${escapeHtml(I18N.ttPrefillAllCtxTitle)}</div>
+        ${allCtxRows}
+      </div>
+      <div class="tt-series-block">
+        <div class="tt-series-secondary tabular">
+          <span>${escapeHtml(eng.quant || "—")} · KLD ${formatKld(eng.kld_vs_bf16)}</span>
+          <span>${escapeHtml(memParts.join(" · "))}</span>
+        </div>
+      </div>
+    `;
+
+    dom.tooltip.hidden = false;
+
+    const ttRect = dom.tooltip.getBoundingClientRect();
+    const margin = 14;
+    let left = clientX + 16;
+    let top = clientY - 24;
+    if (left + ttRect.width > window.innerWidth - margin) {
+      left = clientX - ttRect.width - 16;
+    }
+    if (left < margin) left = margin;
+    if (top + ttRect.height > window.innerHeight - margin) {
+      top = window.innerHeight - ttRect.height - margin;
+    }
+    if (top < margin) top = margin;
+    dom.tooltip.style.left = `${Math.round(left)}px`;
+    dom.tooltip.style.top = `${Math.round(top)}px`;
+  }
+
   function showEngineScatterTooltip(cardId, engineId, clientX, clientY) {
     const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
     const card = (baseSnap?.engine_compare || []).find((c) => c.id === cardId);
     if (!card) return;
 
-    const visibleEngines = getVisibleEngines(card);
+    const visibleEngines = getSelectedEngines(card);
     const eng = visibleEngines.find((e) => e.id === engineId);
     if (!eng) return;
 
@@ -4591,6 +5013,49 @@
     }, true);
 
     dom.engineCompareSection.addEventListener("click", async (e) => {
+      const engToggleBtn = e.target.closest("[data-eng-toggle-card][data-eng-toggle-id]");
+      if (engToggleBtn) {
+        const cardId = engToggleBtn.dataset.engToggleCard;
+        const engId = engToggleBtn.dataset.engToggleId;
+        const hidden = getHiddenEngineSet(cardId);
+        if (hidden.has(engId)) {
+          hidden.delete(engId);
+        } else {
+          hidden.add(engId);
+        }
+        hideTooltip();
+        renderAll();
+        return;
+      }
+
+      const engAllBtn = e.target.closest("[data-eng-select-all]");
+      if (engAllBtn) {
+        const cardId = engAllBtn.dataset.engSelectAll;
+        state.engineCompareHiddenByCard.delete(cardId);
+        hideTooltip();
+        renderAll();
+        return;
+      }
+
+      const engTopBtn = e.target.closest("[data-eng-select-top]");
+      if (engTopBtn) {
+        const cardId = engTopBtn.dataset.engSelectTop;
+        const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
+        const card = (baseSnap?.engine_compare || []).find((c) => c.id === cardId);
+        if (card) {
+          const topIds = new Set(getTopEngineIds(card, 3));
+          const hidden = new Set(
+            getVisibleEngines(card)
+              .map((eng) => eng.id)
+              .filter((id) => !topIds.has(id))
+          );
+          state.engineCompareHiddenByCard.set(cardId, hidden);
+          hideTooltip();
+          renderAll();
+        }
+        return;
+      }
+
       const cmdTab = e.target.closest("[data-eng-cmd-card]");
       if (cmdTab) {
         state.expandedEngineCmdCards.add(cmdTab.dataset.engCmdCard);
@@ -4707,6 +5172,21 @@
     });
 
     dom.engineCompareSection.addEventListener("mousemove", (e) => {
+      const prefillBar = e.target.closest(".eng-prefill-hit[data-eng-prefill-card]");
+      if (prefillBar) {
+        document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
+          el.classList.remove("visible");
+        });
+        showEnginePrefillTooltip(
+          prefillBar.dataset.engPrefillCard,
+          prefillBar.dataset.engPrefillCtx,
+          prefillBar.dataset.engPrefillId,
+          e.clientX,
+          e.clientY
+        );
+        return;
+      }
+
       const scatterPt = e.target.closest(".eng-pareto-hit[data-eng-scatter-card]");
       if (scatterPt) {
         document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
