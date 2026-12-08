@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
-  "default_snapshot_id": "2026-12-08_65c57dfd",
-  "notice": "Published benchmark configurations and measured results (4× R9700 Hy4-Flash TP4/EP1 & TP2/EP2 re-measured on shelf 65c57dfd [pp512→tg256, 100% Engram residency, <10 tok/s/user cutoff]; 1× R9700 7-series engine comparison measured under Option B pp2048→tg1024 [think≤512 + code≥512, <10 tok/s/user cutoff] on shelf 158af78e; 1× R9700 throughput, KV tiering & multi-turn measured on shelf ed01e320 4.01 bpw; 2× R9700 Qwen4-35B & 4× R9700 Qwen3.8-Flash-Next carried forward from 2026-12-07 pp512→tg256).",
+  "default_snapshot_id": "2026-12-09_a3ebd89f",
+  "notice": "Published benchmark configurations and measured results (1× R9700 7-series engine comparison updated on 2026-12-09 under Option B pp2048→tg1024 [think≤512 + code≥512, <10 tok/s/user cutoff] on shelf a3ebd89f and latest upstream builds; 4× R9700 Hy4-Flash TP4/EP1 & TP2/EP2 measured on shelf 65c57dfd [pp512→tg256, 100% Engram residency, <10 tok/s/user cutoff]; 1× R9700 throughput, KV tiering & multi-turn measured on shelf ed01e320 4.01 bpw; 2× R9700 Qwen4-35B & 4× R9700 Qwen3.8-Flash-Next carried forward from 2026-12-07 pp512→tg256).",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -20,21 +20,31 @@
   ],
   "snapshots": [
     {
+      "commit": "a3ebd89f",
+      "date": "2026-12-09",
+      "file": "data/snapshots/2026-12-09_a3ebd89f.json",
+      "id": "2026-12-09_a3ebd89f",
+      "label": "Latest (2026-12-09)",
+      "note": "Measured results from 2026-12-09 (1× R9700 7-series engine comparison re-measured on shelf a3ebd89f and updated upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 4× R9700 Hy4-Flash 2 configs carried from shelf 65c57dfd; 6-config 1× R9700 & KV/multi-turn carried from ed01e320; 2× R9700 & 4× R9700 Qwen3.8-Flash-Next from 2026-12-07 996383a0)",
+      "role": "latest",
+      "short_label": "Latest"
+    },
+    {
       "commit": "65c57dfd",
       "date": "2026-12-08",
       "file": "data/snapshots/2026-12-08_65c57dfd.json",
       "id": "2026-12-08_65c57dfd",
-      "label": "Latest (2026-12-08)",
+      "label": "1d ago (2026-12-08 · 65c57dfd)",
       "note": "Measured results from 2026-12-08 (4× R9700 Hy4-Flash TP4/EP1 & TP2/EP2 re-measured on shelf 65c57dfd [pp512→tg256, 100% Engram residency, cutoff<10 tps/user]; 1× R9700 7-series engine comparison Option B pp2048→tg1024 carried from shelf 158af78e; 6-config 1× R9700 & KV/multi-turn carried from ed01e320; 2× R9700 & 4× R9700 Qwen3.8-Flash-Next from 2026-12-07 996383a0)",
-      "role": "latest",
-      "short_label": "Latest"
+      "role": "history",
+      "short_label": "65c57dfd"
     },
     {
       "commit": "a515cf6c",
       "date": "2026-12-08",
       "file": "data/snapshots/2026-12-08_a515cf6c.json",
       "id": "2026-12-08_a515cf6c",
-      "label": "Same day (2026-12-08 · a515cf6c)",
+      "label": "1d ago (2026-12-08 · a515cf6c)",
       "note": "Measured results from 2026-12-08 (4× R9700 Hy4-Flash TP4/EP1 & TP2/EP2 re-measured on shelf a515cf6c [pp512→tg256, 100% Engram residency, cutoff<10 tps/user]; 1× R9700 7-series engine comparison Option B pp2048→tg1024 carried from shelf 158af78e; 6-config 1× R9700 & KV/multi-turn carried from ed01e320; 2× R9700 & 4× R9700 Qwen3.8-Flash-Next from 2026-12-07 996383a0)",
       "role": "history",
       "short_label": "a515cf6c"
@@ -44,7 +54,7 @@
       "date": "2026-12-08",
       "file": "data/snapshots/2026-12-08_158af78e.json",
       "id": "2026-12-08_158af78e",
-      "label": "Same day (2026-12-08 · 158af78e)",
+      "label": "1d ago (2026-12-08 · 158af78e)",
       "note": "Measured results from 2026-12-08 (shelf 158af78e · 4.01 bpw Hybrid HC: 1× R9700 7-series engine comparison Option B pp2048→tg1024 [think≤512 + code≥512, cutoff<10 tps/user]; 6-config 1× R9700 & KV/multi-turn carried from ed01e320; 2×/4× R9700 from 2026-12-07 pp512→tg256)",
       "role": "history",
       "short_label": "158af78e"
@@ -54,7 +64,7 @@
       "date": "2026-12-08",
       "file": "data/snapshots/2026-12-08_ed01e320.json",
       "id": "2026-12-08_ed01e320",
-      "label": "Same day (2026-12-08 · ed01e320)",
+      "label": "1d ago (2026-12-08 · ed01e320)",
       "note": "Measured results from 2026-12-08 (shelf ed01e320 · 4.01 bpw Hybrid HC: 1× R9700 unified pp2048→tg512; 2×/4× R9700 carried forward from 2026-12-07 pp512→tg256)",
       "role": "history",
       "short_label": "ed01e320"
@@ -64,10 +74,10 @@
       "date": "2026-12-07",
       "file": "data/snapshots/2026-12-07_996383a0.json",
       "id": "2026-12-07_996383a0",
-      "label": "1d ago (2026-12-07)",
+      "label": "2d ago (2026-12-07)",
       "note": "Measured results from 2026-12-07 (shelf 996383a0 · pp512→tg256)",
       "role": "history",
-      "short_label": "1d ago"
+      "short_label": "2d ago"
     }
   ]
 }

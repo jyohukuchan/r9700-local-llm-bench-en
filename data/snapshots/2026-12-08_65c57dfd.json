@@ -8,7 +8,7 @@
     "engine_compare": "measured",
     "kv_quant_accuracy": "measured",
     "kv_tiering": "measured",
-    "multi_turn_agent": "unmeasured",
+    "multi_turn_agent": "measured",
     "ple_quant_accuracy": "measured",
     "profiles": "measured"
   },
