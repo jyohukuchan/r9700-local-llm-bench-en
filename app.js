@@ -57,6 +57,8 @@
     cmdCopy: "Copy",
     cmdCopied: "Copied",
     cmdToggleTitle: "Click to expand / collapse",
+    reproLinkLabel: "Repro Kit & Configs",
+    reproLinkTitle: "Open reproducibility kit (scripts, config templates, guide)",
     kvTierSvgAria: (model, ctx) => `${model} 3-tier KV cache TTFT comparison (${ctx})`,
     kvTierAxisLabel: "TTFT (log scale · lower is faster)",
     kvTierVsCold: "vs Cold",
@@ -1433,6 +1435,9 @@
               ${cmdTabsHtml}
             </div>
             <div class="cmd-actions">
+              <a class="cmd-btn cmd-repro-link" href="./repro/index.html" title="${escapeHtml(I18N.reproLinkTitle)}">
+                ${escapeHtml(I18N.reproLinkLabel)}
+              </a>
               <button type="button" class="cmd-btn" data-toggle-cmd="${escapeHtml(profile.id)}">
                 ${escapeHtml(isExpanded ? I18N.cmdCollapse : I18N.cmdExpand)}
               </button>
@@ -1701,6 +1706,9 @@
           <div class="cmd-top">
             <span class="section-micro-title">${escapeHtml(I18N.kvTierCmdTitle)}</span>
             <div class="cmd-actions">
+              <a class="cmd-btn cmd-repro-link" href="./repro/index.html" title="${escapeHtml(I18N.reproLinkTitle)}">
+                ${escapeHtml(I18N.reproLinkLabel)}
+              </a>
               <button type="button" class="cmd-btn" data-toggle-kv-cmd="${escapeHtml(card.id)}">
                 ${escapeHtml(isExpanded ? I18N.cmdCollapse : I18N.cmdExpand)}
               </button>
@@ -2213,6 +2221,9 @@
               ${cmdTabsHtml}
             </div>
             <div class="cmd-actions">
+              <a class="cmd-btn cmd-repro-link" href="./repro/index.html" title="${escapeHtml(I18N.reproLinkTitle)}">
+                ${escapeHtml(I18N.reproLinkLabel)}
+              </a>
               <button type="button" class="cmd-btn" data-toggle-ax-cmd="${escapeHtml(card.id)}">
                 ${escapeHtml(isExpanded ? I18N.cmdCollapse : I18N.cmdExpand)}
               </button>
@@ -3051,6 +3062,9 @@
                   ${cmdTabsHtml}
                 </div>
                 <div class="cmd-actions">
+                  <a class="cmd-btn cmd-repro-link" href="./repro/index.html" title="${escapeHtml(I18N.reproLinkTitle)}">
+                    ${escapeHtml(I18N.reproLinkLabel)}
+                  </a>
                   <button type="button" class="cmd-btn" data-copy-eng-cmd="${escapeHtml(card.id)}" ${activeCmdEng?.command ? "" : "disabled"}>
                     ${escapeHtml(I18N.cmdCopy)}
                   </button>

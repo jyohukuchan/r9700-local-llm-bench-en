@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reproducibility Kit — R9700 Local LLM Benchmark</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <div class="repro-shell">
+    <header class="site-header">
+      <div class="header-left">
+        <div class="brand-text">
+          <div class="title-line">
+            <h1>Reproducibility Kit — R9700 Local LLM Benchmark</h1>
+          </div>
+          <p class="subtitle">Self-contained scripts, config templates, patches, and evaluation corpus for AMD Radeon AI PRO R9700 (32 GiB, gfx1201)</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <a class="icon-btn repro-link" href="./REPRODUCE.md">Read REPRODUCE.md</a>
+        <a class="icon-btn lang-link" href="../index.html">Back to Dashboard</a>
+      </div>
+    </header>
+
+    <section class="repro-hero">
+      <p>All files below are host-independent and exported directly from the benchmark harness. Download the repro/ folder alongside this site to run Option B speed benchmarks (pp2048 -&gt; tg1024, think&lt;=512 + code&gt;=512, &lt;10.0 tok/s/user cutoff) and full-vocabulary FP64 KLD / Top-1 evaluations against official Qwen/Qwen4-35B-A3B BF16 reference logits.</p>
+      <div class="repro-meta-pills">
+        <span class="repro-pill">Option B: pp2048 -&gt; tg1024</span>
+        <span class="repro-pill">think&lt;=512 + code&gt;=512</span>
+        <span class="repro-pill">cutoff &lt; 10.0 tok/s/user</span>
+        <span class="repro-pill">cases.json: 8 cases / 20,841 tok</span>
+        <span class="repro-pill">KLD FP64 (No PPL)</span>
+      </div>
+      <p><strong>Quickstart</strong></p>
+      <pre class="repro-quickstart">PYTHONPATH=. python3 -m repro.run_bench verify-cases
+PYTHONPATH=. python3 -m repro.run_bench print-cmd --engine shelf
+PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url http://127.0.0.1:18195 --model qwen4-35b-a3b
+python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
+    </section>
+
+    <main>
+      <section class="repro-group">
+        <h2>Guides, Manifests &amp; Evaluation Corpus</h2>
+        <table class="repro-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Description</th>
+              <th class="repro-size">Size</th>
+              <th class="repro-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td><a class="repro-file-link" href="./REPRODUCE.md">REPRODUCE.md</a></td>
+            <td>Complete step-by-step reproduction guide (all 7 series, Option B speed, BF16 KLD/KV/PLE sweeps, Section 2/3/4).</td>
+            <td class="repro-size">24.8 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./REPRODUCE.md" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./engine_specs.json">engine_specs.json</a></td>
+            <td>Machine-readable manifest of all 7 series (public repo URLs, commit SHAs, HF model repos, build/launch/KLD templates).</td>
+            <td class="repro-size">25.7 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./engine_specs.json" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./cases.json">cases.json</a></td>
+            <td>Official KLD evaluation token IDs (8 synthetic cases, 20,841 total tokens, SHA-256 verified).</td>
+            <td class="repro-size">277.8 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./cases.json" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./expected_bf16_ref_meta.json">expected_bf16_ref_meta.json</a></td>
+            <td>Compact verification metadata for BF16 reference logits (model revision, vocab size, per-case token SHA-256).</td>
+            <td class="repro-size">3.4 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./expected_bf16_ref_meta.json" download>Download</a></td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="repro-group">
+        <h2>Portable Python Benchmark Modules</h2>
+        <table class="repro-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Description</th>
+              <th class="repro-size">Size</th>
+              <th class="repro-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td><a class="repro-file-link" href="./run_bench.py">run_bench.py</a></td>
+            <td>Standalone CLI runner (python3 -m repro.run_bench speed | kld | print-cmd | verify-cases).</td>
+            <td class="repro-size">15.9 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./run_bench.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./speed_bench.py">speed_bench.py</a></td>
+            <td>Option B OpenAI streaming speed client (16 diverse coding tasks, reasoning/content split, code gate, &lt;10 tok/s/user cutoff).</td>
+            <td class="repro-size">44.7 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./speed_bench.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./cutoff.py">cutoff.py</a></td>
+            <td>Shared universal early-stop rule (&lt; 10.0 tok/s/user) used across all concurrency sweeps.</td>
+            <td class="repro-size">2.4 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./cutoff.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./kld_eval.py">kld_eval.py</a></td>
+            <td>Unified FP64 full-vocabulary KL divergence and Top-1 evaluator against BF16 reference logits (strictly no PPL).</td>
+            <td class="repro-size">14.9 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./kld_eval.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./generate_bf16_ref.py">generate_bf16_ref.py</a></td>
+            <td>Standalone BF16 reference logits generator from official Qwen/Qwen4-35B-A3B weights (supports single 80 GiB-class GPU or multi-GPU).</td>
+            <td class="repro-size">25.5 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./generate_bf16_ref.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./bench_config.py">bench_config.py</a></td>
+            <td>Host-independent protocol constants, KV effective-bpw tables, and engine specifications.</td>
+            <td class="repro-size">9.4 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./bench_config.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./__init__.py">__init__.py</a></td>
+            <td>Python package marker enabling python3 -m repro.run_bench directly from the site root.</td>
+            <td class="repro-size">151 B</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./__init__.py" download>Download</a></td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="repro-group">
+        <h2>Engine Config Templates &amp; Patches</h2>
+        <table class="repro-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Description</th>
+              <th class="repro-size">Size</th>
+              <th class="repro-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td><a class="repro-file-link" href="./configs/radiance_bench.yaml">configs/radiance_bench.yaml</a></td>
+            <td>Radiance v2.6.0 speed server YAML template (${ENV_VAR} placeholders).</td>
+            <td class="repro-size">268 B</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./configs/radiance_bench.yaml" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./configs/radiance_kld.yaml">configs/radiance_kld.yaml</a></td>
+            <td>Radiance v2.6.0 KLD and KV quantization sweep YAML template.</td>
+            <td class="repro-size">430 B</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./configs/radiance_kld.yaml" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./configs/strata_q4lite_bench.json">configs/strata_q4lite_bench.json</a></td>
+            <td>Strata (Balanced) strata-q4-lite speed server JSON config template.</td>
+            <td class="repro-size">407 B</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./configs/strata_q4lite_bench.json" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./configs/strata_q4lite_component.json">configs/strata_q4lite_component.json</a></td>
+            <td>Unsigned local q4_lite component manifest enabling --parallel 16 in Strata server.py.</td>
+            <td class="repro-size">478 B</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./configs/strata_q4lite_component.json" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./configs/strata_gsq_rco_bench.json">configs/strata_gsq_rco_bench.json</a></td>
+            <td>Strata (GSQ-RCO IQ3_S) speed server JSON config template.</td>
+            <td class="repro-size">597 B</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./configs/strata_gsq_rco_bench.json" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./patches/strata_q4lite_iq2s_and_spec_logits.patch">patches/strata_q4lite_iq2s_and_spec_logits.patch</a></td>
+            <td>2-hunk Strata patch adding IQ2_S format X(22) and --dump-logits support on --spec-oracle/--spec-follow.</td>
+            <td class="repro-size">1.8 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./patches/strata_q4lite_iq2s_and_spec_logits.patch" download>Download</a></td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="repro-group">
+        <h2>Full-Vocab Logits Extraction Tools</h2>
+        <table class="repro-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Description</th>
+              <th class="repro-size">Size</th>
+              <th class="repro-actions">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/llama_dump_logits.cpp">tools/llama_dump_logits.cpp</a></td>
+            <td>C++17 full-vocab FP32 logits dumper linked against libllama.so.</td>
+            <td class="repro-size">6.7 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/llama_dump_logits.cpp" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/strata_q4lite_dump_logits.cpp">tools/strata_q4lite_dump_logits.cpp</a></td>
+            <td>Standalone C++20 logits dumper for Strata .strata v1.2 models (libq4lite_gpu.a).</td>
+            <td class="repro-size">6.2 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/strata_q4lite_dump_logits.cpp" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/yasakani_dump_logits.py">tools/yasakani_dump_logits.py</a></td>
+            <td>Python ctypes wrapper around YASAKANI libyskn_qwen4.so C ABI for full-vocab FP32 logits dump.</td>
+            <td class="repro-size">10.2 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/yasakani_dump_logits.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/hipfire_qwen4_dump_logits.rs">tools/hipfire_qwen4_dump_logits.rs</a></td>
+            <td>Rust example for hipfire-arch-qwen4 dumping full-vocab FP32 logits across KV/PLE formats.</td>
+            <td class="repro-size">16.8 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/hipfire_qwen4_dump_logits.rs" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/radiance_kld_convert.py">tools/radiance_kld_convert.py</a></td>
+            <td>Converter from BF16 logits.safetensors to Radiance radiance-kld-1 format and report parser.</td>
+            <td class="repro-size">9.4 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/radiance_kld_convert.py" download>Download</a></td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-left">
+        <a class="footer-link" href="../index.html">Back to Dashboard</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a class="footer-link" href="./REPRODUCE.md">REPRODUCE.md</a>
+      </div>
+      <div class="footer-right">
+        <span>Pure static HTML/CSS · Zero inline scripts · Zero host paths · No model weights redistributed</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

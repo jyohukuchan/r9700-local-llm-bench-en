@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "id": "strata-q4-lite",
+  "name": "strata-q4-lite",
+  "shape": "q4_lite",
+  "version": "0.1.75",
+  "platform": "linux-x86_64",
+  "backend": "hip",
+  "build_id": "local-source-build",
+  "entrypoint": "strata-q4-lite",
+  "archs": [
+    "gfx1201"
+  ],
+  "files": [
+    {
+      "path": "strata-q4-lite",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 0
+    }
+  ],
+  "local": true,
+  "signature": null
+}

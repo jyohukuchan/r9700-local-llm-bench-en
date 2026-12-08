@@ -1,0 +1,13 @@
+server:
+  radiance-home: ${RADIANCE_HOME}
+  host: 127.0.0.1
+  port: 18192
+models:
+  qwen4-35b-a3b:
+    model: ${RADIANCE_MODEL_RAD}
+    tp: 1
+    kv-cache-dtype: i8
+    max-model-len: 131072
+    max-num-seqs: 16
+    num-speculative-tokens: 2
+    no-prefix-cache: true

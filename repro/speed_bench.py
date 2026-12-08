@@ -1,0 +1,1118 @@
+"""Common speed benchmark client (Option B code workload: think<=512 + code>=512 on pp2048->tg1024).
+
+Uses Python standard library HTTP streaming (OpenAI-compatible /v1/chat/completions) across all
+7 R9700 benchmark series (shelf, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire).
+
+Key protocol rules:
+- ``concurrency_sweep`` (pp2048 -> tg1024): Option B (thinking ON, unified ``reasoning_effort="high"``
+  and 512-token thinking budget via each engine's native parameter -> <=512 think + >=512 real code).
+- ``ctx_sweep`` (2Ki / 16Ki / 128Ki, tg128): ``chat_template_kwargs={"enable_thinking": False}``
+  so short 128-token context-scaling decode generates pure code without consuming the budget in ``<think>``.
+- Universal early-stop: ascending concurrency levels stop immediately after any level with
+  ``user_decode_tps < MIN_USER_DECODE_TPS`` (10.0 tok/s/user), marking all larger levels skipped.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import statistics
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from .bench_config import (
+    CONCURRENCY_LEVELS,
+    CONCURRENCY_OUTPUT_TOKENS,
+    CONCURRENCY_PROMPT_TOKENS,
+    CONCURRENCY_REPEATS_BY_LEVEL,
+    CONTEXT_LENGTHS,
+    CTX_SWEEP_ENABLE_THINKING,
+    CTX_SWEEP_OUTPUT_TOKENS,
+    CTX_SWEEP_REPEATS_BY_LENGTH,
+    MIN_USER_DECODE_TPS,
+    REASONING_EFFORT,
+    THINKING_BUDGET_TOKENS,
+)
+from .cutoff import (
+    make_skipped_concurrency_cell,
+    should_stop_concurrency_sweep,
+)
+
+# 16 diverse real coding tasks derived from Track B (prepare_prompts.py),
+# spanning Python, C++20, Rust, and TypeScript (full implementations + comprehensive unit tests).
+CODING_TASKS: tuple[tuple[str, str, str], ...] = (
+    (
+        "py_lru_cache",
+        "Python",
+        "Write a complete Python implementation of an LRU cache using a doubly linked list and hash map "
+        "with O(1) get, put, delete, and resize operations, strict type annotations, and comprehensive pytest unit tests.",
+    ),
+    (
+        "cpp_ring_buffer",
+        "C++20",
+        "Implement a thread-safe bounded ring buffer in C++20 with RAII guards, non-blocking try_push/try_pop, "
+        "batch drain, and comprehensive unit tests covering wrap-around and contention.",
+    ),
+    (
+        "py_async_bench",
+        "Python",
+        "Write a Python asyncio benchmark runner that collects TTFT, inter-token latency, p50/p90/p95 percentiles, "
+        "separate reasoning vs content token rates, writes JSON atomically, and includes full unit tests.",
+    ),
+    (
+        "cpp_radix_prefix_tree",
+        "C++20",
+        "Implement a radix prefix tree with reference-counted page eviction, longest-prefix lookup, "
+        "copy-on-write node splitting, and comprehensive C++20 unit tests.",
+    ),
+    (
+        "cpp_jsonl_protocol",
+        "C++20",
+        "Write a complete C++20 JSONL protocol parser and state machine handling ping, stats, generate, "
+        "cancel, and shutdown messages with malformed-input recovery and unit tests.",
+    ),
+    (
+        "rust_crc32_slab",
+        "Rust",
+        "Implement a CRC32-verified slab allocator in Rust with 4KiB alignment checks, free-extent coalescing, "
+        "corruption detection, and comprehensive cargo unit tests.",
+    ),
+    (
+        "py_schema_cli",
+        "Python",
+        "Write a complete Python CLI that validates benchmark snapshot JSON files against a v1.1 schema, "
+        "rejects NaN/Inf and forbidden fields, merges updates non-destructively, and includes unit tests.",
+    ),
+    (
+        "cpp_spec_controller",
+        "C++20",
+        "Implement an adaptive speculative decoding controller in C++20 tracking EMA acceptance rate "
+        "with hysteresis thresholds, high-concurrency draft caps, telemetry snapshots, and unit tests.",
+    ),
+    (
+        "ts_svg_line_chart",
+        "TypeScript",
+        "Write a complete TypeScript SVG line chart component with responsive scales, hover tooltips, "
+        "dashed comparison series, null-gap handling, dark/light theme variables, and unit tests.",
+    ),
+    (
+        "cpp_batch_scheduler",
+        "C++20",
+        "Implement a continuous batching scheduler in C++20 supporting prefill chunking, decode interleaving, "
+        "banker's algorithm KV admission control, preemption rollback, and unit tests.",
+    ),
+    (
+        "py_tp_parity_tests",
+        "Python",
+        "Write a Python verification suite with pytest checking multi-GPU tensor-parallel logits parity, "
+        "FP64 KL divergence, cosine similarity, top-1 agreement, and drift reporting.",
+    ),
+    (
+        "cpp_paged_kv_alloc",
+        "C++20",
+        "Implement a paged KV cache block allocator in C++20 with OOM rollback, atomic page sharing "
+        "across concurrent requests, watermark accounting, and unit tests.",
+    ),
+    (
+        "cpp_cli_parser",
+        "C++20",
+        "Write a complete C++20 command-line parser with strict numeric bounds checking, enum validation, "
+        "structured error messages, usage formatting, and comprehensive unit tests.",
+    ),
+    (
+        "py_multitier_sim",
+        "Python",
+        "Implement a multi-tier KV cache simulator (VRAM/RAM/NVMe) in Python with SLRU eviction, "
+        "bandwidth modeling, hit-rate and latency breakdown reporting, and unit tests.",
+    ),
+    (
+        "cpp_raii_staging_pool",
+        "C++20",
+        "Write a complete C++20 RAII lease guard and mutex-protected aligned staging buffer pool "
+        "for zero-leak async O_DIRECT I/O with backpressure and unit tests.",
+    ),
+    (
+        "rust_greedy_sampler",
+        "Rust",
+        "Implement a deterministic greedy token sampler, thinking-budget closing-tag injector, "
+        "and EOS filter in Rust with comprehensive unit tests for boundary cases.",
+    ),
+)
+
+_REFERENCE_CODE_MODULES: tuple[str, ...] = (
+    """\
+// Reference C++20 module {idx} (req {req_id}): aligned slab lease & admission guard.
+namespace bench_mod_{idx} {{
+struct SlotBudget {{
+    uint32_t slot_id = {idx};
+    uint32_t prompt_tokens = 0;
+    uint32_t max_new_tokens = 1024;
+    uint32_t thinking_budget = 512;
+    bool active = false;
+}};
+
+class AdmissionController {{
+public:
+    explicit AdmissionController(size_t max_pages) : capacity_(max_pages) {{}}
+    bool try_reserve(uint32_t req, size_t pages) noexcept {{
+        if (used_ + pages > capacity_) return false;
+        used_ += pages;
+        leases_.emplace_back(req, pages);
+        return true;
+    }}
+    void release_last() noexcept {{
+        if (leases_.empty()) return;
+        used_ -= leases_.back().second;
+        leases_.pop_back();
+    }}
+    size_t free_pages() const noexcept {{ return capacity_ - used_; }}
+private:
+    size_t capacity_;
+    size_t used_ = 0;
+    std::vector<std::pair<uint32_t, size_t>> leases_;
+}};
+}} // namespace bench_mod_{idx}
+""",
+    """\
+# Reference Python module {idx} (req {req_id}): streaming latency & percentile tracker.
+from dataclasses import dataclass
+from typing import Sequence
+
+@dataclass(frozen=True)
+class LatencySample_{idx}:
+    request_id: int
+    ttft_ms: float
+    decode_tps: float
+    reasoning_tokens: int
+    content_tokens: int
+
+def summarize_percentiles_{idx}(values: Sequence[float]) -> dict[str, float]:
+    ordered = sorted(float(v) for v in values)
+    if not ordered:
+        return {{"p50": 0.0, "p90": 0.0, "p95": 0.0}}
+    def _pick(q: float) -> float:
+        pos = min(len(ordered) - 1, max(0, int(round(q * (len(ordered) - 1)))))
+        return round(ordered[pos], 3)
+    return {{"p50": _pick(0.50), "p90": _pick(0.90), "p95": _pick(0.95)}}
+""",
+    """\
+// Reference Rust module {idx} (req {req_id}): CRC32 extent descriptor and bounds check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Extent_{idx} {{
+    pub offset_bytes: u64,
+    pub length_bytes: u64,
+    pub crc32: u32,
+}}
+
+impl Extent_{idx} {{
+    pub fn is_page_aligned(&self) -> bool {{
+        (self.offset_bytes & 4095) == 0 && (self.length_bytes & 4095) == 0
+    }}
+
+    pub fn checksum_step(acc: u32, word: u64) -> u32 {{
+        let mixed = word.wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(13);
+        acc ^ (mixed as u32) ^ ((mixed >> 32) as u32)
+    }}
+}}
+""",
+    """\
+// Reference TypeScript module {idx} (req {req_id}): SVG chart path & gap segmenter.
+export interface SeriesPoint_{idx} {{
+  readonly xLabel: string;
+  readonly value: number | null;
+  readonly skipped?: boolean;
+}}
+
+export function splitContiguousSegments_{idx}(
+  points: readonly SeriesPoint_{idx}[]
+): SeriesPoint_{idx}[][] {{
+  const segments: SeriesPoint_{idx}[][] = [];
+  let current: SeriesPoint_{idx}[] = [];
+  for (const pt of points) {{
+    if (pt.value === null || !Number.isFinite(pt.value)) {{
+      if (current.length > 0) {{
+        segments.push(current);
+        current = [];
+      }}
+      continue;
+    }}
+    current.push(pt);
+  }}
+  if (current.length > 0) segments.push(current);
+  return segments;
+}}
+""",
+)
+
+_CODE_SYNTAX_RE = re.compile(
+    r"(?:```|\b(?:def|class|fn|pub|struct|impl|enum|trait|template|namespace|typename|"
+    r"function|interface|const|let|var|return|import|export|from|async|await|typedef|"
+    r"using|constexpr|noexcept|assert|pytest|match|mod|use)\b|"
+    r"#include\b|std::|->|=>|::|;\s*$|\{\s*$)",
+    re.MULTILINE,
+)
+
+
+def verify_code_output(content_text: str) -> bool:
+    """Return True when non-reasoning content is non-empty and contains real code syntax."""
+    stripped = (content_text or "").strip()
+    if not stripped:
+        return False
+    return _CODE_SYNTAX_RE.search(stripped) is not None
+
+
+def build_code_prompt(target_tokens: int, seed_offset: int = 0) -> str:
+    """Build a deterministic real-coding prompt sized to ~target_tokens (~2.84 chars/tok in Qwen4).
+
+    Rotates across 16 diverse coding tasks (Python, C++20, Rust, TypeScript) and embeds
+    distinct per-slot/per-repeat identifiers so prefix caching never skews measurements.
+    """
+    approx_chars = max(256, int(target_tokens * 2.84))
+    task_idx = abs(int(seed_offset)) % len(CODING_TASKS)
+    task_id, lang, task_instruction = CODING_TASKS[task_idx]
+    header = (
+        f"// Benchmark workload=code task={task_id} language={lang} "
+        f"target_tokens={target_tokens} request_id={seed_offset}\n"
+        f"{task_instruction}\n\n"
+        "Reference codebase excerpts for style, interfaces, and conventions:\n\n"
+    )
+    footer = (
+        f"\n// Final deliverable (request_id={seed_offset}, task={task_id}):\n"
+        f"// Provide the complete, production-quality {lang} implementation followed by "
+        "comprehensive unit tests covering normal operation, concurrency/boundary conditions, "
+        "and error handling.\n"
+    )
+    parts = [header]
+    total = len(header) + len(footer)
+    block_idx = abs(int(seed_offset)) * 1000
+    mod_count = len(_REFERENCE_CODE_MODULES)
+    step = 0
+    while total < approx_chars:
+        tpl = _REFERENCE_CODE_MODULES[(task_idx + step) % mod_count]
+        blk = tpl.format(idx=block_idx, req_id=seed_offset)
+        parts.append(blk)
+        total += len(blk)
+        block_idx += 1
+        step += 1
+    parts.append(footer)
+    return "".join(parts)
+
+
+def build_engine_request_extra_body(
+    engine: str | None,
+    *,
+    enable_thinking: bool = True,
+    thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
+    reasoning_effort: str = REASONING_EFFORT,
+) -> dict[str, Any]:
+    """Return per-engine OpenAI /v1/chat/completions thinking/budget parameters.
+
+    - ``enable_thinking=False`` (``ctx_sweep``, tg=128):
+      ``{"chat_template_kwargs": {"enable_thinking": False}}`` (no ``reasoning_effort``
+      because ``shelf`` rejects combining ``reasoning_effort`` with ``enable_thinking=false``).
+    - ``enable_thinking=True`` (Option B, ``concurrency_sweep``, pp2048 -> tg1024):
+      Unified ``reasoning_effort="high"`` + 512-token thinking budget via each engine's native key:
+      * ``shelf``: ``reserve_answer_tokens=True`` (with ``max_tokens=1024`` -> exact 512 think budget)
+      * ``llama.cpp``, ``radiance``, ``strata_balanced``, ``strata_gsq_rco``: ``reasoning_budget_tokens=512``
+      * ``hipfire``: ``max_think_tokens=512``
+      * ``yasakani``: ``thinking_budget=512``
+    """
+    if not enable_thinking:
+        return {"chat_template_kwargs": {"enable_thinking": False}}
+
+    budget = int(thinking_budget_tokens)
+    effort = str(reasoning_effort)
+    if engine == "shelf":
+        return {
+            "reasoning_effort": effort,
+            "reserve_answer_tokens": True,
+        }
+    if engine in (None, "llama.cpp", "radiance", "strata_balanced", "strata_gsq_rco"):
+        return {
+            "reasoning_effort": effort,
+            "reasoning_budget_tokens": budget,
+        }
+    if engine == "hipfire":
+        return {
+            "reasoning_effort": effort,
+            "max_think_tokens": budget,
+        }
+    if engine == "yasakani":
+        return {
+            "reasoning_effort": effort,
+            "thinking_budget": budget,
+        }
+    raise ValueError(f"Unknown engine for Option B request payload: {engine!r}")
+
+
+def build_openai_chat_payload(
+    model_name: str,
+    prompt: str,
+    *,
+    max_tokens: int = CONCURRENCY_OUTPUT_TOKENS,
+    ignore_eos: bool = False,
+    engine: str | None = None,
+    enable_thinking: bool = True,
+    thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
+    reasoning_effort: str = REASONING_EFFORT,
+    extra_body: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Assemble the complete JSON request payload for /v1/chat/completions."""
+    payload: dict[str, Any] = {
+        "model": model_name,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": int(max_tokens),
+        "temperature": 0.0,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    # Safety guard: yasakani's qwen4_runner.py:2257 disables thinking_budget whenever ignore_eos=True.
+    effective_ignore_eos = bool(ignore_eos) and not (engine == "yasakani" and enable_thinking)
+    if effective_ignore_eos:
+        payload["ignore_eos"] = True
+    payload.update(
+        build_engine_request_extra_body(
+            engine,
+            enable_thinking=enable_thinking,
+            thinking_budget_tokens=thinking_budget_tokens,
+            reasoning_effort=reasoning_effort,
+        )
+    )
+    if extra_body:
+        payload.update(extra_body)
+    return payload
+
+
+@dataclass
+class RequestTiming:
+    prompt_tokens: int
+    completion_tokens: int
+    ttft_ms: float
+    total_ms: float
+    decode_tps: float
+    prefill_tps: float
+    # Relative timestamps in seconds from batch/request origin.
+    t_start: float = 0.0
+    t_first_tok: float | None = None
+    t_end: float | None = None
+    finish_reason: str | None = None
+    # Separate reasoning vs content phase tracking (Option B)
+    t_first_content_tok: float | None = None
+    reasoning_chunks: int = 0
+    reasoning_chars: int = 0
+    content_chunks: int = 0
+    content_chars: int = 0
+    reasoning_tokens_est: int = 0
+    content_tokens_est: int = 0
+    reasoning_tps: float | None = None
+    content_tps: float | None = None
+    code_output_verified: bool | None = None
+
+
+def send_openai_streaming_request(
+    base_url: str,
+    model_name: str,
+    prompt: str,
+    max_tokens: int = CONCURRENCY_OUTPUT_TOKENS,
+    timeout_sec: float = 480.0,
+    estimated_prompt_tokens: int = CONCURRENCY_PROMPT_TOKENS,
+    *,
+    batch_start: float | None = None,
+    ignore_eos: bool = False,
+    engine: str | None = None,
+    enable_thinking: bool = True,
+    thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
+    reasoning_effort: str = REASONING_EFFORT,
+    extra_body: dict[str, Any] | None = None,
+) -> RequestTiming:
+    """Send one streaming /v1/chat/completions request and measure TTFT, decode TPS, and reasoning/content split."""
+    url = base_url.rstrip("/") + "/v1/chat/completions"
+    payload = build_openai_chat_payload(
+        model_name,
+        prompt,
+        max_tokens=max_tokens,
+        ignore_eos=ignore_eos,
+        engine=engine,
+        enable_thinking=enable_thinking,
+        thinking_budget_tokens=thinking_budget_tokens,
+        reasoning_effort=reasoning_effort,
+        extra_body=extra_body,
+    )
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "text/event-stream"},
+        method="POST",
+    )
+
+    t_start_abs = time.perf_counter()
+    t_first_tok_abs: float | None = None
+    t_first_content_tok_abs: float | None = None
+    reasoning_chunks = 0
+    reasoning_chars = 0
+    content_chunks = 0
+    content_chars = 0
+    content_parts: list[str] = []
+    inline_in_think = False
+    usage_prompt_tokens: int | None = None
+    usage_completion_tokens: int | None = None
+    usage_reasoning_tokens: int | None = None
+    finish_reason: str | None = None
+
+    def _record_reasoning(text: str, now: float) -> None:
+        nonlocal t_first_tok_abs, reasoning_chunks, reasoning_chars
+        if not text:
+            return
+        if t_first_tok_abs is None:
+            t_first_tok_abs = now
+        reasoning_chunks += 1
+        reasoning_chars += len(text)
+
+    def _record_content(text: str, now: float) -> None:
+        nonlocal t_first_tok_abs, t_first_content_tok_abs, content_chunks, content_chars
+        if not text:
+            return
+        if t_first_tok_abs is None:
+            t_first_tok_abs = now
+        if t_first_content_tok_abs is None:
+            t_first_content_tok_abs = now
+        content_chunks += 1
+        content_chars += len(text)
+        content_parts.append(text)
+
+    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+        for raw_line in resp:
+            line = raw_line.decode("utf-8", errors="replace").strip()
+            if not line or not line.startswith("data:"):
+                continue
+            data_str = line[5:].strip()
+            if data_str == "[DONE]":
+                break
+            try:
+                evt = json.loads(data_str)
+            except json.JSONDecodeError:
+                continue
+            usage = evt.get("usage")
+            if isinstance(usage, dict):
+                if usage.get("prompt_tokens"):
+                    usage_prompt_tokens = int(usage["prompt_tokens"])
+                if usage.get("completion_tokens"):
+                    usage_completion_tokens = int(usage["completion_tokens"])
+                comp_details = usage.get("completion_tokens_details")
+                if isinstance(comp_details, dict) and comp_details.get("reasoning_tokens") is not None:
+                    usage_reasoning_tokens = int(comp_details["reasoning_tokens"])
+            choices = evt.get("choices") or []
+            if choices:
+                fr = choices[0].get("finish_reason")
+                if fr is not None:
+                    finish_reason = str(fr)
+                delta = choices[0].get("delta") or {}
+                r_txt = delta.get("reasoning_content")
+                if not r_txt:
+                    r_txt = delta.get("reasoning") or ""
+                c_txt = delta.get("content") or ""
+                now = time.perf_counter()
+                if r_txt:
+                    _record_reasoning(str(r_txt), now)
+                if c_txt:
+                    s_txt = str(c_txt)
+                    # Handle servers that stream inline <think>...</think> in delta.content
+                    if inline_in_think or "<think>" in s_txt or "</think>" in s_txt:
+                        rem = s_txt
+                        while rem:
+                            if inline_in_think:
+                                end_idx = rem.find("</think>")
+                                if end_idx == -1:
+                                    _record_reasoning(rem, now)
+                                    rem = ""
+                                else:
+                                    _record_reasoning(rem[:end_idx], now)
+                                    inline_in_think = False
+                                    rem = rem[end_idx + len("</think>") :]
+                            else:
+                                start_idx = rem.find("<think>")
+                                if start_idx == -1:
+                                    _record_content(rem, now)
+                                    rem = ""
+                                else:
+                                    _record_content(rem[:start_idx], now)
+                                    inline_in_think = True
+                                    rem = rem[start_idx + len("<think>") :]
+                    else:
+                        _record_content(s_txt, now)
+
+    t_end_abs = time.perf_counter()
+    total_s = max(1e-6, t_end_abs - t_start_abs)
+    ttft_s = max(1e-6, (t_first_tok_abs - t_start_abs) if t_first_tok_abs is not None else total_s)
+    decode_s = max(1e-6, t_end_abs - t_first_tok_abs) if t_first_tok_abs is not None else total_s
+
+    origin = batch_start if batch_start is not None else t_start_abs
+    t_start_rel = max(0.0, t_start_abs - origin)
+    t_first_rel = max(
+        t_start_rel,
+        (t_first_tok_abs - origin) if t_first_tok_abs is not None else (t_end_abs - origin),
+    )
+    t_first_content_rel = (
+        max(t_first_rel, t_first_content_tok_abs - origin)
+        if t_first_content_tok_abs is not None
+        else None
+    )
+    t_end_rel = max(t_first_rel, t_end_abs - origin)
+
+    total_chunks = reasoning_chunks + content_chunks
+    prompt_toks = usage_prompt_tokens if usage_prompt_tokens is not None else estimated_prompt_tokens
+    comp_toks = usage_completion_tokens if usage_completion_tokens is not None else max(1, total_chunks)
+    # First token is counted in TTFT; remaining tokens measure steady decode
+    decode_toks = max(1, comp_toks - 1) if comp_toks > 1 else comp_toks
+    decode_tps = decode_toks / decode_s
+    prefill_tps = prompt_toks / ttft_s
+
+    # Estimate reasoning vs content token split
+    if usage_reasoning_tokens is not None:
+        reasoning_tokens_est = max(0, min(comp_toks, usage_reasoning_tokens))
+        content_tokens_est = max(0, comp_toks - reasoning_tokens_est)
+    elif reasoning_chunks > 0 and content_chunks == 0:
+        reasoning_tokens_est = comp_toks
+        content_tokens_est = 0
+    elif content_chunks > 0 and reasoning_chunks == 0:
+        reasoning_tokens_est = 0
+        content_tokens_est = comp_toks
+    elif total_chunks > 0:
+        r_frac = reasoning_chunks / float(total_chunks)
+        reasoning_tokens_est = max(1, min(comp_toks - 1, int(round(comp_toks * r_frac)))) if comp_toks > 1 else (1 if reasoning_chunks else 0)
+        content_tokens_est = max(0, comp_toks - reasoning_tokens_est)
+    else:
+        reasoning_tokens_est = 0
+        content_tokens_est = 0
+
+    reasoning_tps: float | None = None
+    content_tps: float | None = None
+    if (
+        t_first_tok_abs is not None
+        and t_first_content_tok_abs is not None
+        and reasoning_tokens_est > 0
+        and content_tokens_est > 0
+    ):
+        reasoning_s = t_first_content_tok_abs - t_first_tok_abs
+        content_s = t_end_abs - t_first_content_tok_abs
+        if reasoning_s > 1e-4:
+            reasoning_tps = reasoning_tokens_est / reasoning_s
+        if content_s > 1e-4:
+            content_dec = max(1, content_tokens_est - 1) if content_tokens_est > 1 else content_tokens_est
+            content_tps = content_dec / content_s
+
+    content_text = "".join(content_parts)
+    code_ok = verify_code_output(content_text)
+
+    return RequestTiming(
+        prompt_tokens=prompt_toks,
+        completion_tokens=comp_toks,
+        ttft_ms=ttft_s * 1000.0,
+        total_ms=total_s * 1000.0,
+        decode_tps=decode_tps,
+        prefill_tps=prefill_tps,
+        t_start=t_start_rel,
+        t_first_tok=t_first_rel,
+        t_end=t_end_rel,
+        finish_reason=finish_reason,
+        t_first_content_tok=t_first_content_rel,
+        reasoning_chunks=reasoning_chunks,
+        reasoning_chars=reasoning_chars,
+        content_chunks=content_chunks,
+        content_chars=content_chars,
+        reasoning_tokens_est=reasoning_tokens_est,
+        content_tokens_est=content_tokens_est,
+        reasoning_tps=reasoning_tps,
+        content_tps=content_tps,
+        code_output_verified=code_ok,
+    )
+
+
+SERIAL_QUEUE_PARALLELISM_THRESHOLD = 1.15
+
+
+def aggregate_concurrency_timings(
+    timings: list[RequestTiming],
+    concurrency: int,
+    *,
+    wall_s: float | None = None,
+    serial_parallelism_threshold: float = SERIAL_QUEUE_PARALLELISM_THRESHOLD,
+    expected_output_tokens: int | None = None,
+) -> dict[str, Any]:
+    """Aggregate per-request timings using the true global decode window [min(t_first_tok), max(t_end)].
+
+    Eliminates both:
+    - Waved-batch overestimation from dividing all tokens by (wall_s - p50_ttft_s)
+    - Serial-queue inflation where queued requests keep their standalone in-flight decode_tps
+
+    Ensures physical consistency: user_decode_tps == agg_decode_tps / concurrency.
+    """
+    if not timings:
+        raise ValueError("timings must not be empty")
+    conc = max(1, int(concurrency))
+
+    t_starts: list[float] = []
+    t_firsts: list[float] = []
+    t_ends: list[float] = []
+    decode_durations: list[float] = []
+    total_decode_tokens = 0
+    total_gen_tokens = 0
+    e2e_tps_list: list[float] = []
+    comp_tokens_list: list[int] = []
+    prompt_tokens_list: list[int] = []
+    reasoning_toks_list: list[int] = []
+    content_chars_list: list[int] = []
+    reasoning_tps_list: list[float] = []
+    content_tps_list: list[float] = []
+    code_verified_flags: list[bool] = []
+    has_split_tracking = False
+
+    for t in timings:
+        t_s = float(t.t_start)
+        t_ft = float(t.t_first_tok) if t.t_first_tok is not None else (t_s + t.ttft_ms / 1000.0)
+        t_e = float(t.t_end) if t.t_end is not None else max(t_ft, t_s + t.total_ms / 1000.0)
+        if t_ft < t_s:
+            t_ft = t_s
+        if t_e < t_ft:
+            t_e = t_ft
+        t_starts.append(t_s)
+        t_firsts.append(t_ft)
+        t_ends.append(t_e)
+        decode_durations.append(max(1e-6, t_e - t_ft))
+        comp_toks = int(t.completion_tokens)
+        comp_tokens_list.append(comp_toks)
+        prompt_tokens_list.append(int(t.prompt_tokens))
+        total_gen_tokens += comp_toks
+        total_decode_tokens += max(1, comp_toks - 1) if comp_toks > 1 else comp_toks
+        e2e_tps_list.append(comp_toks / max(1e-6, t.total_ms / 1000.0))
+
+        if (
+            t.code_output_verified is not None
+            or t.reasoning_chunks > 0
+            or t.content_chunks > 0
+            or t.reasoning_chars > 0
+            or t.content_chars > 0
+        ):
+            has_split_tracking = True
+        reasoning_toks_list.append(int(t.reasoning_tokens_est))
+        content_chars_list.append(int(t.content_chars))
+        if t.reasoning_tps is not None:
+            reasoning_tps_list.append(float(t.reasoning_tps))
+        if t.content_tps is not None:
+            content_tps_list.append(float(t.content_tps))
+        if t.code_output_verified is not None:
+            code_verified_flags.append(bool(t.code_output_verified))
+
+    t_first_tok_global = min(t_firsts)
+    t_last_end = max(t_ends)
+    active_decode_window_s = max(1e-6, t_last_end - t_first_tok_global)
+
+    timing_span_s = max(1e-6, t_last_end - min(t_starts))
+    effective_wall_s = max(1e-6, float(wall_s) if wall_s is not None else 0.0, timing_span_s)
+
+    raw_agg_decode_tps = total_decode_tokens / active_decode_window_s
+    raw_user_decode_tps = raw_agg_decode_tps / conc
+    in_flight_user_decode_tps = statistics.mean(t.decode_tps for t in timings)
+    wall_tps = total_gen_tokens / effective_wall_s
+    mean_e2e_tps = statistics.mean(e2e_tps_list)
+
+    sum_decode_s = sum(decode_durations)
+    effective_parallelism = sum_decode_s / active_decode_window_s
+    serial_queue_detected = conc > 1 and effective_parallelism <= serial_parallelism_threshold
+
+    ttfts = sorted(t.ttft_ms for t in timings)
+    p50_ttft_ms = statistics.median(ttfts)
+    p95_idx = min(len(ttfts) - 1, max(0, int(round(0.95 * (len(ttfts) - 1)))))
+    p95_ttft_ms = ttfts[p95_idx]
+
+    out: dict[str, Any] = {
+        "agg_decode_tps": round(raw_agg_decode_tps, 2),
+        "user_decode_tps": round(raw_user_decode_tps, 2),
+        "in_flight_user_decode_tps": round(in_flight_user_decode_tps, 2),
+        "wall_tps": round(wall_tps, 2),
+        "mean_e2e_tps": round(mean_e2e_tps, 2),
+        "effective_parallelism": round(effective_parallelism, 3),
+        "serial_queue_detected": bool(serial_queue_detected),
+        "active_decode_window_s": round(active_decode_window_s, 4),
+        "wall_s": round(effective_wall_s, 4),
+        "ttft_p50_ms": round(p50_ttft_ms, 2),
+        "ttft_p95_ms": round(p95_ttft_ms, 2),
+        "prefill_tps": round(sum(prompt_tokens_list) / max(1e-6, p50_ttft_ms / 1000.0), 2),
+        "prompt_tokens_mean": round(statistics.mean(prompt_tokens_list), 2),
+        "completion_tokens_min": min(comp_tokens_list),
+        "completion_tokens_max": max(comp_tokens_list),
+        "completion_tokens_mean": round(statistics.mean(comp_tokens_list), 2),
+    }
+    if expected_output_tokens is not None:
+        early_eos = sum(1 for c in comp_tokens_list if c < expected_output_tokens)
+        out["early_eos_count"] = early_eos
+        out["all_reached_output_tokens"] = early_eos == 0
+    if has_split_tracking:
+        out["reasoning_tokens_est_mean"] = round(statistics.mean(reasoning_toks_list), 2)
+        out["content_chars_min"] = min(content_chars_list)
+        out["content_chars_mean"] = round(statistics.mean(content_chars_list), 2)
+        if reasoning_tps_list:
+            out["reasoning_tps"] = round(statistics.median(reasoning_tps_list), 2)
+        if content_tps_list:
+            out["content_tps"] = round(statistics.median(content_tps_list), 2)
+    if code_verified_flags:
+        out["code_output_verified_count"] = sum(1 for f in code_verified_flags if f)
+        out["code_output_verified"] = all(code_verified_flags)
+    return out
+
+
+def run_concurrency_trial(
+    base_url: str,
+    model_name: str,
+    concurrency: int,
+    prompt_tokens: int = CONCURRENCY_PROMPT_TOKENS,
+    output_tokens: int = CONCURRENCY_OUTPUT_TOKENS,
+    trial_seed: int = 0,
+    request_fn: Callable[..., RequestTiming] = send_openai_streaming_request,
+    ignore_eos: bool = False,
+    *,
+    engine: str | None = None,
+    enable_thinking: bool = True,
+    thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
+    reasoning_effort: str = REASONING_EFFORT,
+) -> dict[str, Any]:
+    """Run one concurrent batch of `concurrency` requests and aggregate throughput/latency."""
+    t_batch_start = time.perf_counter()
+
+    def _run_slot(slot: int) -> RequestTiming:
+        prompt = build_code_prompt(prompt_tokens, seed_offset=trial_seed * 100 + slot)
+        if request_fn is send_openai_streaming_request:
+            return send_openai_streaming_request(
+                base_url,
+                model_name,
+                prompt,
+                output_tokens,
+                480.0,
+                prompt_tokens,
+                batch_start=t_batch_start,
+                ignore_eos=ignore_eos,
+                engine=engine,
+                enable_thinking=enable_thinking,
+                thinking_budget_tokens=thinking_budget_tokens,
+                reasoning_effort=reasoning_effort,
+            )
+        slot_start_rel = max(0.0, time.perf_counter() - t_batch_start)
+        rt = request_fn(
+            base_url,
+            model_name,
+            prompt,
+            output_tokens,
+            480.0,
+            prompt_tokens,
+        )
+        if rt.t_first_tok is None or rt.t_end is None:
+            rt = RequestTiming(
+                prompt_tokens=rt.prompt_tokens,
+                completion_tokens=rt.completion_tokens,
+                ttft_ms=rt.ttft_ms,
+                total_ms=rt.total_ms,
+                decode_tps=rt.decode_tps,
+                prefill_tps=rt.prefill_tps,
+                t_start=slot_start_rel,
+                t_first_tok=slot_start_rel + (rt.ttft_ms / 1000.0),
+                t_end=slot_start_rel + (rt.total_ms / 1000.0),
+                finish_reason=rt.finish_reason,
+                t_first_content_tok=rt.t_first_content_tok,
+                reasoning_chunks=rt.reasoning_chunks,
+                reasoning_chars=rt.reasoning_chars,
+                content_chunks=rt.content_chunks,
+                content_chars=rt.content_chars,
+                reasoning_tokens_est=rt.reasoning_tokens_est,
+                content_tokens_est=rt.content_tokens_est,
+                reasoning_tps=rt.reasoning_tps,
+                content_tps=rt.content_tps,
+                code_output_verified=rt.code_output_verified,
+            )
+        return rt
+
+    timings: list[RequestTiming] = []
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        futs = [pool.submit(_run_slot, slot) for slot in range(concurrency)]
+        for fut in as_completed(futs):
+            timings.append(fut.result())
+    t_batch_end = time.perf_counter()
+
+    wall_s = max(1e-6, t_batch_end - t_batch_start)
+    return aggregate_concurrency_timings(
+        timings,
+        concurrency=concurrency,
+        wall_s=wall_s,
+        expected_output_tokens=output_tokens,
+    )
+
+
+def run_openai_speed_matrix(
+    base_url: str,
+    model_name: str,
+    *,
+    engine: str | None = None,
+    max_concurrency: int = 16,
+    concurrency_levels: tuple[int, ...] = CONCURRENCY_LEVELS,
+    context_lengths: tuple[tuple[str, int], ...] = CONTEXT_LENGTHS,
+    output_tokens: int = CONCURRENCY_OUTPUT_TOKENS,
+    ctx_output_tokens: int | None = None,
+    concurrency_prompt_tokens: int = CONCURRENCY_PROMPT_TOKENS,
+    thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
+    reasoning_effort: str = REASONING_EFFORT,
+    ctx_enable_thinking: bool = CTX_SWEEP_ENABLE_THINKING,
+    min_user_decode_tps: float | None = MIN_USER_DECODE_TPS,
+    repeats: int | None = None,
+    concurrency_repeats: dict[int, int] | None = None,
+    ctx_repeats: dict[int, int] | None = None,
+    ignore_eos: bool = False,
+    warmup: bool = True,
+    request_fn: Callable[..., RequestTiming] = send_openai_streaming_request,
+) -> dict[str, Any]:
+    """Run full Option B code-workload speed matrix: ctx sweep (tg128, non-thinking) + concurrency sweep (pp2048 -> tg1024, think<=512)."""
+    effective_ctx_output_tokens = output_tokens if ctx_output_tokens is None else ctx_output_tokens
+
+    if warmup:
+        if request_fn is send_openai_streaming_request:
+            send_openai_streaming_request(
+                base_url,
+                model_name,
+                build_code_prompt(256, seed_offset=999),
+                16,
+                120.0,
+                256,
+                ignore_eos=ignore_eos,
+                engine=engine,
+                enable_thinking=False,
+            )
+        else:
+            request_fn(
+                base_url,
+                model_name,
+                build_code_prompt(256, seed_offset=999),
+                16,
+                120.0,
+                256,
+            )
+
+    ctx_sweep: dict[str, Any] = {}
+    for ctx_idx, (_label, ctx_tokens) in enumerate(context_lengths):
+        # Leave room for generation tokens + chat template overhead within ctx_tokens
+        prompt_toks = max(128, ctx_tokens - effective_ctx_output_tokens - 128)
+        samples: list[RequestTiming] = []
+        cell_err: str | None = None
+        if ctx_repeats is not None:
+            cell_repeats = ctx_repeats.get(
+                ctx_tokens,
+                repeats if repeats is not None else CTX_SWEEP_REPEATS_BY_LENGTH.get(ctx_tokens, 1),
+            )
+        elif repeats is not None:
+            cell_repeats = min(repeats, 2) if ctx_tokens >= 65536 else repeats
+        else:
+            cell_repeats = CTX_SWEEP_REPEATS_BY_LENGTH.get(ctx_tokens, 1)
+        for rep in range(cell_repeats):
+            try:
+                if request_fn is send_openai_streaming_request:
+                    sample = send_openai_streaming_request(
+                        base_url,
+                        model_name,
+                        build_code_prompt(prompt_toks, seed_offset=1000 + ctx_idx * 10 + rep),
+                        effective_ctx_output_tokens,
+                        480.0,
+                        prompt_toks,
+                        ignore_eos=ignore_eos,
+                        engine=engine,
+                        enable_thinking=ctx_enable_thinking,
+                        thinking_budget_tokens=thinking_budget_tokens,
+                        reasoning_effort=reasoning_effort,
+                    )
+                else:
+                    sample = request_fn(
+                        base_url,
+                        model_name,
+                        build_code_prompt(prompt_toks, seed_offset=1000 + ctx_idx * 10 + rep),
+                        effective_ctx_output_tokens,
+                        480.0,
+                        prompt_toks,
+                    )
+                samples.append(sample)
+            except Exception as exc:
+                cell_err = str(exc)
+                break
+        if samples:
+            comp_vals = [int(s.completion_tokens) for s in samples]
+            ctx_cell: dict[str, Any] = {
+                "prefill_tps": round(statistics.median(s.prefill_tps for s in samples), 2),
+                "decode_tps": round(statistics.median(s.decode_tps for s in samples), 2),
+                "ttft_ms": round(statistics.median(s.ttft_ms for s in samples), 2),
+                "repeats": len(samples),
+                "completion_tokens_min": min(comp_vals),
+                "completion_tokens_max": max(comp_vals),
+            }
+            verified_flags = [s.code_output_verified for s in samples if s.code_output_verified is not None]
+            if verified_flags:
+                ctx_cell["code_output_verified"] = all(verified_flags)
+            ctx_sweep[str(ctx_tokens)] = ctx_cell
+        else:
+            ctx_sweep[str(ctx_tokens)] = {
+                "prefill_tps": None,
+                "decode_tps": None,
+                "ttft_ms": None,
+                "na_reason": cell_err or "failed",
+            }
+
+    concurrency_sweep: dict[str, Any] = {}
+    early_stop_trigger: tuple[int, float] | None = None
+    for c_idx, conc in enumerate(sorted(concurrency_levels)):
+        if early_stop_trigger is not None:
+            trig_c, trig_user = early_stop_trigger
+            assert min_user_decode_tps is not None
+            concurrency_sweep[str(conc)] = make_skipped_concurrency_cell(
+                trig_c,
+                trig_user,
+                min_user_decode_tps,
+            )
+            continue
+        if conc > max_concurrency:
+            concurrency_sweep[str(conc)] = {
+                "agg_decode_tps": None,
+                "user_decode_tps": None,
+                "ttft_p50_ms": None,
+                "na_reason": f"unsupported (max_concurrency={max_concurrency})",
+            }
+            continue
+        if concurrency_repeats is not None:
+            conc_reps = concurrency_repeats.get(
+                conc,
+                repeats if repeats is not None else CONCURRENCY_REPEATS_BY_LEVEL.get(conc, 1),
+            )
+        elif repeats is not None:
+            conc_reps = repeats
+        else:
+            conc_reps = CONCURRENCY_REPEATS_BY_LEVEL.get(conc, 1)
+        trial_results: list[dict[str, Any]] = []
+        cell_err = None
+        for rep in range(conc_reps):
+            try:
+                trial_results.append(
+                    run_concurrency_trial(
+                        base_url,
+                        model_name,
+                        concurrency=conc,
+                        prompt_tokens=concurrency_prompt_tokens,
+                        output_tokens=output_tokens,
+                        trial_seed=2000 + c_idx * 10 + rep,
+                        request_fn=request_fn,
+                        ignore_eos=ignore_eos,
+                        engine=engine,
+                        enable_thinking=True,
+                        thinking_budget_tokens=thinking_budget_tokens,
+                        reasoning_effort=reasoning_effort,
+                    )
+                )
+            except Exception as exc:
+                cell_err = str(exc)
+                break
+        if trial_results:
+            med_agg = round(statistics.median(r["agg_decode_tps"] for r in trial_results), 2)
+            med_user = round(med_agg / conc, 2)
+            med_effective_par = round(statistics.median(r["effective_parallelism"] for r in trial_results), 3)
+            serial_votes = sum(1 for r in trial_results if r.get("serial_queue_detected"))
+            comp_min = min(int(r["completion_tokens_min"]) for r in trial_results)
+            comp_max = max(int(r["completion_tokens_max"]) for r in trial_results)
+            early_eos_total = sum(int(r.get("early_eos_count", 0)) for r in trial_results)
+            cell_out: dict[str, Any] = {
+                "agg_decode_tps": med_agg,
+                "user_decode_tps": med_user,
+                "in_flight_user_decode_tps": round(
+                    statistics.median(r["in_flight_user_decode_tps"] for r in trial_results), 2
+                ),
+                "wall_tps": round(statistics.median(r["wall_tps"] for r in trial_results), 2),
+                "mean_e2e_tps": round(statistics.median(r["mean_e2e_tps"] for r in trial_results), 2),
+                "effective_parallelism": med_effective_par,
+                "serial_queue_detected": bool(conc > 1 and serial_votes * 2 >= len(trial_results)),
+                "ttft_p50_ms": round(statistics.median(r["ttft_p50_ms"] for r in trial_results), 2),
+                "ttft_p95_ms": round(statistics.median(r["ttft_p95_ms"] for r in trial_results), 2),
+                "repeats": len(trial_results),
+                "prompt_tokens_mean": round(statistics.median(r["prompt_tokens_mean"] for r in trial_results), 2),
+                "completion_tokens_min": comp_min,
+                "completion_tokens_max": comp_max,
+                "early_eos_count": early_eos_total,
+                "all_reached_output_tokens": early_eos_total == 0,
+            }
+            if any("reasoning_tokens_est_mean" in r for r in trial_results):
+                cell_out["reasoning_tokens_est_mean"] = round(
+                    statistics.median(r["reasoning_tokens_est_mean"] for r in trial_results if "reasoning_tokens_est_mean" in r),
+                    2,
+                )
+            if any("content_chars_min" in r for r in trial_results):
+                cell_out["content_chars_min"] = min(
+                    int(r["content_chars_min"]) for r in trial_results if "content_chars_min" in r
+                )
+            if any("content_chars_mean" in r for r in trial_results):
+                cell_out["content_chars_mean"] = round(
+                    statistics.median(r["content_chars_mean"] for r in trial_results if "content_chars_mean" in r),
+                    2,
+                )
+            r_tps_vals = [float(r["reasoning_tps"]) for r in trial_results if r.get("reasoning_tps") is not None]
+            if r_tps_vals:
+                cell_out["reasoning_tps"] = round(statistics.median(r_tps_vals), 2)
+            c_tps_vals = [float(r["content_tps"]) for r in trial_results if r.get("content_tps") is not None]
+            if c_tps_vals:
+                cell_out["content_tps"] = round(statistics.median(c_tps_vals), 2)
+            code_flags = [bool(r["code_output_verified"]) for r in trial_results if "code_output_verified" in r]
+            if code_flags:
+                cell_out["code_output_verified"] = all(code_flags)
+                cell_out["code_output_verified_count"] = sum(
+                    int(r.get("code_output_verified_count", 0)) for r in trial_results
+                )
+            concurrency_sweep[str(conc)] = cell_out
+            if should_stop_concurrency_sweep(med_user, min_user_decode_tps):
+                early_stop_trigger = (conc, med_user)
+        else:
+            concurrency_sweep[str(conc)] = {
+                "agg_decode_tps": None,
+                "user_decode_tps": None,
+                "ttft_p50_ms": None,
+                "na_reason": cell_err or "failed",
+            }
+
+    return {
+        "workload": "code",
+        "protocol": f"pp{concurrency_prompt_tokens}->tg{output_tokens}",
+        "output_tokens": output_tokens,
+        "ctx_output_tokens": effective_ctx_output_tokens,
+        "concurrency_prompt_tokens": concurrency_prompt_tokens,
+        "thinking_budget_tokens": thinking_budget_tokens,
+        "reasoning_effort": reasoning_effort,
+        "ctx_sweep_enable_thinking": bool(ctx_enable_thinking),
+        "min_user_decode_tps": min_user_decode_tps,
+        "ignore_eos": bool(ignore_eos),
+        "ctx_sweep": ctx_sweep,
+        "concurrency_sweep": concurrency_sweep,
+    }
+
+
+def wait_for_http_ready(
+    url: str,
+    timeout_sec: int = 180,
+    poll_interval_sec: float = 1.0,
+    proc: Any = None,
+) -> bool:
+    """Poll an HTTP readiness endpoint until HTTP 200 is returned, proc exits, or timeout expires."""
+    deadline = time.monotonic() + timeout_sec
+    while time.monotonic() < deadline:
+        if proc is not None and proc.poll() is not None:
+            return False
+        try:
+            with urllib.request.urlopen(url, timeout=5.0) as resp:
+                if 200 <= resp.status < 300:
+                    return True
+        except (urllib.error.URLError, TimeoutError, OSError):
+            pass
+        time.sleep(poll_interval_sec)
+    return False

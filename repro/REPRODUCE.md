@@ -1,0 +1,362 @@
+# R9700 Local LLM Benchmark — Reproducibility Guide (`REPRODUCE.md`)
+
+This directory (`repro/`) ships a self-contained, host-independent kit containing every script, config template, patch, and evaluation token corpus (`cases.json`) needed to independently reproduce all benchmarks published for **AMD Radeon AI PRO R9700 (32 GiB, `gfx1201`)**.
+
+- [Browse Reproducibility Kit (`repro/index.html`)](./index.html)
+- [Back to Dashboard (`../index.html`)](../index.html)
+
+---
+
+## 1. Benchmark Protocol Overview
+
+### 1.1 Speed Benchmark (Option B Unified Coding Workload)
+All 7 benchmark series (6 inference engines) are evaluated with the same OpenAI-compatible `/v1/chat/completions` streaming client ([`repro/speed_bench.py`](./speed_bench.py)):
+
+- **Concurrency Sweep (`concurrency_sweep`)**: `c = 1, 2, 4, 8, 16`
+  - **Prompt / output length**: `pp2048 -> tg1024` (~2,048 prompt tokens, 1,024 max output tokens, `temperature = 0.0`).
+  - **Option B Thinking Budget**: Sends unified `reasoning_effort = "high"` plus each engine's native thinking-budget parameter so every request stays within **`think <= 512` + real code `>= 512`**:
+    - `shelf`: `reserve_answer_tokens: true` (with `max_tokens=1024` -> exact 512 think budget)
+    - `llama.cpp`, `radiance`, `strata_balanced`, `strata_gsq_rco`: `reasoning_budget_tokens: 512`
+    - `hipfire`: `max_think_tokens: 512`
+    - `yasakani`: `thinking_budget: 512` (`ignore_eos` is strictly kept `false` because enabling it disables `thinking_budget` in `qwen4_runner.py`)
+  - **Prompt diversity**: Rotates across 16 diverse coding + unit-test tasks (Python, C++20, Rust, TypeScript) with unique `request_id` markers to eliminate prefix-cache skew.
+  - **Code output verification gate**: Splits streamed output into reasoning (`reasoning_content` or inline `<think>...</think>`) vs final `content` and verifies that non-reasoning output contains real code syntax.
+  - **Repeats**: 2 runs at `c = 1, 2`; 1 run at `c = 4, 8, 16` (median reported).
+  - **Universal early-stop cutoff (`< 10.0 tok/s/user`)**: Evaluates ascending concurrency levels and stops immediately after any level falls below `10.0 tok/s/user`, marking higher concurrency levels `skipped_low_user_tps: true` ([`repro/cutoff.py`](./cutoff.py)).
+  - **`shelf` 2-profile split**: Runs `c <= 4` + `ctx_sweep` with `--max-concurrent-requests 4 --prefill-chunk 4096 --max-num-batched-tokens 4096`, and `c >= 8` with `--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048`.
+- **Long-Context Sweep (`ctx_sweep`)**: `2Ki (2048)`, `16Ki (16384)`, `128Ki (131072)` at `c = 1`
+  - **Settings**: `tg = 128`, `chat_template_kwargs: {"enable_thinking": false}` (without `reasoning_effort`) to measure pure prefill and long-context decode scaling.
+  - **Repeats**: 2 runs at `2Ki` and `16Ki`; 1 run at `128Ki`.
+
+### 1.2 Quantization Accuracy (Full-Vocab FP64 KLD & Top-1, Strictly No PPL)
+- **Reference model**: Official [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) pinned at revision `849378c8db0d4537b7c6731738147378729d8920` (`bfloat16`, `attn_implementation="eager"`, `use_cache=False`).
+- **Metrics**: Full-vocabulary (`vocab_size = 248,320`) **FP64 KL divergence `KL(softmax(ref_bf16) || softmax(cand))`** and **Top-1 token agreement**. Perplexity (PPL) is intentionally excluded.
+- **Evaluation corpus**: Included [`repro/cases.json`](./cases.json) (8 synthetic cases, 20,841 total tokens, SHA-256 `b2bc9f51fac0c513dddce42ffcaebc501cee4fa4e820420b19ec2d61df171827`).
+  - **Core 6 (4,325 tokens)**: `en_prose_129` (751), `ja_prose_129` (657), `zh_tech_257` (730), `sql_code_1025` (1,555), `arithmetic_65` (55), `structured_257` (577)
+  - **Long 8K (16,516 tokens)**: `rust_code_257` (8,256), `python_code_513` (8,260)
+- **KV Quantization Accuracy Sweep**: Compares each engine's uncompressed KV baseline (`bf16`/`f16`/`fp16`) against every supported quantized KV format (accuracy only, no speed). Effective bpw is computed as `uncompressed_bits * format_bytes / uncompressed_bytes` (`hipfire` uses a 32-bit baseline because its `bf16` flag stores FP32 K/V; all other engines use 16-bit baselines).
+- **PLE / N-gram Quantization Accuracy Sweep**: Holds KV format fixed per engine and sweeps available PLE formats (`bf16`, `q8_0`, `q5_1`, `iq4_nl`, `q4`, `ple8`, `ple4`) to isolate PLE quantization impact.
+
+---
+
+## 2. Environment Prerequisites
+
+| Component | Benchmark Environment |
+| --- | --- |
+| GPU | AMD Radeon AI PRO R9700 (32 GiB VRAM, `gfx1201`) |
+| ROCm | ROCm 10.2 (point `$ROCM_PATH` to your ROCm 10.2 installation) |
+| OS | Linux 24.04 LTS |
+| Python | Python 3.11+ (speed client uses Python stdlib only; KLD evaluation and BF16 reference generation require `numpy`, `torch`, `safetensors`, `transformers`, `accelerate`) |
+
+All commands below use portable environment placeholders with zero host-specific paths:
+
+```bash
+export ROCM_PATH="${ROCM_PATH:-/usr/local/rocm}"      # Point to your ROCm 10.2 installation
+export WORKDIR="$PWD/r9700_bench_work"                # Local scratch/output directory
+export REPRO_DIR="$PWD/repro"                         # Path to this repro/ directory
+export R9700_DEVICE="0"                               # Target R9700 GPU index or device ID
+export HSA_ENABLE_SDMA=0
+export LD_LIBRARY_PATH="$ROCM_PATH/lib:${LD_LIBRARY_PATH:-}"
+mkdir -p "$WORKDIR"
+```
+
+---
+
+## 3. Quickstart with the Portable CLI
+
+Run from the site root (the parent directory of `repro/`):
+
+```bash
+# 1. Verify repro/cases.json SHA-256 and all 8 cases / 20,841 tokens (CPU-only, stdlib-only)
+PYTHONPATH=. python3 -m repro.run_bench verify-cases
+
+# 2. Inspect machine-readable build, model, speed, KLD, or Section 2/3/4 templates
+PYTHONPATH=. python3 -m repro.run_bench print-cmd --engine shelf
+PYTHONPATH=. python3 -m repro.run_bench print-cmd --engine yasakani --section speed
+PYTHONPATH=. python3 -m repro.run_bench print-cmd --section section2
+
+# 3. Run the Option B speed matrix against any running OpenAI-compatible server
+PYTHONPATH=. python3 -m repro.run_bench speed \
+  --engine shelf \
+  --base-url http://127.0.0.1:18195 \
+  --model qwen4-35b-a3b \
+  --out "$WORKDIR/shelf_speed.json"
+
+# 4. Score dumped full-vocab logits against a local BF16 reference directory (FP64 KLD & Top-1)
+PYTHONPATH=. python3 -m repro.run_bench kld \
+  --bf16-dir "$WORKDIR/bf16_ref" \
+  --dump-dir "$WORKDIR/shelf_dumps" \
+  --format psqual \
+  --out "$WORKDIR/shelf_kld.json"
+```
+
+---
+
+## 4. All 7 Series (6 Engines): Repos, Builds, Models & Launch Commands
+
+See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-readable manifest.
+
+| Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
+| --- | --- | --- | --- | --- |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `158af78ec9868efcc27dfa1db8508ce2464b5574` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw` (`20f3151cdeae`) + `kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4` (`d56104d421c1`) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `aa16847d7c49c1094d076dc8e1cdd2413b485a98` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
+| `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `9daa52a91e309dd98982d2e9cb3209eae2bbc734` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
+| `strata_balanced` | `https://github.com/Niko1221/Strata` | `7f7dda380ce302f21439c5ad7f94d854f6048afd` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
+| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `7f7dda380ce302f21439c5ad7f94d854f6048afd` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
+| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `1547eb2098ffe2c98b257637385ff74cce2ac68c` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
+| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `31867b0d4f6fe1a96a03538edf22392f9103266b` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
+
+### 4.1 `shelf`
+Place the 3 quantized base shards (18.23 GiB) and PLE-Ngram4 (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB) in the same `$MODEL_DIR`.
+
+```bash
+# Build
+cmake -S "$SHELF_SRC" -B "$SHELF_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER="$ROCM_PATH/lib/llvm/bin/clang++" \
+  -DCMAKE_HIP_COMPILER="$ROCM_PATH/lib/llvm/bin/clang++" \
+  -DCMAKE_PREFIX_PATH="$ROCM_PATH" -DAMDGPU_TARGETS=gfx1201 -DCMAKE_HIP_ARCHITECTURES=gfx1201 \
+  -DSHELF_ROCM_ROOT="$ROCM_PATH" -DSHELF_BUILD_BENCHMARKS=ON -DSHELF_BUILD_TESTS=OFF -DSHELF_HIP_GRAPH=ON
+cmake --build "$SHELF_BUILD" --target shelf-compute shelf-bench shelf-server-stage -j 16
+
+# Speed Profile 1: c=1,2,4 + ctx_sweep (prefill-chunk 4096)
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$SHELF_BUILD:$ROCM_PATH/lib" \
+  python3 "$SHELF_BUILD/shelf-server" --model-dir "$MODEL_DIR" --compute "$SHELF_BUILD/shelf-compute" \
+  --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 \
+  --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 \
+  --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2
+# In another terminal:
+PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url http://127.0.0.1:18195 \
+  --concurrency 1,2,4 --contexts 2048,16384,131072 --max-concurrency 4 --out "$WORKDIR/shelf_low.json"
+
+# Speed Profile 2: c=8,16 (prefill-chunk 2048)
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$SHELF_BUILD:$ROCM_PATH/lib" \
+  python3 "$SHELF_BUILD/shelf-server" --model-dir "$MODEL_DIR" --compute "$SHELF_BUILD/shelf-compute" \
+  --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 \
+  --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 \
+  --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2
+# In another terminal:
+PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url http://127.0.0.1:18195 \
+  --concurrency 8,16 --contexts none --max-concurrency 16 --out "$WORKDIR/shelf_high.json"
+```
+
+### 4.2 `llama.cpp`
+```bash
+cmake -S "$LLAMA_SRC" -B "$LLAMA_SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_SHARED_LIBS=ON -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201 -DCMAKE_HIP_ARCHITECTURES=gfx1201 \
+  -DGGML_HIP_ROCWMMA_FATTN=ON -DCMAKE_PREFIX_PATH="$ROCM_PATH" -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+cmake --build "$LLAMA_SRC/build" --target llama-server llama-bench llama -j 16
+g++ -O3 -std=c++17 -I"$LLAMA_SRC/include" -I"$LLAMA_SRC/ggml/include" -I"$LLAMA_SRC/common" \
+  "$REPRO_DIR/tools/llama_dump_logits.cpp" -L"$LLAMA_SRC/build/bin" -Wl,-rpath,"$LLAMA_SRC/build/bin" \
+  -lllama-common -lllama -lggml -lggml-base -lpthread -o "$LLAMA_SRC/build/bin/llama_dump_logits"
+
+# Launch speed server
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$LLAMA_SRC/build/bin:$ROCM_PATH/lib" \
+  "$LLAMA_SRC/build/bin/llama-server" --model "$LLAMA_MODEL_GGUF" --load-mode mmap --lazy-mode on \
+  -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 \
+  -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191
+```
+
+### 4.3 `radiance`
+```bash
+cmake -S "$RADIANCE_SRC" -B "$RADIANCE_SRC/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DRAD_BUILD_TESTS=OFF -DRAD_GPU_TARGETS=gfx1201 -DAMDGPU_TARGETS=gfx1201 \
+  -DCMAKE_HIP_ARCHITECTURES=gfx1201 -DCMAKE_PREFIX_PATH="$ROCM_PATH" -DCMAKE_HIP_COMPILER="$ROCM_PATH/llvm/bin/clang++"
+cmake --build "$RADIANCE_SRC/build" --target radiance libr4d libgeneric libquant libref libavx -j 16
+mkdir -p "$RADIANCE_SRC/build/radiance_home/architectures"
+"$ROCM_PATH/llvm/bin/clang++" -O3 -DNDEBUG -std=gnu++20 -fPIC -shared \
+  -Wno-c99-extensions -Wno-gnu-compound-literal-initializer -Wno-unused-parameter -Wno-missing-field-initializers \
+  -DRAD_DEFAULT_HOME="\"$RADIANCE_SRC/build/radiance_home\"" -I"$RADIANCE_SRC/abi" -I"$RADIANCE_SRC/build/rad_include" \
+  "$RADIANCE_SRC/arch/qwen4exp_fp8/qwen4exp_fp8.cpp" \
+  -o "$RADIANCE_SRC/build/radiance_home/architectures/qwen4exp_fp8.so"
+
+# Render config and launch speed server
+export RADIANCE_HOME="$RADIANCE_SRC/build/radiance_home"
+export RADIANCE_MODEL_RAD="$MODEL_DIR/qwen4-35b-a3b-iq4r-v4.rad"
+envsubst < "$REPRO_DIR/configs/radiance_bench.yaml" > "$WORKDIR/radiance_bench.yaml"
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  "$RADIANCE_SRC/build/bin/radiance" --config "$WORKDIR/radiance_bench.yaml"
+```
+
+### 4.4 `strata_balanced` (`strata-q4-lite`)
+To preserve `--parallel 16` in Strata's `server.py` for a source-built `strata-q4-lite` binary without modifying upstream code, place the bundled unsigned component manifest [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json) under `STRATA_COMPONENTS_DIR`.
+
+```bash
+cmake -G Ninja -S "$STRATA_SRC/engine/src/q4lite" -B "$STRATA_SRC/build-hip-q4lite" \
+  -DCMAKE_BUILD_TYPE=Release -DQ4LITE_HIP=ON -DQ4LITE_HIP_ARCH=gfx1201 \
+  -DQ4LITE_VENDORED_ZSTD=ON -DCMAKE_CXX_FLAGS=-DSTRATA_GGUF_MAIN_DISABLED=1 \
+  -DCMAKE_PREFIX_PATH="$ROCM_PATH" -DCMAKE_HIP_COMPILER="$ROCM_PATH/llvm/bin/clang++"
+cmake --build "$STRATA_SRC/build-hip-q4lite" --target strata-q4-lite -j 16
+
+# Build standalone logits dumper (repro/tools/strata_q4lite_dump_logits.cpp)
+g++ -O3 -DNDEBUG -std=gnu++20 -DSTRATA_GGUF_MAIN_DISABLED=1 -DQ4LITE_VERSION=\"0.1.75.2\" \
+  -DSTRATA_GDN_PAIR_GROUPED=1 -DSTRATA_KV_FP8=1 -DSTRATA_USE_HIP=1 -DSTRATA_VERIFY_MAX_T=16 \
+  -DSTRATA_WITH_LOOP=1 -DSTRATA_WMMA_GFX11=1 -DUSE_PROF_API=1 -D__HIP_PLATFORM_AMD__=1 \
+  -include "$STRATA_SRC/engine/include/strata/hip_compat/cuda_runtime.h" \
+  -I"$STRATA_SRC/build-hip-q4lite/strata_geometry" -I"$STRATA_SRC/engine/include" \
+  -I"$STRATA_SRC/engine/src/q4lite" -I"$STRATA_SRC/engine/src/ling32" \
+  -I"$STRATA_SRC/engine/include/strata/hip_compat" -isystem "$ROCM_PATH/include" \
+  -c "$REPRO_DIR/tools/strata_q4lite_dump_logits.cpp" -o "$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits.o"
+"$ROCM_PATH/llvm/bin/clang++" -O3 -DNDEBUG --rocm-path="$ROCM_PATH" --hip-link --offload-arch=gfx1201 \
+  "$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits.o" "$STRATA_SRC/build-hip-q4lite/libq4lite_gpu.a" \
+  "$STRATA_SRC/build-hip-q4lite/libq4lite_core.a" "$STRATA_SRC/build-hip-q4lite/libstrata_zstd_dec.a" \
+  -L"$ROCM_PATH/lib" -Wl,-rpath,"$ROCM_PATH/lib" -lamdhip64 -lpthread -ldl -lstdc++ -lm \
+  -o "$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits"
+
+# Stage unsigned component manifest and launch speed server
+export STRATA_COMPONENTS_DIR="$WORKDIR/strata_components"
+mkdir -p "$STRATA_COMPONENTS_DIR/shapes/q4_lite/engine/0.1.75-linux-hip"
+cp "$REPRO_DIR/configs/strata_q4lite_component.json" \
+   "$STRATA_COMPONENTS_DIR/shapes/q4_lite/engine/0.1.75-linux-hip/engine-component.json"
+envsubst < "$REPRO_DIR/configs/strata_q4lite_bench.json" > "$WORKDIR/strata_q4lite_bench.json"
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 PYTHONPATH="$STRATA_SRC/terminal" \
+  STRATA_COMPONENTS_DIR="$STRATA_COMPONENTS_DIR" \
+  python3 "$STRATA_SRC/terminal/serve/server.py" --engine strata --config "$WORKDIR/strata_q4lite_bench.json" \
+  --host 127.0.0.1 --port 18193
+```
+
+### 4.5 `strata_gsq_rco` (`GSQ-RCO IQ3_S`)
+Apply the bundled patch [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch) before building (enables `--dump-logits` along `--spec-oracle`/`--spec-follow` in `generate.cpp`; the earlier `IQ2_S` `X(22)` hunk was merged upstream in `7f7dda380`).
+
+```bash
+git -C "$STRATA_SRC" apply "$REPRO_DIR/patches/strata_q4lite_iq2s_and_spec_logits.patch"
+cmake -S "$STRATA_SRC/engine" -B "$STRATA_SRC/build-hip" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DSTRATA_ENABLE_HIP=ON -DSTRATA_ENABLE_CUDA=OFF -DCMAKE_HIP_ARCHITECTURES=gfx1201 \
+  -DSTRATA_GEOMETRY=q4_lite -DSTRATA_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH="$ROCM_PATH" \
+  -DCMAKE_HIP_COMPILER="$ROCM_PATH/llvm/bin/clang++"
+cmake --build "$STRATA_SRC/build-hip" --target strata -j 16
+
+# Required 3-step CPU-only GGUF -> q4_lite conversion
+python3 "$STRATA_SRC/terminal/tools/qwen4_split_gguf.py" \
+  --gguf "$MODEL_DIR/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf" \
+  --out "$MODEL_DIR/qwen4-35b-a3b-gsq-rco-trunk40.gguf"
+python3 "$STRATA_SRC/terminal/tools/iq_pack.py" \
+  --gguf "$MODEL_DIR/qwen4-35b-a3b-gsq-rco-trunk40.gguf" \
+  --out "$MODEL_DIR/pack-trunk40" --compat-bf16
+python3 "$STRATA_SRC/terminal/tools/make_profile.py" --no-base --n-layer 40 --n-expert 256 \
+  --out "$MODEL_DIR/expert-profile.bin"
+
+# Launch speed server
+envsubst < "$REPRO_DIR/configs/strata_gsq_rco_bench.json" > "$WORKDIR/strata_gsq_rco_bench.json"
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 STRATA_NO_ARENA_THP=1 \
+  PYTHONPATH="$STRATA_SRC/terminal" python3 "$STRATA_SRC/terminal/serve/server.py" \
+  --engine strata --config "$WORKDIR/strata_gsq_rco_bench.json" --host 127.0.0.1 --port 18197
+```
+
+### 4.6 `yasakani` (OpenAI HTTP + DFlash2)
+Throughput benchmarks launch YASAKANI's OpenAI-compatible HTTP server (`python3 -m yasakani serve`) with DFlash2 enabled, `rotg4` KV, and `fp8_pinned` PLE (`c = 1` only). The Python environment must have `numpy` and `tiktoken` installed.
+
+```bash
+cmake -S "$YASAKANI_SRC" -B "$YASAKANI_SRC/build_hip" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DYSKN_HIP=ON -DROCM_ROOT="$ROCM_PATH" -DYSKN_HIP_ARCHITECTURES=gfx1201 \
+  -DYSKN_WITH_QWEN4=ON -DYSKN_QWEN4_CLI=ON -DCMAKE_PREFIX_PATH="$ROCM_PATH"
+cmake --build "$YASAKANI_SRC/build_hip" --target qwen4_cli yskn_qwen4 yskn -j 16
+
+# Launch OpenAI-compatible HTTP server with DFlash2
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  PYTHONPATH="$YASAKANI_SRC/python" \
+  LD_LIBRARY_PATH="$YASAKANI_SRC/build_hip/bin:$ROCM_PATH/lib" \
+  YASAKANI_QWEN4_DLL="$YASAKANI_SRC/build_hip/bin/libyskn_qwen4.so" \
+  python3 -m yasakani serve \
+    --model-dir "$YASAKANI_MODEL_DIR" \
+    --dll "$YASAKANI_SRC/build_hip/bin/libyskn_qwen4.so" \
+    --dflash2 "$YASAKANI_MODEL_DIR/q4_dflash2_q8.yskn" \
+    --draft on --kv-mode rotg4 --ple-mode fp8_pinned \
+    --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194
+
+# Run Option B speed benchmark from another terminal (c=1 only; pass model directory basename)
+PYTHONPATH=. python3 -m repro.run_bench speed \
+  --engine yasakani --base-url http://127.0.0.1:18194 \
+  --model "$(basename "$YASAKANI_MODEL_DIR")" --out "$WORKDIR/yasakani_speed.json"
+```
+
+### 4.7 `hipfire` (`beta` branch)
+Single-GPU continuous batching requires `HIPFIRE_SERVE_VMM_BATCH=1`. Set `--continuous-batch-size 8` so all routed experts stay VRAM-resident on a 32 GiB R9700.
+
+```bash
+cp "$REPRO_DIR/tools/hipfire_qwen4_dump_logits.rs" \
+   "$HIPFIRE_SRC/crates/hipfire-arch-qwen4/examples/qwen4_dump_logits.rs"
+(cd "$HIPFIRE_SRC" && ROCR_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES="" cargo build --release --locked \
+  -p hipfire-cli -p hipfire-daemon -p hipfire-quantize -p hipfire-arch-qwen4 \
+  --features hipfire-arch-qwen4/lab --example qwen4_kld --example qwen4_dump_logits --bins)
+
+# Launch speed server
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  HIPFIRE_HOME="$WORKDIR/hipfire_home" \
+  HIPFIRE_DAEMON_BIN="$HIPFIRE_SRC/target/release/daemon" \
+  HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 \
+  "$HIPFIRE_SRC/target/release/hipfire" serve 127.0.0.1:18196 \
+  --model "$HIPFIRE_MODEL_HFQ" --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8
+```
+
+---
+
+## 5. BF16 Reference Logits Generation & KLD / KV / PLE Accuracy Sweeps
+
+Because `logits.safetensors` is 9.64 GiB (above static hosting limits), regenerate it deterministically on an 80 GiB-class GPU (with automatic CPU PLE offload) or a multi-GPU host using [`repro/generate_bf16_ref.py`](./generate_bf16_ref.py):
+
+```bash
+python3 repro/generate_bf16_ref.py \
+  --model-id Qwen/Qwen4-35B-A3B \
+  --revision 849378c8db0d4537b7c6731738147378729d8920 \
+  --cases-file repro/cases.json \
+  --out-dir "$WORKDIR/bf16_ref"
+```
+
+Verify the generated `manifest.json` (`cases_sha256`, per-case `token_count`, `input_token_ids_sha256`, and `next_token_top1_accuracy`) against [`repro/expected_bf16_ref_meta.json`](./expected_bf16_ref_meta.json).
+
+Inspect exact per-engine logits-dump commands via `PYTHONPATH=. python3 -m repro.run_bench print-cmd --section kld`, then score with `python3 -m repro.run_bench kld`:
+
+- `shelf`: `--format psqual` (`SHELF_QWEN4_35B_MEGAKERNEL=1`; KV sweep: `bf16`, `fp8`, `rotg4:k5v4`, `rotg4:k4v4`)
+- `llama.cpp`: `--format raw_f32` (KV sweep: `f16`, `q8_0`, `q4_0`, `iq4_nl`; PLE sweep: `bf16`, `q8_0`, `q5_1`, `iq4_nl`)
+- `radiance`: Convert BF16 reference with `python3 repro/tools/radiance_kld_convert.py`, run `radiance --config radiance_kld.yaml`, and score with `--format radiance_kld_out --radiance-ref-json ...` (KV sweep: `bf16`, `i8`, `i6r`, `i4r`)
+- `strata_balanced`: `--format strata_bin` (KV sweep: `fp16`, `int8`, `k8v4`, `q4_0`; PLE sweep: `q8_0`, `q4`)
+- `strata_gsq_rco`: `--format strata_bin` (KV sweep: `fp16`, `int8`, `fp8`, `k8v4`, `q4_0`)
+- `yasakani`: `--format raw_f32 --dump-manifest "$OUT_DIR/yasakani_dump_manifest.json"` (KV sweep: `bf16`, `rotg4`; PLE sweep: `ple8`, `ple4`; no draft loaded during accuracy evaluation)
+- `hipfire`: `--format raw_f32 --dump-manifest "$OUT_DIR/dump_manifest.json"` (KV sweep: `bf16`, `fp8`, `q8`)
+
+---
+
+## 6. Section 2 (`shelf` 6-Config Throughput: 1× / 2× / 4× R9700)
+
+### 6.1 Public HuggingFace Model Mapping
+| Variable | HuggingFace Repository |
+| --- | --- |
+| `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw` + `kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4` (in the same directory) |
+| `$DRAFT_QWEN4_DF2` | Quantize locally from upstream `RadixArk/Qwen4-35B-A3B-Dflash2` after reviewing upstream terms (not redistributed) |
+| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8-4bpw` + `kusuriya-labs/Qwen3.8-Flash-Next-PLE-Ngram4` |
+| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8-4bpw` / `kusuriya-labs/Hy4-flash-Engram-Ngram4` |
+| `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-DFly-EXL3-INT8-4bpw` |
+
+### 6.2 `Hy4-Flash` 4× R9700 Placement JSON Generation
+Generate `owners-tp4.json` and `owners-tp2-ep2.json` with `tools/hy4_flash/placement.py` from `kusuriya-labs/shelf`:
+
+```bash
+# TP4 / EP1 (owners-tp4.json)
+python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
+  --model "$MODEL_HY4_FLASH" --draft "$DFLY2_HY4" \
+  --tensor-parallel 4 --capacity 32 32 32 32 \
+  --tokens 4096 --max-concurrent-requests 16 --output owners-tp4.json
+
+# TP2 / EP2 (owners-tp2-ep2.json)
+python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
+  --model "$MODEL_HY4_FLASH" --draft "$DFLY2_HY4" \
+  --tensor-parallel 2 --capacity 32 32 \
+  --tokens 4096 --max-concurrent-requests 16 --output owners-tp2-ep2.json
+```
+
+### 6.3 `--serve-stdio` JSONL Protocol & OpenAI HTTP Reproduction
+- `shelf-compute --serve-stdio` accepts one JSON request per line on stdin (e.g., `{"id": 1, "prompt_tokens": [...], "max_tokens": 512, "temperature": 0.0}`) and streams JSONL responses on stdout.
+- To reproduce over HTTP, pass the same engine flags through `shelf-server --compute ./build/shelf-compute ...` and run `PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url ...`.
+
+---
+
+## 7. Section 3 (KV Cache Tiering) & Section 4 (Multi-Turn Agent Workload)
+
+- **Build flags** (per `docs/user/build.md` in `kusuriya-labs/shelf`):
+  - `-DSHELF_ENABLE_KV_TIER=ON -DSHELF_KV_TIER_DIR="$KV_TIER_DIR"`
+- **Common runtime settings**:
+  - `SHELF_DISABLE_GDN_CONV_FUSE=1` (applied uniformly across all tiers/modes including Cold and Cache OFF to avoid a prefix-capture / GDN conv-fusion incompatibility on `ed01e320`)
+  - KV format: `--kv-cache-dtype rotg4:k4v4:s0`
+  - Tier budgets: `--kv-tier-l2-mib 2048` (RAM), `--kv-tier-l3-mib 8192` (NVMe SSD), `--kv-tier-dir "$WORKDIR/kv_tier_l3"`
+- **Section 3 (KV Tiering)**: Shared `16Ki` / `128Ki` prefix + 128 new suffix tokens comparing Cold (recompute), L1 VRAM, L2 RAM, and L3 NVMe SSD (single-threaded O_DIRECT sync I/O) on TTFT, effective prefill, restore bandwidth, and output parity.
+- **Section 4 (Multi-Turn Agent Workload)**: Synthetic `12 sessions × 8 turns` workload with a `16Ki` shared prefix, 128 input / 128 output tokens per turn, `c = 4` concurrency, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`).

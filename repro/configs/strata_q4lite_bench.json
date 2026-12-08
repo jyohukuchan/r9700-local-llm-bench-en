@@ -1,0 +1,17 @@
+{
+  "exe": "${STRATA_Q4_LITE_BIN}",
+  "arch": "qwen4exp_q4_lite",
+  "backend": "hip",
+  "model_name": "qwen4-35b-a3b",
+  "tokenizer": "${STRATA_TOKENIZER_DIR}",
+  "args": [
+    "--model", "${STRATA_MODEL_FILE}",
+    "--ple-gguf", "${STRATA_PLE_Q8_GGUF}",
+    "--mtp", "${STRATA_MTP_FILE}",
+    "--kv", "int8",
+    "--max-context", "131072",
+    "--parallel", "16",
+    "--spec", "2",
+    "--gpu", "0"
+  ]
+}

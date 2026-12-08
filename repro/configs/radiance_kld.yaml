@@ -1,0 +1,18 @@
+server:
+  radiance-home: ${RADIANCE_HOME}
+memory:
+  gpu-headroom-mib: 96
+models:
+  qwen4-35b-a3b:
+    model: ${RADIANCE_MODEL_RAD}
+    tp: 1
+    kv-cache-dtype: ${KV_DTYPE}
+    max-model-len: 10240
+    max-num-seqs: 1
+    max-num-batched-tokens: 256
+    host-pool-mib: 16384
+    no-prefix-cache: true
+    checkpoint-slots: 0
+    num-speculative-tokens: 0
+    kld-ref: ${RADIANCE_KLD_REF_DIR}
+    kld-out: ${RADIANCE_KLD_OUT_JSON}

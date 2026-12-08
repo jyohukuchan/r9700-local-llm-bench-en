@@ -4,6 +4,7 @@ Static benchmark dashboard comparing local LLM inference engines and evaluating 
 
 - **Live Site (English)**: https://jyohukuchan.github.io/r9700-local-llm-bench-en/
 - **Japanese Version**: https://jyohukuchan.github.io/r9700-local-llm-bench/
+- **Reproducibility Kit**: [Browse Repro Kit (`repro/index.html`)](./repro/index.html) / [Reproducibility Guide (`repro/REPRODUCE.md`)](./repro/REPRODUCE.md)
 
 ## Contents
 

@@ -1,0 +1,22 @@
+{
+  "exe": "${STRATA_BIN}",
+  "model_name": "qwen4-35b-a3b",
+  "tokenizer": "${STRATA_GSQ_TOKENIZER_DIR}",
+  "args": [
+    "--pack", "${STRATA_GSQ_PACK_DIR}",
+    "--native", "${STRATA_GSQ_TRUNK40_GGUF}",
+    "--native-dense-gguf", "${STRATA_GSQ_TRUNK40_GGUF}",
+    "--ple-gguf", "${STRATA_GSQ_PLE_BF16_GGUF}",
+    "--expert-profile", "${STRATA_GSQ_EXPERT_PROFILE}",
+    "--expert-cache", "auto",
+    "--prefill", "4096",
+    "--max-context", "131072",
+    "--kv", "int8",
+    "--spec", "2",
+    "--batch", "8",
+    "--vram-reserve-mib", "512"
+  ],
+  "env": {
+    "STRATA_NO_ARENA_THP": "1"
+  }
+}

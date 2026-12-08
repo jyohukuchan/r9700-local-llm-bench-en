@@ -1,0 +1,113 @@
+{
+  "schema": "shelf-bf16-reference-expected-meta-v1",
+  "engine": "transformers",
+  "model_id": "Qwen/Qwen4-35B-A3B",
+  "revision": "849378c8db0d4537b7c6731738147378729d8920",
+  "architectures": [
+    "Qwen4MoeForConditionalGeneration"
+  ],
+  "model_type": "qwen4_moe",
+  "vocab_size": 248320,
+  "compute_dtype": "bfloat16",
+  "saved_dtype": "bfloat16",
+  "format": "safetensors",
+  "attn_implementation": "eager",
+  "use_cache": false,
+  "cases_file": "cases.json",
+  "cases_sha256": "b2bc9f51fac0c513dddce42ffcaebc501cee4fa4e820420b19ec2d61df171827",
+  "total_positions": 20841,
+  "core6_case_ids": [
+    "en_prose_129",
+    "ja_prose_129",
+    "zh_tech_257",
+    "sql_code_1025",
+    "arithmetic_65",
+    "structured_257"
+  ],
+  "long8k_case_ids": [
+    "rust_code_257",
+    "python_code_513"
+  ],
+  "cases": [
+    {
+      "id": "en_prose_129",
+      "group": "core6",
+      "token_count": 751,
+      "input_token_ids_sha256": "98b5a9a095083f74bc47388c681270a9142f880ce1645c65d169bcbc0b41c696",
+      "shape": [751, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "en_prose_129",
+      "expected_next_token_top1_accuracy": 0.552
+    },
+    {
+      "id": "ja_prose_129",
+      "group": "core6",
+      "token_count": 657,
+      "input_token_ids_sha256": "bc3e8e8bff4494d004f813c8d4fb08eebc6694f6e4a4230a3b25eec021a90f8e",
+      "shape": [657, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "ja_prose_129",
+      "expected_next_token_top1_accuracy": 0.496951
+    },
+    {
+      "id": "zh_tech_257",
+      "group": "core6",
+      "token_count": 730,
+      "input_token_ids_sha256": "3f4ab2cf85dfd836e1b3df907331fee06964dd4a360c6e777628fdb4fa80c862",
+      "shape": [730, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "zh_tech_257",
+      "expected_next_token_top1_accuracy": 0.493827
+    },
+    {
+      "id": "rust_code_257",
+      "group": "long8k",
+      "token_count": 8256,
+      "input_token_ids_sha256": "241e7de03ff1245b6f97fb2de6df52d13fa51656b6584a11b0517962fc605ffc",
+      "shape": [8256, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "rust_code_257",
+      "expected_next_token_top1_accuracy": 0.914113
+    },
+    {
+      "id": "python_code_513",
+      "group": "long8k",
+      "token_count": 8260,
+      "input_token_ids_sha256": "18f20a01b36ce6179b650f4516d9ac1e83651b425d922cfcaaf0b857bac3d4fb",
+      "shape": [8260, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "python_code_513",
+      "expected_next_token_top1_accuracy": 0.873714
+    },
+    {
+      "id": "sql_code_1025",
+      "group": "core6",
+      "token_count": 1555,
+      "input_token_ids_sha256": "edae6df53842bbb0c9b51a5799ffcd02d054a11134bbf66a140c5de9df727e07",
+      "shape": [1555, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "sql_code_1025",
+      "expected_next_token_top1_accuracy": 0.839768
+    },
+    {
+      "id": "arithmetic_65",
+      "group": "core6",
+      "token_count": 55,
+      "input_token_ids_sha256": "b08d8006688b07d1d312d20ad439baa2bc091598191d039e85c4bd1de302935e",
+      "shape": [55, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "arithmetic_65",
+      "expected_next_token_top1_accuracy": 0.388889
+    },
+    {
+      "id": "structured_257",
+      "group": "core6",
+      "token_count": 577,
+      "input_token_ids_sha256": "9e46a19deafa99c3bc33a030335d2826b7e75e9dd8ebec89bfe4371b97a9e580",
+      "shape": [577, 248320],
+      "dtype": "bfloat16",
+      "tensor_key": "structured_257",
+      "expected_next_token_top1_accuracy": 0.958333
+    }
+  ]
+}

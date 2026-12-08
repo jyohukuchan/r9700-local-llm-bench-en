@@ -1,0 +1,500 @@
+{
+  "schema": "r9700-repro-engine-specs-v1",
+  "environment": {
+    "gpu_model": "AMD Radeon AI PRO R9700 (32 GiB, gfx1201)",
+    "rocm_version": "10.2",
+    "os": "Linux 24.04 LTS",
+    "common_env": {
+      "ROCR_VISIBLE_DEVICES": "$R9700_DEVICE",
+      "HSA_ENABLE_SDMA": "0",
+      "LD_LIBRARY_PATH": "$ROCM_PATH/lib:$LD_LIBRARY_PATH"
+    }
+  },
+  "protocol": {
+    "speed": {
+      "name": "Option B Unified Coding Workload",
+      "concurrency_levels": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "concurrency_prompt_tokens": 2048,
+      "concurrency_output_tokens": 1024,
+      "thinking_budget_tokens": 512,
+      "reasoning_effort": "high",
+      "min_user_decode_tps": 10.0,
+      "concurrency_repeats": {
+        "1": 2,
+        "2": 2,
+        "4": 1,
+        "8": 1,
+        "16": 1
+      },
+      "context_lengths": [
+        2048,
+        16384,
+        131072
+      ],
+      "ctx_output_tokens": 128,
+      "ctx_sweep_enable_thinking": false,
+      "ctx_repeats": {
+        "2048": 2,
+        "16384": 2,
+        "131072": 1
+      },
+      "coding_tasks_count": 16,
+      "code_output_gate": true
+    },
+    "accuracy": {
+      "metric": "FP64 full-vocab KL(softmax(ref_bf16) || softmax(cand)) + Top-1 agreement",
+      "ppl_excluded": true,
+      "bf16_ref_model_id": "Qwen/Qwen4-35B-A3B",
+      "bf16_ref_revision": "849378c8db0d4537b7c6731738147378729d8920",
+      "vocab_size": 248320,
+      "cases_file": "repro/cases.json",
+      "cases_sha256": "b2bc9f51fac0c513dddce42ffcaebc501cee4fa4e820420b19ec2d61df171827",
+      "total_positions": 20841
+    }
+  },
+  "engines": {
+    "shelf": {
+      "display_name": "shelf",
+      "repo_url": "https://github.com/kusuriya-labs/shelf",
+      "branch": "main",
+      "commit_sha": "158af78ec9868efcc27dfa1db8508ce2464b5574",
+      "commit_short": "158af78ec",
+      "quant_format": "EXL3-INT8 4bpw Hybrid HC + PLE-Ngram4",
+      "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw",
+      "hf_revision": "20f3151cdeae",
+      "aux_hf_repos": [
+        {
+          "role": "PLE-Ngram4 table (place inside the same $MODEL_DIR)",
+          "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4",
+          "hf_revision": "d56104d421c1",
+          "files": [
+            "ngram_manifest.json",
+            "table_0000.safetensors..table_0015.safetensors"
+          ]
+        }
+      ],
+      "patches": [],
+      "configs": [],
+      "logits_tool": "Built-in shelf-bench quality --dump-prefill",
+      "build_commands": [
+        "cmake -S \"$SHELF_SRC\" -B \"$SHELF_BUILD\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=\"$ROCM_PATH/lib/llvm/bin/clang++\" -DCMAKE_HIP_COMPILER=\"$ROCM_PATH/lib/llvm/bin/clang++\" -DCMAKE_PREFIX_PATH=\"$ROCM_PATH\" -DAMDGPU_TARGETS=gfx1201 -DCMAKE_HIP_ARCHITECTURES=gfx1201 -DSHELF_ROCM_ROOT=\"$ROCM_PATH\" -DSHELF_BUILD_BENCHMARKS=ON -DSHELF_BUILD_TESTS=OFF -DSHELF_HIP_GRAPH=ON",
+        "cmake --build \"$SHELF_BUILD\" --target shelf-compute shelf-bench shelf-server-stage -j 16"
+      ],
+      "speed_server_commands": {
+        "low_concurrency_c1_c4_and_ctx": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
+        "high_concurrency_c8_c16": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2"
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "reserve_answer_tokens": true,
+        "ignore_eos": true
+      },
+      "default_kv_dtype": "rotg4:k4v4",
+      "uncompressed_kv_dtype": "bf16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "bf16",
+        "fp8",
+        "rotg4:k5v4",
+        "rotg4:k4v4"
+      ],
+      "kv_bytes_per_token": {
+        "bf16": 20480.0,
+        "fp8": 10400.0,
+        "rotg4:k5v4": 6080.0,
+        "rotg4:k4v4": 5440.0
+      },
+      "ple_baseline_format": "ngram4",
+      "ple_sweep_formats": [
+        "ngram4"
+      ],
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 SHELF_QWEN4_35B_MEGAKERNEL=1 \"$SHELF_BUILD/shelf-bench\" quality --model-dir \"$MODEL_DIR\" --tokens-file \"$CASE_PSKTOK\" --context \"$CONTEXT\" --positions 1 --prefill-chunk 512 --arena-gib auto --device 0 --kv-cache-dtype \"$KV_DTYPE\" --dump \"$OUT_DIR/$CASE_ID.psqual\" --dump-prefill"
+    },
+    "llama.cpp": {
+      "display_name": "llama.cpp",
+      "repo_url": "https://github.com/ggml-org/llama.cpp",
+      "branch": "master",
+      "commit_sha": "aa16847d7c49c1094d076dc8e1cdd2413b485a98",
+      "commit_short": "aa16847d7",
+      "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+      "hf_repo": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+      "hf_revision": "85a51187d937",
+      "hf_files": [
+        "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+        "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf",
+        "engram/Qwen4-35B-A3B-engram-BF16.gguf_file",
+        "engram/Qwen4-35B-A3B-engram-Q8_0.gguf_file",
+        "engram/Qwen4-35B-A3B-engram-Q5_1.gguf_file",
+        "engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file"
+      ],
+      "patches": [],
+      "configs": [],
+      "logits_tool": "repro/tools/llama_dump_logits.cpp",
+      "build_commands": [
+        "cmake -S \"$LLAMA_SRC\" -B \"$LLAMA_SRC/build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1201 -DCMAKE_HIP_ARCHITECTURES=gfx1201 -DGGML_HIP_ROCWMMA_FATTN=ON -DCMAKE_PREFIX_PATH=\"$ROCM_PATH\" -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF",
+        "cmake --build \"$LLAMA_SRC/build\" --target llama-server llama-bench llama -j 16",
+        "g++ -O3 -std=c++17 -I\"$LLAMA_SRC/include\" -I\"$LLAMA_SRC/ggml/include\" -I\"$LLAMA_SRC/common\" \"$REPRO_DIR/tools/llama_dump_logits.cpp\" -L\"$LLAMA_SRC/build/bin\" -Wl,-rpath,\"$LLAMA_SRC/build/bin\" -lllama-common -lllama -lggml -lggml-base -lpthread -o \"$LLAMA_SRC/build/bin/llama_dump_logits\""
+      ],
+      "speed_server_commands": {
+        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$LLAMA_SRC/build/bin:$ROCM_PATH/lib\" \"$LLAMA_SRC/build/bin/llama-server\" --model \"$LLAMA_MODEL_GGUF\" --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191"
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "reasoning_budget_tokens": 512,
+        "ignore_eos": true
+      },
+      "default_kv_dtype": "q8_0",
+      "uncompressed_kv_dtype": "f16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "f16",
+        "q8_0",
+        "q4_0",
+        "iq4_nl"
+      ],
+      "kv_bytes_per_token": {
+        "f16": 20480.0,
+        "q8_0": 10880.0,
+        "q4_0": 5760.0,
+        "iq4_nl": 5760.0
+      },
+      "ple_baseline_format": "bf16",
+      "ple_sweep_formats": [
+        "bf16",
+        "q8_0",
+        "q5_1",
+        "iq4_nl"
+      ],
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$LLAMA_SRC/build/bin:$ROCM_PATH/lib\" \"$LLAMA_SRC/build/bin/llama_dump_logits\" --cases-spec \"$CASES_TSV\" --chunk-size 512 -m \"$LLAMA_MODEL_GGUF\" -lm mmap -lzm on -ot per_layer_token_embd=CPU -fa on -ngl 99 -ctk \"$KV_DTYPE\" -ctv \"$KV_DTYPE\" -c 16384 [--ple \"$PLE_GGUF_FILE\"]"
+    },
+    "radiance": {
+      "display_name": "Radiance v2.6.0",
+      "repo_url": "https://codeberg.org/StillDeadcode/radiance",
+      "branch": "main",
+      "commit_sha": "9daa52a91e309dd98982d2e9cb3209eae2bbc734",
+      "commit_short": "9daa52a91",
+      "quant_format": "IQ4R-V4 + FP8 PLE",
+      "hf_repo": "https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4",
+      "hf_revision": "f661a8896662",
+      "hf_files": [
+        "qwen4-35b-a3b-iq4r-v4.rad"
+      ],
+      "patches": [],
+      "configs": [
+        "repro/configs/radiance_bench.yaml",
+        "repro/configs/radiance_kld.yaml"
+      ],
+      "logits_tool": "repro/tools/radiance_kld_convert.py",
+      "build_commands": [
+        "cmake -S \"$RADIANCE_SRC\" -B \"$RADIANCE_SRC/build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DRAD_BUILD_TESTS=OFF -DRAD_GPU_TARGETS=gfx1201 -DAMDGPU_TARGETS=gfx1201 -DCMAKE_HIP_ARCHITECTURES=gfx1201 -DCMAKE_PREFIX_PATH=\"$ROCM_PATH\" -DCMAKE_HIP_COMPILER=\"$ROCM_PATH/llvm/bin/clang++\"",
+        "cmake --build \"$RADIANCE_SRC/build\" --target radiance libr4d libgeneric libquant libref libavx -j 16",
+        "mkdir -p \"$RADIANCE_SRC/build/radiance_home/architectures\" && \"$ROCM_PATH/llvm/bin/clang++\" -O3 -DNDEBUG -std=gnu++20 -fPIC -shared -Wno-c99-extensions -Wno-gnu-compound-literal-initializer -Wno-unused-parameter -Wno-missing-field-initializers -DRAD_DEFAULT_HOME=\"\\\"$RADIANCE_SRC/build/radiance_home\\\"\" -I\"$RADIANCE_SRC/abi\" -I\"$RADIANCE_SRC/build/rad_include\" \"$RADIANCE_SRC/arch/qwen4exp_fp8/qwen4exp_fp8.cpp\" -o \"$RADIANCE_SRC/build/radiance_home/architectures/qwen4exp_fp8.so\""
+      ],
+      "speed_server_commands": {
+        "default": "envsubst < \"$REPRO_DIR/configs/radiance_bench.yaml\" > \"$WORKDIR/radiance_bench.yaml\" && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$RADIANCE_SRC/build/bin/radiance\" --config \"$WORKDIR/radiance_bench.yaml\""
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "reasoning_budget_tokens": 512,
+        "ignore_eos": true
+      },
+      "default_kv_dtype": "i8",
+      "uncompressed_kv_dtype": "bf16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "bf16",
+        "i8",
+        "i6r",
+        "i4r"
+      ],
+      "kv_bytes_per_token": {
+        "bf16": 20480.0,
+        "i8": 10320.0,
+        "i6r": 7760.0,
+        "i4r": 5200.0
+      },
+      "ple_baseline_format": "fp8_e4m3",
+      "ple_sweep_formats": [
+        "fp8_e4m3"
+      ],
+      "kld_command_template": "python3 \"$REPRO_DIR/tools/radiance_kld_convert.py\" --bf16-dir \"$BF16_REF_DIR\" --out-dir \"$RADIANCE_KLD_REF_DIR\" && envsubst < \"$REPRO_DIR/configs/radiance_kld.yaml\" > \"$WORKDIR/radiance_kld.yaml\" && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$RADIANCE_SRC/build/bin/radiance\" --config \"$WORKDIR/radiance_kld.yaml\""
+    },
+    "strata_balanced": {
+      "display_name": "Strata (Balanced)",
+      "repo_url": "https://github.com/Niko1221/Strata",
+      "branch": "main",
+      "commit_sha": "7f7dda380ce302f21439c5ad7f94d854f6048afd",
+      "commit_short": "7f7dda380",
+      "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+      "hf_repo": "https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata",
+      "hf_revision": "e41f36377985",
+      "hf_files": [
+        "Qwen4-35B-A3B-Balanced.strata",
+        "Qwen4-35B-A3B-MTP.strata",
+        "Qwen4-35B-A3B-PLE-Q8_0.gguf",
+        "Qwen4-35B-A3B-PLE-Q4.gguf",
+        "tokenizer/*"
+      ],
+      "patches": [],
+      "configs": [
+        "repro/configs/strata_q4lite_bench.json",
+        "repro/configs/strata_q4lite_component.json"
+      ],
+      "logits_tool": "repro/tools/strata_q4lite_dump_logits.cpp",
+      "build_commands": [
+        "cmake -G Ninja -S \"$STRATA_SRC/engine/src/q4lite\" -B \"$STRATA_SRC/build-hip-q4lite\" -DCMAKE_BUILD_TYPE=Release -DQ4LITE_HIP=ON -DQ4LITE_HIP_ARCH=gfx1201 -DQ4LITE_VENDORED_ZSTD=ON -DCMAKE_CXX_FLAGS=-DSTRATA_GGUF_MAIN_DISABLED=1 -DCMAKE_PREFIX_PATH=\"$ROCM_PATH\" -DCMAKE_HIP_COMPILER=\"$ROCM_PATH/llvm/bin/clang++\"",
+        "cmake --build \"$STRATA_SRC/build-hip-q4lite\" --target strata-q4-lite -j 16",
+        "g++ -O3 -DNDEBUG -std=gnu++20 -DSTRATA_GGUF_MAIN_DISABLED=1 -DQ4LITE_VERSION=\\\"0.1.75.2\\\" -DSTRATA_GDN_PAIR_GROUPED=1 -DSTRATA_KV_FP8=1 -DSTRATA_USE_HIP=1 -DSTRATA_VERIFY_MAX_T=16 -DSTRATA_WITH_LOOP=1 -DSTRATA_WMMA_GFX11=1 -DUSE_PROF_API=1 -D__HIP_PLATFORM_AMD__=1 -include \"$STRATA_SRC/engine/include/strata/hip_compat/cuda_runtime.h\" -I\"$STRATA_SRC/build-hip-q4lite/strata_geometry\" -I\"$STRATA_SRC/engine/include\" -I\"$STRATA_SRC/engine/src/q4lite\" -I\"$STRATA_SRC/engine/src/ling32\" -I\"$STRATA_SRC/engine/include/strata/hip_compat\" -isystem \"$ROCM_PATH/include\" -c \"$REPRO_DIR/tools/strata_q4lite_dump_logits.cpp\" -o \"$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits.o\"",
+        "\"$ROCM_PATH/llvm/bin/clang++\" -O3 -DNDEBUG --rocm-path=\"$ROCM_PATH\" --hip-link --offload-arch=gfx1201 \"$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits.o\" \"$STRATA_SRC/build-hip-q4lite/libq4lite_gpu.a\" \"$STRATA_SRC/build-hip-q4lite/libq4lite_core.a\" \"$STRATA_SRC/build-hip-q4lite/libstrata_zstd_dec.a\" -L\"$ROCM_PATH/lib\" -Wl,-rpath,\"$ROCM_PATH/lib\" -lamdhip64 -lpthread -ldl -lstdc++ -lm -o \"$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits\""
+      ],
+      "speed_server_commands": {
+        "default": "mkdir -p \"$STRATA_COMPONENTS_DIR/shapes/q4_lite/engine/0.1.75-linux-hip\" && cp \"$REPRO_DIR/configs/strata_q4lite_component.json\" \"$STRATA_COMPONENTS_DIR/shapes/q4_lite/engine/0.1.75-linux-hip/engine-component.json\" && envsubst < \"$REPRO_DIR/configs/strata_q4lite_bench.json\" > \"$WORKDIR/strata_q4lite_bench.json\" && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 PYTHONPATH=\"$STRATA_SRC/terminal\" STRATA_COMPONENTS_DIR=\"$STRATA_COMPONENTS_DIR\" python3 \"$STRATA_SRC/terminal/serve/server.py\" --engine strata --config \"$WORKDIR/strata_q4lite_bench.json\" --host 127.0.0.1 --port 18193"
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "reasoning_budget_tokens": 512,
+        "ignore_eos": false
+      },
+      "default_kv_dtype": "int8",
+      "uncompressed_kv_dtype": "fp16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "fp16",
+        "int8",
+        "k8v4",
+        "q4_0"
+      ],
+      "kv_bytes_per_token": {
+        "fp16": 20480.0,
+        "int8": 10560.0,
+        "k8v4": 8160.0,
+        "q4_0": 5760.0
+      },
+      "ple_baseline_format": "q8_0",
+      "ple_sweep_formats": [
+        "q8_0",
+        "q4"
+      ],
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$STRATA_SRC/build-hip-q4lite/strata_q4lite_dump_logits\" --model \"$STRATA_MODEL_FILE\" --ple-gguf \"$STRATA_PLE_GGUF\" --kv \"$KV_DTYPE\" --max-ctx 16384 --chunk 256 --cases-spec \"$CASES_TSV\""
+    },
+    "strata_gsq_rco": {
+      "display_name": "Strata (GSQ-RCO IQ3_S)",
+      "repo_url": "https://github.com/Niko1221/Strata",
+      "branch": "main",
+      "commit_sha": "7f7dda380ce302f21439c5ad7f94d854f6048afd",
+      "commit_short": "7f7dda380",
+      "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "hf_repo": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+      "hf_revision": "e16ce2d2a5dd",
+      "hf_files": [
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "ngram/Qwen4-35B-A3B-ngram-BF16.gguf"
+      ],
+      "local_conversion_commands": [
+        "python3 \"$STRATA_SRC/terminal/tools/qwen4_split_gguf.py\" --gguf \"$MODEL_DIR/Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf\" --out \"$MODEL_DIR/qwen4-35b-a3b-gsq-rco-trunk40.gguf\"",
+        "python3 \"$STRATA_SRC/terminal/tools/iq_pack.py\" --gguf \"$MODEL_DIR/qwen4-35b-a3b-gsq-rco-trunk40.gguf\" --out \"$MODEL_DIR/pack-trunk40\" --compat-bf16",
+        "python3 \"$STRATA_SRC/terminal/tools/make_profile.py\" --no-base --n-layer 40 --n-expert 256 --out \"$MODEL_DIR/expert-profile.bin\""
+      ],
+      "patches": [
+        "repro/patches/strata_q4lite_iq2s_and_spec_logits.patch"
+      ],
+      "configs": [
+        "repro/configs/strata_gsq_rco_bench.json"
+      ],
+      "logits_tool": "Built-in strata --spec-oracle/--spec-follow --dump-logits (with patch)",
+      "build_commands": [
+        "git -C \"$STRATA_SRC\" apply \"$REPRO_DIR/patches/strata_q4lite_iq2s_and_spec_logits.patch\"",
+        "cmake -S \"$STRATA_SRC/engine\" -B \"$STRATA_SRC/build-hip\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_HIP=ON -DSTRATA_ENABLE_CUDA=OFF -DCMAKE_HIP_ARCHITECTURES=gfx1201 -DSTRATA_GEOMETRY=q4_lite -DSTRATA_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH=\"$ROCM_PATH\" -DCMAKE_HIP_COMPILER=\"$ROCM_PATH/llvm/bin/clang++\"",
+        "cmake --build \"$STRATA_SRC/build-hip\" --target strata -j 16"
+      ],
+      "speed_server_commands": {
+        "default": "envsubst < \"$REPRO_DIR/configs/strata_gsq_rco_bench.json\" > \"$WORKDIR/strata_gsq_rco_bench.json\" && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 STRATA_NO_ARENA_THP=1 PYTHONPATH=\"$STRATA_SRC/terminal\" python3 \"$STRATA_SRC/terminal/serve/server.py\" --engine strata --config \"$WORKDIR/strata_gsq_rco_bench.json\" --host 127.0.0.1 --port 18197"
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "reasoning_budget_tokens": 512,
+        "ignore_eos": false
+      },
+      "default_kv_dtype": "int8",
+      "uncompressed_kv_dtype": "fp16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "fp16",
+        "int8",
+        "fp8",
+        "k8v4",
+        "q4_0"
+      ],
+      "kv_bytes_per_token": {
+        "fp16": 20480.0,
+        "int8": 10560.0,
+        "fp8": 10560.0,
+        "k8v4": 8160.0,
+        "q4_0": 5760.0
+      },
+      "ple_baseline_format": "bf16",
+      "ple_sweep_formats": [
+        "bf16"
+      ],
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 STRATA_NO_ARENA_THP=1 \"$STRATA_SRC/build-hip/strata\" --pack \"$STRATA_GSQ_PACK_DIR\" --native \"$STRATA_GSQ_TRUNK40_GGUF\" --native-dense-gguf \"$STRATA_GSQ_TRUNK40_GGUF\" --ple-gguf \"$STRATA_GSQ_PLE_BF16_GGUF\" --expert-profile \"$STRATA_GSQ_EXPERT_PROFILE\" --expert-cache auto --prefill 4096 --spec 16 --max-context 16384 --kv \"$KV_DTYPE\" --vram-reserve-mib 512 --tokens \"$FIRST_TOK\" --spec-oracle \"$FOLLOW_TXT\" --spec-follow \"$FOLLOW_TXT\" --max-new \"$N_TOKENS\" --dump-logits \"$OUT_DIR/$CASE_ID.bin\""
+    },
+    "yasakani": {
+      "display_name": "YASAKANI v0.6.7",
+      "repo_url": "https://github.com/yasakani-dev/yasakani",
+      "branch": "main",
+      "commit_sha": "1547eb2098ffe2c98b257637385ff74cce2ac68c",
+      "commit_short": "1547eb209",
+      "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+      "hf_repo": "https://huggingface.co/yasakani-dev/Qwen4-35B-A3B-YASAKANI",
+      "hf_revision": "20fc66ac7e7f",
+      "hf_files": [
+        "qwen4-35b-a3b-max-quality-32gb-v2.yskn",
+        "qwen4.ple8",
+        "qwen4.ple4",
+        "q4_dflash2_q8.yskn",
+        "tiktoken.model",
+        "tokenizer_config.json",
+        "config.json"
+      ],
+      "patches": [],
+      "configs": [],
+      "logits_tool": "repro/tools/yasakani_dump_logits.py",
+      "build_commands": [
+        "cmake -S \"$YASAKANI_SRC\" -B \"$YASAKANI_SRC/build_hip\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DYSKN_HIP=ON -DROCM_ROOT=\"$ROCM_PATH\" -DYSKN_HIP_ARCHITECTURES=gfx1201 -DYSKN_WITH_QWEN4=ON -DYSKN_QWEN4_CLI=ON -DCMAKE_PREFIX_PATH=\"$ROCM_PATH\"",
+        "cmake --build \"$YASAKANI_SRC/build_hip\" --target qwen4_cli yskn_qwen4 yskn -j 16"
+      ],
+      "speed_server_commands": {
+        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 PYTHONPATH=\"$YASAKANI_SRC/python\" LD_LIBRARY_PATH=\"$YASAKANI_SRC/build_hip/bin:$ROCM_PATH/lib\" YASAKANI_QWEN4_DLL=\"$YASAKANI_SRC/build_hip/bin/libyskn_qwen4.so\" python3 -m yasakani serve --model-dir \"$YASAKANI_MODEL_DIR\" --dll \"$YASAKANI_SRC/build_hip/bin/libyskn_qwen4.so\" --dflash2 \"$YASAKANI_MODEL_DIR/q4_dflash2_q8.yskn\" --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194"
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "thinking_budget": 512,
+        "ignore_eos": false
+      },
+      "default_kv_dtype": "rotg4",
+      "uncompressed_kv_dtype": "bf16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "bf16",
+        "rotg4"
+      ],
+      "kv_bytes_per_token": {
+        "bf16": 20480.0,
+        "rotg4": 5440.0
+      },
+      "ple_baseline_format": "ple8",
+      "ple_sweep_formats": [
+        "ple8",
+        "ple4"
+      ],
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$YASAKANI_SRC/build_hip/bin:$ROCM_PATH/lib\" python3 \"$REPRO_DIR/tools/yasakani_dump_logits.py\" --lib \"$YASAKANI_SRC/build_hip/bin/libyskn_qwen4.so\" --model \"$YASAKANI_MODEL_DIR/qwen4-35b-a3b-max-quality-32gb-v2.yskn\" --ple \"$YASAKANI_PLE_FILE\" --cases-json \"$REPRO_DIR/cases.json\" --out-dir \"$OUT_DIR\" --kv-mode \"$KV_DTYPE\" --max-ctx 16384 --long8k-tail 512"
+    },
+    "hipfire": {
+      "display_name": "hipfire",
+      "repo_url": "https://github.com/warpfront/hipfire",
+      "branch": "beta",
+      "commit_sha": "31867b0d4f6fe1a96a03538edf22392f9103266b",
+      "commit_short": "31867b0d4",
+      "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "hf_repo": "https://huggingface.co/hipfire-models/qwen4-35b-a3b",
+      "hf_revision": "93a9708c2e11",
+      "hf_files": [
+        "qwen4-35b-a3b.mq4-xts-rtn-sym"
+      ],
+      "local_conversion_commands": [
+        "ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\" \"$HIPFIRE_SRC/target/release/hipfire-quantize\" --qwen4-flash-next --qwen4-expert-grid symmetric --input \"$BF16_MODEL_DIR\" --output \"$HIPFIRE_MODEL_HFQ\" --threads 32",
+        "ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\" \"$HIPFIRE_SRC/target/release/hipfire\" ple derive --format q4 \"$HIPFIRE_MODEL_HFQ\""
+      ],
+      "patches": [],
+      "configs": [],
+      "logits_tool": "repro/tools/hipfire_qwen4_dump_logits.rs",
+      "build_commands": [
+        "cp \"$REPRO_DIR/tools/hipfire_qwen4_dump_logits.rs\" \"$HIPFIRE_SRC/crates/hipfire-arch-qwen4/examples/qwen4_dump_logits.rs\"",
+        "(cd \"$HIPFIRE_SRC\" && ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\" cargo build --release --locked -p hipfire-cli -p hipfire-daemon -p hipfire-quantize -p hipfire-arch-qwen4 --features hipfire-arch-qwen4/lab --example qwen4_kld --example qwen4_dump_logits --bins)"
+      ],
+      "speed_server_commands": {
+        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 HIPFIRE_HOME=\"$WORKDIR/hipfire_home\" HIPFIRE_DAEMON_BIN=\"$HIPFIRE_SRC/target/release/daemon\" HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 \"$HIPFIRE_SRC/target/release/hipfire\" serve 127.0.0.1:18196 --model \"$HIPFIRE_MODEL_HFQ\" --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8"
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "max_think_tokens": 512,
+        "ignore_eos": false
+      },
+      "default_kv_dtype": "fp8",
+      "uncompressed_kv_dtype": "bf16",
+      "uncompressed_kv_bits": 32,
+      "kv_sweep_dtypes": [
+        "bf16",
+        "fp8",
+        "q8"
+      ],
+      "kv_bytes_per_token": {
+        "bf16": 40960.0,
+        "fp8": 10320.0,
+        "q8": 10880.0
+      },
+      "ple_baseline_format": "q8",
+      "ple_sweep_formats": [
+        "q8"
+      ],
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 HIPFIRE_HOME=\"$WORKDIR/hipfire_home\" HIPFIRE_KV_MODE=\"$KV_DTYPE\" HIPFIRE_PLE_FORMAT=\"$PLE_FORMAT\" \"$HIPFIRE_SRC/target/release/examples/qwen4_dump_logits\" --model \"$HIPFIRE_MODEL_HFQ\" --cases \"$REPRO_DIR/cases.json\" --out-dir \"$OUT_DIR\" --chunk-size 512 --max-seq 16384"
+    }
+  },
+  "section2_profiles": {
+    "models": {
+      "MODEL_QWEN4_35B": {
+        "base": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw",
+        "ple": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4"
+      },
+      "DRAFT_QWEN4_DF2": {
+        "upstream": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2",
+        "note": "Not redistributed. Users must review upstream terms and quantize locally."
+      },
+      "MODEL_QWEN38_FLASH_NEXT": {
+        "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8-4bpw",
+        "ple": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-PLE-Ngram4"
+      },
+      "MODEL_HY4_FLASH": {
+        "base": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8-4bpw",
+        "engram": "https://huggingface.co/kusuriya-labs/Hy4-flash-Engram-Ngram4",
+        "dfly2": "https://huggingface.co/kusuriya-labs/Hy4-flash-DFly-EXL3-INT8-4bpw"
+      }
+    },
+    "hy4_placement_commands": {
+      "owners_tp4": "python3 \"$SHELF_SRC/tools/hy4_flash/placement.py\" --model \"$MODEL_HY4_FLASH\" --draft \"$DFLY2_HY4\" --tensor-parallel 4 --capacity 32 32 32 32 --tokens 4096 --max-concurrent-requests 16 --output owners-tp4.json",
+      "owners_tp2_ep2": "python3 \"$SHELF_SRC/tools/hy4_flash/placement.py\" --model \"$MODEL_HY4_FLASH\" --draft \"$DFLY2_HY4\" --tensor-parallel 2 --capacity 32 32 --tokens 4096 --max-concurrent-requests 16 --output owners-tp2-ep2.json"
+    }
+  },
+  "section3_and_4_kv_tiering": {
+    "cmake_flags": "-DSHELF_ENABLE_KV_TIER=ON -DSHELF_KV_TIER_DIR=\"$KV_TIER_DIR\"",
+    "runtime_env": "SHELF_DISABLE_GDN_CONV_FUSE=1",
+    "kv_dtype": "rotg4:k4v4:s0",
+    "l2_ram_mib": 2048,
+    "l3_ssd_mib": 8192,
+    "kv_tier_contexts": [
+      "16Ki (+128 suffix)",
+      "128Ki (+128 suffix)"
+    ],
+    "multi_turn_workload": {
+      "sessions": 12,
+      "turns_per_session": 8,
+      "shared_prefix_tokens": 16384,
+      "turn_input_tokens": 128,
+      "turn_output_tokens": 128,
+      "max_concurrency": 4,
+      "l1_checkpoints": 4,
+      "modes": [
+        "cache_off",
+        "l1_only",
+        "l1_l2_ram",
+        "l1_l2_l3_ssd"
+      ]
+    }
+  }
+}
