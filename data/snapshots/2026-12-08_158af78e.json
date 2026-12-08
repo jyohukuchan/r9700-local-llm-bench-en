@@ -723,7 +723,7 @@
       "public": true,
       "engines": [
         {
-          "command": "",
+          "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "git_rev": "158af78ec",
           "id": "shelf",
           "kv_dtype": "rotg4:k4v4",
@@ -774,7 +774,7 @@
           "serial_queue_detected": false
         },
         {
-          "command": "",
+          "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "git_rev": "aa16847d7",
           "id": "llama_cpp",
           "kv_dtype": "q8_0",
@@ -825,7 +825,7 @@
           "serial_queue_detected": false
         },
         {
-          "command": "",
+          "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "git_rev": "9daa52a91",
           "id": "radiance",
           "kv_dtype": "i8",
@@ -876,7 +876,7 @@
           "serial_queue_detected": false
         },
         {
-          "command": "",
+          "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "git_rev": "7f7dda380",
           "id": "strata",
           "kv_dtype": "int8",
@@ -927,7 +927,7 @@
           "serial_queue_detected": false
         },
         {
-          "command": "",
+          "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "git_rev": "7f7dda380",
           "id": "strata_gsq_rco",
           "kv_dtype": "int8",
@@ -978,7 +978,7 @@
           "serial_queue_detected": false
         },
         {
-          "command": "",
+          "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "git_rev": "1547eb209",
           "id": "yasakani",
           "kv_dtype": "rotg4",
@@ -1029,7 +1029,7 @@
           "serial_queue_detected": false
         },
         {
-          "command": "",
+          "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "git_rev": "31867b0d4",
           "id": "hipfire",
           "kv_dtype": "fp8",

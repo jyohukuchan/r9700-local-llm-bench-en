@@ -1511,14 +1511,12 @@
               <button type="button" class="cmd-btn" data-toggle-cmd="${escapeHtml(profile.id)}">
                 ${escapeHtml(isExpanded ? I18N.cmdCollapse : I18N.cmdExpand)}
               </button>
-              <button type="button" class="cmd-btn" data-copy-cmd="${escapeHtml(profile.id)}">
+              <button type="button" class="cmd-btn" data-copy-cmd="${escapeHtml(profile.id)}" ${activeCmdObj?.command ? "" : "disabled"}>
                 ${escapeHtml(I18N.cmdCopy)}
               </button>
             </div>
           </div>
-          <div class="cmd-box ${isExpanded ? "expanded" : ""}" data-cmd-text="${escapeHtml(profile.id)}" title="${escapeHtml(I18N.cmdToggleTitle)}">
-            ${escapeHtml(activeCmdObj?.command || "")}
-          </div>
+          <div class="cmd-box ${isExpanded ? "expanded" : ""}" data-cmd-text="${escapeHtml(profile.id)}" title="${escapeHtml(I18N.cmdToggleTitle)}">${escapeHtml(activeCmdObj?.command || "")}</div>
         </div>
       </article>
     `;
@@ -1782,14 +1780,12 @@
               <button type="button" class="cmd-btn" data-toggle-kv-cmd="${escapeHtml(card.id)}">
                 ${escapeHtml(isExpanded ? I18N.cmdCollapse : I18N.cmdExpand)}
               </button>
-              <button type="button" class="cmd-btn" data-copy-kv-cmd="${escapeHtml(card.id)}">
+              <button type="button" class="cmd-btn" data-copy-kv-cmd="${escapeHtml(card.id)}" ${card.command ? "" : "disabled"}>
                 ${escapeHtml(I18N.cmdCopy)}
               </button>
             </div>
           </div>
-          <div class="cmd-box ${isExpanded ? "expanded" : ""}" data-kv-cmd-text="${escapeHtml(card.id)}" title="${escapeHtml(I18N.cmdToggleTitle)}">
-            ${escapeHtml(card.command || "")}
-          </div>
+          <div class="cmd-box ${isExpanded ? "expanded" : ""}" data-kv-cmd-text="${escapeHtml(card.id)}" title="${escapeHtml(I18N.cmdToggleTitle)}">${escapeHtml(card.command || "")}</div>
         </div>
       </article>
     `;
@@ -2297,14 +2293,12 @@
               <button type="button" class="cmd-btn" data-toggle-ax-cmd="${escapeHtml(card.id)}">
                 ${escapeHtml(isExpanded ? I18N.cmdCollapse : I18N.cmdExpand)}
               </button>
-              <button type="button" class="cmd-btn" data-copy-ax-cmd="${escapeHtml(card.id)}">
+              <button type="button" class="cmd-btn" data-copy-ax-cmd="${escapeHtml(card.id)}" ${activeCmdMode?.command ? "" : "disabled"}>
                 ${escapeHtml(I18N.cmdCopy)}
               </button>
             </div>
           </div>
-          <div class="cmd-box ${isExpanded ? "expanded" : ""}" data-ax-cmd-text="${escapeHtml(card.id)}" title="${escapeHtml(I18N.cmdToggleTitle)}">
-            ${escapeHtml(activeCmdMode?.command || "")}
-          </div>
+          <div class="cmd-box ${isExpanded ? "expanded" : ""}" data-ax-cmd-text="${escapeHtml(card.id)}" title="${escapeHtml(I18N.cmdToggleTitle)}">${escapeHtml(activeCmdMode?.command || "")}</div>
         </div>
       </article>
     `;
@@ -3389,9 +3383,7 @@
                   </button>
                 </div>
               </div>
-              <div class="cmd-box expanded">
-                ${escapeHtml(activeCmdEng?.command || I18N.engCmdNone)}
-              </div>
+              <div class="cmd-box expanded">${escapeHtml(activeCmdEng?.command || I18N.engCmdNone)}</div>
             </div>
           </details>
         </div>

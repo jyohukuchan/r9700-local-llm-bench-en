@@ -1248,6 +1248,11 @@ body {
   background: var(--delta-pos-bg);
 }
 
+.cmd-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .cmd-box {
   background: var(--bg-code);
   border: 1px solid var(--border-subtle);
@@ -1265,8 +1270,14 @@ body {
 
 .cmd-box.expanded {
   white-space: pre-wrap;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
   color: var(--text-primary);
+}
+
+.cmd-details .cmd-box {
+  cursor: text;
+  user-select: text;
 }
 
 /* Floating Tooltip */
