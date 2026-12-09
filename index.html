@@ -50,35 +50,7 @@
       </div>
     </header>
 
-<aside class="measurement-notes" aria-labelledby="draft-source-heading">
-      <h2 id="draft-source-heading">DFlash2 Benchmark Conditions &amp; Weight Provenance</h2>
-      <p>For shelf 1× and 2× R9700 benchmarks, we locally quantized RadixArk/Qwen4-35B-A3B-Dflash2. As verified on December 7, 2026, neither the upstream model card nor its distributed files specify a license. This site does not redistribute model weights. Users should review the upstream terms, perform quantization themselves, and use it at their own risk. <a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/main">Upstream repository</a></p>
-      <p>For YASAKANI v0.6.7 throughput and VRAM measurements, we combined Max-Quality 32 GB v2 and PLE8 from yasakani-dev/Qwen4-35B-A3B-YASAKANI with the Q8 DFlash2 draft redistributed in the same repository (q4_dflash2_q8.yskn). No draft model was loaded during KV and PLE quantization accuracy evaluations. <a href="https://huggingface.co/yasakani-dev/Qwen4-35B-A3B-YASAKANI">YASAKANI repository</a> · <a href="https://github.com/yasakani-dev/yasakani/blob/90707b7f2/src/qwen4/q4_dflash2.hpp">Source reference in code</a></p>
-    </aside>
-
-    <aside class="measurement-notes methodology-notes" id="bf16-noise-floor-methodology" aria-labelledby="noise-floor-methodology-heading">
-      <div class="methodology-head">
-        <h2 id="noise-floor-methodology-heading">Measurement Methodology: BF16 Noise Floor (Model-Agnostic Layer-by-Layer Streaming)</h2>
-        <span class="meta-pill noise-floor-pill tabular">Qwen4-35B-A3B Reference Band: 0.010–0.013 nats</span>
-      </div>
-      <p>To interpret full-vocabulary FP64 KLD (<code>KL(P_ref || Q_cand)</code>, <code>T=1.0</code>, 8 cases / 20,841 positions, valid vocab 248,077) accurately, we quantify the inherent drift of unquantized BF16 execution using two complementary anchors. Driven by tight 256-expert MoE routing margins, <strong>(1) Strict FP32 vs BF16 Precision Floor</strong> reaches <strong>0.0125 nats</strong> (<code>0.01253</code>; vs saved ref <code>0.01306</code>; 8-case Macro <code>0.0233–0.0242</code>; Top-1 <code>97.10%</code>; 40-layer mean MoE top-8 router flip <strong>49.9%</strong>), while <strong>(2) BF16 Implementation / Execution-Order Floor</strong> reaches <strong>0.0106</strong> for <code>chunk256</code>, <strong>0.0096</strong> for <code>SDPA</code>, and <strong>0.0109</strong> across ROCm/PyTorch versions (Macro <code>0.0179–0.0204</code>; Top-1 <code>97.48%</code>), forming an unavoidable <strong>0.010–0.013 nats</strong> BF16 noise floor band even with zero weight quantization.</p>
-      <details class="methodology-details">
-        <summary class="methodology-details-summary">
-          <span class="table-details-caret" aria-hidden="true">▸</span>
-          <span>Layer-by-layer streaming protocol &amp; sanity checks (scales to 180B/200B+ models)</span>
-        </summary>
-        <div class="methodology-details-body">
-          <ul class="methodology-list">
-            <li><strong>(1) Strict FP32 vs BF16 Precision Floor (<code>kld_floor_bf16_vs_fp32</code>)</strong>: KLD between strict IEEE-754 FP32 (<code>allow_tf32=False</code>, <code>float32_matmul_precision="highest"</code>) and native BF16 (full-seq eager). Remains non-zero even on short prompts <code>L &lt;= 256</code> and is independent of engine or chunk size.</li>
-            <li><strong>(2) BF16 Implementation / Execution-Order Floor (<code>kld_floor_bf16_impl</code>)</strong>: KLD with identical unquantized BF16 weights when changing only prefill chunking (<code>chunk256</code>: <code>0.01061</code>, router flip <code>42.0%</code>) or attention kernels (<code>SDPA</code>: <code>0.00963</code>, router flip <code>39.3%</code>). Tiny 1-ULP rounding deltas amplify across 256E/top-8 routing (L0 <code>33.6%</code> to L34 peak <code>70.5%</code>).</li>
-            <li><strong>Model-Agnostic Layer-by-Layer Streaming</strong>: Loads <code>embed_tokens</code> and a compact pre-gathered PLE/N-gram table (only unique rows referenced by the evaluation corpus), then streams decoder layers one layer at a time on a single 32 GiB GPU: run all BF16 variants, cast the same layer in-place to strict FP32, and free it before the next layer. Peak VRAM stays <code>&lt; 12 GiB</code>, scaling identically from 35B to 180B/200B+ models.</li>
-            <li><strong>Sanity Checks &amp; Reproduction</strong>: Cases with <code>L &lt;= chunk_size</code> match to exact <code>0.000000</code> KLD (<code>100.00%</code> Top-1), and casting FP32 logits to BF16 alone adds only <code>0.000097</code> (<code>99.46%</code>). Repro script: <a href="./repro/measure_bf16_noise_floor.py">repro/measure_bf16_noise_floor.py</a> · <a href="./repro/REPRODUCE.md">Repro Guide (REPRODUCE.md)</a></li>
-          </ul>
-        </div>
-      </details>
-    </aside>
-
-    <nav class="section-nav" id="section-nav" aria-label="Section navigation">
+<nav class="section-nav" id="section-nav" aria-label="Section navigation">
       <a class="section-nav-link" href="#engine-compare-section" data-nav-target="engine-compare-section">
         <span class="nav-num">1</span>
         <span>Engine Comparison</span>
@@ -170,6 +142,33 @@
       <section id="kv-tiering-section" class="dashboard-section kv-tiering-section" aria-label="3-tier KV cache performance" hidden></section>
 
       <section id="multi-turn-agent-section" class="dashboard-section kv-tiering-section multi-turn-agent-section" aria-label="Multi-turn agent workload (12 sessions × 8 turns)" hidden></section>
+
+      <section class="dashboard-section bottom-notes-section" id="methodology-and-weights-section" aria-label="DFlash2 Weight Provenance and BF16 Noise Floor Methodology">
+        <aside class="measurement-notes" id="dflash2-weights-notes" aria-labelledby="draft-source-heading">
+          <h2 id="draft-source-heading">DFlash2 Benchmark Conditions &amp; Weight Provenance</h2>
+          <p>For shelf 1× and 2× R9700 benchmarks, we locally quantized RadixArk/Qwen4-35B-A3B-Dflash2. As verified on December 7, 2026, neither the upstream model card nor its distributed files specify a license. This site does not redistribute model weights. Users should review the upstream terms, perform quantization themselves, and use it at their own risk. <a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/main">Upstream repository</a></p>
+          <p>For YASAKANI v0.6.7 throughput and VRAM measurements, we combined Max-Quality 32 GB v2 and PLE8 from yasakani-dev/Qwen4-35B-A3B-YASAKANI with the Q8 DFlash2 draft redistributed in the same repository (q4_dflash2_q8.yskn). No draft model was loaded during KV and PLE quantization accuracy evaluations. <a href="https://huggingface.co/yasakani-dev/Qwen4-35B-A3B-YASAKANI">YASAKANI repository</a> · <a href="https://github.com/yasakani-dev/yasakani/blob/90707b7f2/src/qwen4/q4_dflash2.hpp">Source reference in code</a></p>
+        </aside>
+
+        <details class="measurement-notes methodology-disclosure" id="bf16-noise-floor-methodology">
+          <summary class="methodology-disclosure-summary">
+            <span class="methodology-summary-main">
+              <span class="table-details-caret" aria-hidden="true">▸</span>
+              <span id="noise-floor-methodology-heading">Measurement Methodology: BF16 Noise Floor (Model-Agnostic Layer-by-Layer Streaming)</span>
+            </span>
+            <span class="meta-pill noise-floor-pill tabular">Qwen4-35B-A3B Reference Band: 0.010–0.013 nats</span>
+          </summary>
+          <div class="methodology-disclosure-body">
+            <p>To interpret full-vocabulary FP64 KLD (<code>KL(P_ref || Q_cand)</code>, <code>T=1.0</code>, 8 cases / 20,841 positions, valid vocab 248,077) accurately, we quantify the inherent drift of unquantized BF16 execution using two complementary anchors. Driven by tight 256-expert MoE routing margins, <strong>(1) Strict FP32 vs BF16 Precision Floor</strong> reaches <strong>0.0125 nats</strong> (<code>0.01253</code>; vs saved ref <code>0.01306</code>; 8-case Macro <code>0.0233–0.0242</code>; Top-1 <code>97.10%</code>; 40-layer mean MoE top-8 router flip <strong>49.9%</strong>), while <strong>(2) BF16 Implementation / Execution-Order Floor</strong> reaches <strong>0.0106</strong> for <code>chunk256</code>, <strong>0.0096</strong> for <code>SDPA</code>, and <strong>0.0109</strong> across ROCm/PyTorch versions (Macro <code>0.0179–0.0204</code>; Top-1 <code>97.48%</code>), forming an unavoidable <strong>0.010–0.013 nats</strong> BF16 noise floor band even with zero weight quantization.</p>
+            <ul class="methodology-list">
+              <li><strong>(1) Strict FP32 vs BF16 Precision Floor (<code>kld_floor_bf16_vs_fp32</code>)</strong>: KLD between strict IEEE-754 FP32 (<code>allow_tf32=False</code>, <code>float32_matmul_precision="highest"</code>) and native BF16 (full-seq eager). Remains non-zero even on short prompts <code>L &lt;= 256</code> and is independent of engine or chunk size.</li>
+              <li><strong>(2) BF16 Implementation / Execution-Order Floor (<code>kld_floor_bf16_impl</code>)</strong>: KLD with identical unquantized BF16 weights when changing only prefill chunking (<code>chunk256</code>: <code>0.01061</code>, router flip <code>42.0%</code>) or attention kernels (<code>SDPA</code>: <code>0.00963</code>, router flip <code>39.3%</code>). Tiny 1-ULP rounding deltas amplify across 256E/top-8 routing (L0 <code>33.6%</code> to L34 peak <code>70.5%</code>).</li>
+              <li><strong>Model-Agnostic Layer-by-Layer Streaming</strong>: Loads <code>embed_tokens</code> and a compact pre-gathered PLE/N-gram table (only unique rows referenced by the evaluation corpus), then streams decoder layers one layer at a time on a single 32 GiB GPU: run all BF16 variants, cast the same layer in-place to strict FP32, and free it before the next layer. Peak VRAM stays <code>&lt; 12 GiB</code>, scaling identically from 35B to 180B/200B+ models.</li>
+              <li><strong>Sanity Checks &amp; Reproduction</strong>: Cases with <code>L &lt;= chunk_size</code> match to exact <code>0.000000</code> KLD (<code>100.00%</code> Top-1), and casting FP32 logits to BF16 alone adds only <code>0.000097</code> (<code>99.46%</code>). Repro script: <a href="./repro/measure_bf16_noise_floor.py">repro/measure_bf16_noise_floor.py</a> · <a href="./repro/REPRODUCE.md">Repro Guide (REPRODUCE.md)</a></li>
+            </ul>
+          </div>
+        </details>
+      </section>
     </main>
 
     <footer class="site-footer">

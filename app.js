@@ -5548,6 +5548,15 @@
     }, true);
 
     dom.engineCompareSection.addEventListener("click", async (e) => {
+      const nfPillLink = e.target.closest('a[href="#bf16-noise-floor-methodology"]');
+      if (nfPillLink) {
+        const nfDetails = document.getElementById("bf16-noise-floor-methodology");
+        if (nfDetails && nfDetails.tagName === "DETAILS") {
+          nfDetails.open = true;
+        }
+        return;
+      }
+
       const engToggleBtn = e.target.closest("[data-eng-toggle-card][data-eng-toggle-id]");
       if (engToggleBtn) {
         const cardId = engToggleBtn.dataset.engToggleCard;
