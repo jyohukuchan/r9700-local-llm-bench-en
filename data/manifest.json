@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
-  "default_snapshot_id": "2026-12-09_a3ebd89f",
-  "notice": "Published benchmark configurations and measured results (2× / 4× R9700 5 large-model profiles re-measured on 2026-12-09 on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison updated on 2026-12-09 under Option B pp2048→tg1024 [think≤512 + code≥512, <10 tok/s/user cutoff] on shelf a3ebd89f and latest upstream builds; 1× R9700 throughput, KV tiering & multi-turn measured on shelf ed01e320 4.01 bpw).",
+  "default_snapshot_id": "2026-12-09_694d3b62",
+  "notice": "Published benchmark configurations and measured results (2× / 4× R9700 5 large-model profiles re-measured on 2026-12-09 on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison updated on 2026-12-09 under Option B pp2048→tg1024 [think≤512 + code≥512, <10 tok/s/user cutoff] on shelf 694d3b62 and latest upstream builds; 1× R9700 throughput, KV tiering & multi-turn measured on shelf ed01e320 4.01 bpw).",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -20,12 +20,12 @@
   ],
   "snapshots": [
     {
-      "commit": "a3ebd89f",
+      "commit": "694d3b62",
       "date": "2026-12-09",
-      "file": "data/snapshots/2026-12-09_a3ebd89f.json",
-      "id": "2026-12-09_a3ebd89f",
+      "file": "data/snapshots/2026-12-09_694d3b62.json",
+      "id": "2026-12-09_694d3b62",
       "label": "Latest (2026-12-09)",
-      "note": "Measured results from 2026-12-09 (2× / 4× R9700 5 large-model profiles re-measured on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison re-measured on shelf a3ebd89f and updated upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 6-config 1× R9700 & KV/multi-turn carried from ed01e320)",
+      "note": "Measured results from 2026-12-09 (2× / 4× R9700 5 large-model profiles re-measured on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison re-measured on shelf 694d3b62 and updated upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 6-config 1× R9700 & KV/multi-turn carried from ed01e320)",
       "role": "latest",
       "short_label": "Latest"
     },
