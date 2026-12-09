@@ -36,6 +36,7 @@ All 7 benchmark series (6 inference engines) are evaluated with the same OpenAI-
   - **Long 8K (16,516 tokens)**: `rust_code_257` (8,256), `python_code_513` (8,260)
 - **KV Quantization Accuracy Sweep**: Compares each engine's uncompressed KV baseline (`bf16`/`f16`/`fp16`) against every supported quantized KV format (accuracy only, no speed). Effective bpw is computed as `uncompressed_bits * format_bytes / uncompressed_bytes` (`hipfire` uses a 32-bit baseline because its `bf16` flag stores FP32 K/V; all other engines use 16-bit baselines).
 - **PLE / N-gram Quantization Accuracy Sweep**: Holds KV format fixed per engine and sweeps available PLE formats (`bf16`, `q8_0`, `q5_1`, `iq4_nl`, `q4`, `ple8`, `ple4`) to isolate PLE quantization impact.
+- **BF16 Noise Floor Reference Band (Unquantized Baseline)**: On `Qwen4-35B-A3B` (256-expert MoE), even completely unquantized BF16 execution carries an inherent **`0.010–0.013` nats** noise floor (20,841-position weighted; **`0.018–0.024` nats** 8-case macro). See **Section 5.1** for the exact model-agnostic definition, layer-streaming protocol, and empirical reference values.
 
 ---
 
@@ -313,6 +314,29 @@ Inspect exact per-engine logits-dump commands via `PYTHONPATH=. python3 -m repro
 - `strata_gsq_rco`: `--format strata_bin` (KV sweep: `fp16`, `int8`, `fp8`, `k8v4`, `q4_0`)
 - `yasakani`: `--format raw_f32 --dump-manifest "$OUT_DIR/yasakani_dump_manifest.json"` (KV sweep: `bf16`, `rotg4`; PLE sweep: `ple8`, `ple4`; no draft loaded during accuracy evaluation)
 - `hipfire`: `--format raw_f32 --dump-manifest "$OUT_DIR/dump_manifest.json"` (KV sweep: `bf16`, `fp8`, `q8`)
+
+### 5.1 BF16 Noise Floor Measurement (Model-Agnostic Layer-by-Layer Streaming)
+
+To interpret quantized KLD measurements accurately, we define a model-agnostic, engine-independent **Dual-Anchor BF16 Noise Floor** reproducible on a single 32 GiB GPU via the bundled [`repro/measure_bf16_noise_floor.py`](./measure_bf16_noise_floor.py):
+
+- **(1) BF16 Precision Floor (`kld_floor_bf16_vs_fp32`)**: `KL(FP32_strict || BF16_full_eager)` with `allow_tf32=False` and `float32_matmul_precision="highest"`. Directly measures the intrinsic rounding uncertainty of BF16 weights and arithmetic relative to strict IEEE-754 FP32 (non-zero even on short sequences `L <= 256` and independent of chunk size or inference engine).
+- **(2) BF16 Implementation / Execution-Order Floor (`kld_floor_bf16_impl`)**: `KL(BF16_full_eager || BF16_chunk256)` (chunked prefill reduction order) and `KL(BF16_full_eager || BF16_full_sdpa)` (attention kernel implementation, plus ROCm/PyTorch version delta). Measures unavoidable drift when weights remain completely unquantized in BF16 and only kernels or chunking order change.
+- **Layer-by-Layer Streaming Protocol (Scales to 180B/200B+ on 1× 32 GiB GPU)**: After loading `embed_tokens` and pre-gathering only the unique PLE / N-gram rows referenced by `cases.json` (shrinking 40.96 GiB to 39.5 MiB), the evaluator streams decoder layers `l = 0 .. L-1` one layer at a time: load layer `l` in BF16 -> execute all BF16 variants -> cast layer `l` in-place to strict FP32 and run `FP32_strict` -> free layer `l`. Peak VRAM stays under `< 12 GiB`, making the exact same methodology applicable from 35B to 180B/200B+ models on a single 32 GiB GPU.
+
+```bash
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0   python3 repro/measure_bf16_noise_floor.py     --model-dir "$QWEN4_BF16_DIR"     --ref-dir "$WORKDIR/bf16_ref"     --vocab-file "$WORKDIR/vocab-v1.json"     --output "$WORKDIR/bf16_noise_floor.json"
+```
+
+#### `Qwen/Qwen4-35B-A3B` (rev `849378c`) Empirical Reference (8 cases / 20,841 positions, valid vocab `248,077`, FP64, `T = 1.0`)
+
+| Metric / Pair | Weighted Mean KLD (nats) | 8-Case Macro KLD | Top-1 Match | Notes (40-layer MoE top-8 router flips, etc.) |
+| --- | ---: | ---: | ---: | --- |
+| **(1) `FP32_strict` vs `BF16_full_eager`** | **0.01253** | 0.02333 | 97.10% | 40-layer mean router flip **49.9%** (L0 `33.6%`, peak `70.5%` @ L34) |
+| `FP32_strict` vs `BF16_existing_ref` | **0.01306** | 0.02415 | 97.12% | Against saved official BF16 reference |
+| **(2) `BF16_full_eager` vs `BF16_chunk256`** | **0.01061** | 0.01861 | 97.48% | 40-layer mean router flip **42.0%** (`L <= 256` exact `0.000000` / `100.00%`) |
+| **(2) `BF16_full_eager` vs `BF16_full_sdpa`** | **0.00963** | 0.01794 | 97.48% | 40-layer mean router flip **39.3%** (L0-L2 `0.00%`, amplifies from L3 QSA) |
+| `BF16_existing_ref` vs `BF16_full_eager` | **0.01086** | 0.02043 | 97.40% | ROCm / PyTorch version delta alone in native BF16 |
+| **BF16 Noise Floor Band (Summary)** | **0.010-0.013** | **0.018-0.024** | **97.1-97.5%** | Sanity check: FP32 logits cast to BF16 only = `0.000097` (`99.46%`) |
 
 ---
 

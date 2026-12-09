@@ -56,7 +56,7 @@ python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
           <tr>
             <td><a class="repro-file-link" href="./REPRODUCE.md">REPRODUCE.md</a></td>
             <td>Complete step-by-step reproduction guide (all 7 series, Option B speed, BF16 KLD/KV/PLE sweeps, Section 2/3/4).</td>
-            <td class="repro-size">24.8 KiB</td>
+            <td class="repro-size">28.2 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./REPRODUCE.md" download>Download</a></td>
           </tr>
           <tr>
@@ -122,6 +122,12 @@ python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
             <td>Standalone BF16 reference logits generator from official Qwen/Qwen4-35B-A3B weights (supports single 80 GiB-class GPU or multi-GPU).</td>
             <td class="repro-size">25.5 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./generate_bf16_ref.py" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./measure_bf16_noise_floor.py">measure_bf16_noise_floor.py</a></td>
+            <td>Model-agnostic layer-by-layer streaming BF16 noise floor evaluator (FP32_strict vs BF16 and BF16 full-eager vs chunk256/SDPA; scales to 180B/200B+ on 1x 32 GiB GPU).</td>
+            <td class="repro-size">49.6 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./measure_bf16_noise_floor.py" download>Download</a></td>
           </tr>
           <tr>
             <td><a class="repro-file-link" href="./bench_config.py">bench_config.py</a></td>

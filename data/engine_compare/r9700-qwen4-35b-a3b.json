@@ -12854,5 +12854,22 @@
       "delta_kld_vs_baseline_ple": 0.0,
       "delta_top1_vs_baseline_ple": 0.0
     }
-  ]
+  ],
+  "kld_noise_floor": {
+    "band_max": 0.01306,
+    "band_min": 0.00963,
+    "corpus_positions": 20841,
+    "impl_chunk256_vs_full": 0.01061,
+    "impl_rocm_delta": 0.01086,
+    "impl_sdpa_vs_eager": 0.00963,
+    "macro_fp32_vs_bf16": 0.02333,
+    "macro_impl_max": 0.02043,
+    "macro_impl_min": 0.01794,
+    "primary_fp32_vs_bf16": 0.01253,
+    "primary_fp32_vs_saved_ref": 0.01306,
+    "router_flip_rate_mean_pct": 49.9,
+    "top1_fp32_vs_bf16_pct": 97.1,
+    "top1_impl_pct": 97.48,
+    "method": "layer-streaming FP32(allow_tf32=False) vs BF16 + BF16 full-eager vs chunk256/SDPA"
+  }
 }

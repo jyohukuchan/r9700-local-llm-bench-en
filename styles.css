@@ -2947,3 +2947,144 @@ body {
   font-family: var(--font-mono);
   font-size: 11.5px;
 }
+
+
+/* BF16 Noise Floor Reference Band, Table Baseline Row & Methodology Section */
+.noise-floor-pill {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+  text-decoration: none;
+  font-weight: 600;
+}
+.noise-floor-pill:hover {
+  border-color: rgba(245, 158, 11, 0.75);
+  background: rgba(245, 158, 11, 0.2);
+}
+[data-theme="light"] .noise-floor-pill {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.eng-noise-floor-band {
+  fill: rgba(245, 158, 11, 0.14);
+  stroke: rgba(245, 158, 11, 0.35);
+  stroke-width: 1;
+}
+[data-theme="light"] .eng-noise-floor-band {
+  fill: rgba(217, 119, 6, 0.14);
+  stroke: rgba(217, 119, 6, 0.4);
+}
+.eng-noise-floor-line {
+  stroke: #f59e0b;
+  stroke-width: 1.5;
+  opacity: 0.9;
+}
+[data-theme="light"] .eng-noise-floor-line {
+  stroke: #d97706;
+}
+.eng-noise-floor-label {
+  fill: #fbbf24;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+[data-theme="light"] .eng-noise-floor-label {
+  fill: #b45309;
+}
+.eng-noise-floor-legend {
+  cursor: help;
+}
+
+.eng-noise-floor-row {
+  background: rgba(245, 158, 11, 0.08);
+}
+.eng-noise-floor-row td {
+  border-bottom: 1px dashed rgba(245, 158, 11, 0.45);
+}
+[data-theme="light"] .eng-noise-floor-row {
+  background: rgba(245, 158, 11, 0.1);
+}
+.eng-noise-floor-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(245, 158, 11, 0.28);
+  border: 1px dashed #f59e0b;
+  flex-shrink: 0;
+}
+.noise-floor-tag {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+}
+[data-theme="light"] .noise-floor-tag {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.45);
+}
+.eng-nf-kld-cell .cell-main {
+  color: #fbbf24;
+  font-weight: 700;
+}
+[data-theme="light"] .eng-nf-kld-cell .cell-main {
+  color: #b45309;
+}
+.tt-noise-floor-note {
+  color: #fbbf24;
+  font-weight: 500;
+}
+[data-theme="light"] .tt-noise-floor-note {
+  color: #b45309;
+}
+
+.methodology-notes {
+  margin-top: 10px;
+}
+.methodology-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.methodology-details {
+  margin-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 8px;
+}
+.methodology-details-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  list-style: none;
+}
+.methodology-details-summary::-webkit-details-marker {
+  display: none;
+}
+.methodology-details[open] .methodology-details-summary .table-details-caret {
+  transform: rotate(90deg);
+}
+.methodology-details-body {
+  margin-top: 8px;
+}
+.methodology-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.83rem;
+  line-height: 1.65;
+}
+.methodology-list li {
+  margin-bottom: 4px;
+}
+.methodology-list code {
+  font-family: var(--font-mono);
+  font-size: 0.79rem;
+  color: var(--text-primary);
+}

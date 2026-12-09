@@ -251,7 +251,18 @@
     ttC1DecodeLabel: "c=1 Decode:",
     ttPeakVramLabel: "VRAM (Peak):",
     ttSpeedKldOnFrontier: "On the Pareto frontier (non-dominated in c=1 decode speed and accuracy)",
-    ttSpeedKldDominated: "Dominated by another configuration in both c=1 decode speed and accuracy"
+    ttSpeedKldDominated: "Dominated by another configuration in both c=1 decode speed and accuracy",
+    noiseFloorBadge: (minS, maxS) => `BF16 Noise Floor: ${minS}–${maxS} nats`,
+    noiseFloorBadgeTip: (fp32, c256, sdpa, flip) =>
+      `Even zero-quantization native BF16 carries this KLD floor on 256E MoE (FP32 vs BF16: ${fp32} / BF16 chunk256: ${c256} / SDPA: ${sdpa} · 40-layer mean MoE router flip ${flip}%). Click for measurement methodology`,
+    noiseFloorLegend: (minS, maxS) => `BF16 Noise Floor (${minS}–${maxS})`,
+    noiseFloorBandLabel: (minS, maxS, fp32) => `BF16 Noise Floor ${minS}–${maxS} (FP32: ${fp32})`,
+    noiseFloorRowName: "Official BF16 (Noise Floor)",
+    noiseFloorRowBadge: "Unquantized Ref",
+    noiseFloorRowQuant: "BF16 (No Quant)",
+    noiseFloorRowSub: (fp32, c256, sdpa) => `FP32: ${fp32} · chunk256: ${c256} · SDPA: ${sdpa}`,
+    noiseFloorRowSpeedNote: "Accuracy floor reference (no speed)",
+    ttNoiseFloorLine: (minS, maxS, fp32) => `BF16 Noise Floor: ${minS}–${maxS} nats (FP32 vs BF16: ${fp32})`
   };
 
   const I18N = I18N_EN;
@@ -2999,6 +3010,84 @@
     });
   }
 
+  function getCardNoiseFloor(card) {
+    const raw = card?.kld_noise_floor;
+    if (!raw || typeof raw !== "object") return null;
+    const bandMin = typeof raw.band_min === "number" && Number.isFinite(raw.band_min) ? raw.band_min : null;
+    const bandMax = typeof raw.band_max === "number" && Number.isFinite(raw.band_max) ? raw.band_max : null;
+    const primary = typeof raw.primary_fp32_vs_bf16 === "number" && Number.isFinite(raw.primary_fp32_vs_bf16)
+      ? raw.primary_fp32_vs_bf16
+      : null;
+    if (bandMin === null || bandMax === null || primary === null) return null;
+    const c256 = typeof raw.impl_chunk256_vs_full === "number" && Number.isFinite(raw.impl_chunk256_vs_full)
+      ? raw.impl_chunk256_vs_full
+      : null;
+    const sdpa = typeof raw.impl_sdpa_vs_eager === "number" && Number.isFinite(raw.impl_sdpa_vs_eager)
+      ? raw.impl_sdpa_vs_eager
+      : null;
+    const flipPct = typeof raw.router_flip_rate_mean_pct === "number" && Number.isFinite(raw.router_flip_rate_mean_pct)
+      ? raw.router_flip_rate_mean_pct
+      : null;
+    const top1Fp32 = typeof raw.top1_fp32_vs_bf16_pct === "number" && Number.isFinite(raw.top1_fp32_vs_bf16_pct)
+      ? raw.top1_fp32_vs_bf16_pct
+      : null;
+    const top1Impl = typeof raw.top1_impl_pct === "number" && Number.isFinite(raw.top1_impl_pct)
+      ? raw.top1_impl_pct
+      : null;
+    const bandMinShort = bandMin.toFixed(3);
+    const bandMaxShort = bandMax.toFixed(3);
+    const fp32Short = primary.toFixed(4);
+    const c256Short = c256 !== null ? c256.toFixed(4) : "—";
+    const sdpaShort = sdpa !== null ? sdpa.toFixed(4) : "—";
+    const flipShort = flipPct !== null ? flipPct.toFixed(1) : "—";
+    const top1RangeText =
+      top1Fp32 !== null && top1Impl !== null
+        ? `${top1Fp32.toFixed(1)}–${top1Impl.toFixed(1)}%`
+        : top1Fp32 !== null
+          ? `${top1Fp32.toFixed(1)}%`
+          : "—";
+    return {
+      raw,
+      bandMin,
+      bandMax,
+      primary,
+      c256,
+      sdpa,
+      flipPct,
+      bandMinShort,
+      bandMaxShort,
+      fp32Short,
+      c256Short,
+      sdpaShort,
+      flipShort,
+      top1RangeText,
+      tooltipText: I18N.noiseFloorBadgeTip(fp32Short, c256Short, sdpaShort, flipShort)
+    };
+  }
+
+  function renderNoiseFloorBandSvg(nf, pad, plotW, plotH, W, yPos) {
+    if (!nf) return "";
+    const yTopRaw = yPos(nf.bandMax);
+    const yBotRaw = yPos(nf.bandMin);
+    const plotTop = pad.top;
+    const plotBottom = pad.top + plotH;
+    const yTop = Math.max(plotTop, Math.min(plotBottom, yTopRaw));
+    const yBot = Math.max(plotTop, Math.min(plotBottom, yBotRaw));
+    const bandH = Math.max(2, yBot - yTop);
+    const yPrimary = Math.max(plotTop, Math.min(plotBottom, yPos(nf.primary)));
+    const labelText = I18N.noiseFloorBandLabel(nf.bandMinShort, nf.bandMaxShort, nf.fp32Short);
+    const labelY = Math.max(plotTop + 12, Math.min(plotBottom - 5, yTop - 4));
+    return `
+      <g class="eng-noise-floor-group" data-noise-floor-band="true" data-band-min="${nf.bandMin.toFixed(5)}" data-band-max="${nf.bandMax.toFixed(5)}" data-primary-fp32="${nf.primary.toFixed(5)}">
+        <rect x="${pad.left}" y="${yTop.toFixed(1)}" width="${plotW}" height="${bandH.toFixed(1)}" class="eng-noise-floor-band">
+          <title>${escapeHtml(nf.tooltipText)}</title>
+        </rect>
+        <line x1="${pad.left}" y1="${yPrimary.toFixed(1)}" x2="${W - pad.right}" y2="${yPrimary.toFixed(1)}" class="eng-noise-floor-line" stroke-dasharray="4 3" />
+        <text x="${W - pad.right - 6}" y="${labelY.toFixed(1)}" text-anchor="end" class="eng-noise-floor-label">${escapeHtml(labelText)}</text>
+      </g>
+    `;
+  }
+
   function buildEngineSpeedKldScatterSvg(card, paretoData, overlayIds = []) {
     const pareto = paretoData || computeEngineSpeedKldPareto(getVisibleEngines(card));
     if (!pareto.points.length) return "";
@@ -3030,6 +3119,10 @@
       }
     }
 
+    const nf = getCardNoiseFloor(card);
+    if (nf) {
+      allY.push(nf.bandMin, nf.bandMax);
+    }
     const xScale = computeEngineSpeedScatterXScale(allX);
     const yScale = computeEngineScatterYScale(allY);
     const xSpan = Math.max(1e-6, xScale.max - xScale.min);
@@ -3161,6 +3254,7 @@
         <text x="${pad.left}" y="22" class="chart-tick-label">${escapeHtml(I18N.engSpeedKldYAxis)}</text>
         <text x="${W - pad.right}" y="22" text-anchor="end" class="ax-pareto-hint">${escapeHtml(I18N.engSpeedKldHint)}</text>
         ${gridSvg.join("")}
+        ${renderNoiseFloorBandSvg(nf, pad, plotW, plotH, W, yPos)}
         ${overlayLayers.join("")}
         ${paretoLineSvg}
         ${ringLayers.join("")}
@@ -3182,8 +3276,13 @@
     const plotW = W - pad.left - pad.right;
     const plotH = H - pad.top - pad.bottom;
 
+    const nf = getCardNoiseFloor(card);
+    const vramYVals = pareto.points.map((p) => p.y);
+    if (nf) {
+      vramYVals.push(nf.bandMin, nf.bandMax);
+    }
     const xScale = computeEngineScatterXScale(pareto.points.map((p) => p.x));
-    const yScale = computeEngineScatterYScale(pareto.points.map((p) => p.y));
+    const yScale = computeEngineScatterYScale(vramYVals);
     const xSpan = Math.max(1e-6, xScale.max - xScale.min);
     const ySpan = Math.max(1e-6, yScale.max - yScale.min);
     const xPos = (v) => pad.left + ((v - xScale.min) / xSpan) * plotW;
@@ -3291,6 +3390,7 @@
         <text x="${pad.left}" y="22" class="chart-tick-label">${escapeHtml(I18N.engScatterYAxis)}</text>
         <text x="${W - pad.right}" y="22" text-anchor="end" class="ax-pareto-hint">${escapeHtml(I18N.engScatterHint)}</text>
         ${gridSvg.join("")}
+        ${renderNoiseFloorBandSvg(nf, pad, plotW, plotH, W, yPos)}
         ${paretoLineSvg}
         ${ringLayers.join("")}
         ${markerLayers.join("")}
@@ -3357,12 +3457,36 @@
       })
       .join("");
 
+    const nf = getCardNoiseFloor(card);
     const validKlds = selectedEngines.map((e) => e.kld_vs_bf16).filter(Number.isFinite);
     const minKld = validKlds.length ? Math.min(...validKlds) : Infinity;
     const validKvVramVals = selectedEngines
       .map((e) => e.kv_available_vram_gib)
       .filter((v) => typeof v === "number" && Number.isFinite(v) && v > 0);
     const maxKvVram = validKvVramVals.length ? Math.max(...validKvVramVals) : 0;
+
+    const noiseFloorRefRow = nf
+      ? `
+        <tr class="eng-noise-floor-row" data-noise-floor-row="true" title="${escapeHtml(nf.tooltipText)}">
+          <td>
+            <span class="kv-tier-name-cell">
+              <span class="eng-noise-floor-swatch" aria-hidden="true"></span>
+              <span>${escapeHtml(I18N.noiseFloorRowName)}</span>
+              <span class="base-tag noise-floor-tag">${escapeHtml(I18N.noiseFloorRowBadge)}</span>
+            </span>
+          </td>
+          <td class="mono">${escapeHtml(I18N.noiseFloorRowQuant)}</td>
+          <td class="tabular">—</td>
+          <td class="tabular">—</td>
+          <td class="tabular eng-nf-kld-cell" title="${escapeHtml(nf.tooltipText)}">
+            <span class="cell-main">${escapeHtml(`${nf.bandMinShort}–${nf.bandMaxShort}`)}</span>
+            <span class="eng-cell-sub">${escapeHtml(I18N.noiseFloorRowSub(nf.fp32Short, nf.c256Short, nf.sdpaShort))}</span>
+          </td>
+          <td class="tabular">${escapeHtml(nf.top1RangeText)}</td>
+          <td class="tabular" colspan="3"><span class="eng-cell-sub">${escapeHtml(I18N.noiseFloorRowSpeedNote)}</span></td>
+        </tr>
+      `
+      : "";
 
     const summaryRows = noneSelected
       ? `
@@ -3373,7 +3497,7 @@
           </td>
         </tr>
       `
-      : selectedEngines
+      : noiseFloorRefRow + selectedEngines
           .map((eng) => {
             const prevEng = findMatchingEngineEntry(primaryCompareCard, eng.id);
             const c1Curr = getSeriesValue(eng, 1, "per_user");
@@ -3500,6 +3624,14 @@
                 </svg>
                 <span>${escapeHtml(I18N.engParetoOptimal)}</span>
               </span>
+              ${nf ? `
+              <span class="eng-pareto-legend-item eng-noise-floor-legend" title="${escapeHtml(nf.tooltipText)}">
+                <svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">
+                  <rect x="1" y="2" width="22" height="8" rx="1.5" class="eng-noise-floor-band" />
+                  <line x1="1" y1="6" x2="23" y2="6" class="eng-noise-floor-line" stroke-dasharray="3 2" />
+                </svg>
+                <span>${escapeHtml(I18N.noiseFloorLegend(nf.bandMinShort, nf.bandMaxShort))}</span>
+              </span>` : ""}
             </div>
           </div>
           <div class="eng-pareto-chart-wrap">
@@ -3532,6 +3664,14 @@
                 </svg>
                 <span>${escapeHtml(I18N.engParetoOptimal)}</span>
               </span>
+              ${nf ? `
+              <span class="eng-pareto-legend-item eng-noise-floor-legend" title="${escapeHtml(nf.tooltipText)}">
+                <svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">
+                  <rect x="1" y="2" width="22" height="8" rx="1.5" class="eng-noise-floor-band" />
+                  <line x1="1" y1="6" x2="23" y2="6" class="eng-noise-floor-line" stroke-dasharray="3 2" />
+                </svg>
+                <span>${escapeHtml(I18N.noiseFloorLegend(nf.bandMinShort, nf.bandMaxShort))}</span>
+              </span>` : ""}
             </div>
           </div>
           <div class="eng-pareto-chart-wrap">
@@ -3595,6 +3735,7 @@
               <span class="meta-pill mono">${escapeHtml(card.topology)}</span>
               <span class="meta-pill bench-pill">bench: ${escapeHtml(card.benchmark)}</span>
               <span class="meta-pill">${escapeHtml(I18N.refBadge(card.reference_logits))}</span>
+              ${nf ? `<a class="meta-pill noise-floor-pill" href="#bf16-noise-floor-methodology" title="${escapeHtml(nf.tooltipText)}">${escapeHtml(I18N.noiseFloorBadge(nf.bandMinShort, nf.bandMaxShort))}</a>` : ""}
             </div>
             <div class="model-line">
               <h2 class="model-name">${escapeHtml(I18N.engCardTitle(card.model, allEngines.length))}</h2>
@@ -4828,6 +4969,7 @@
         </div>
         ${modelVramText ? `<div class="tt-series-secondary tabular"><span>${escapeHtml(I18N.ttModelVramLabel)} <strong>${escapeHtml(modelVramText)}</strong></span><span></span></div>` : ""}
         ${compareRows}
+        ${(() => { const nf = getCardNoiseFloor(card); return nf ? `<div class="tt-series-secondary tt-noise-floor-note tabular"><span>${escapeHtml(I18N.ttNoiseFloorLine(nf.bandMinShort, nf.bandMaxShort, nf.fp32Short))}</span></div>` : ""; })()}
         <div class="tt-series-secondary">
           <span>${escapeHtml(isPareto ? I18N.ttSpeedKldOnFrontier : I18N.ttSpeedKldDominated)}</span>
         </div>
@@ -4891,6 +5033,7 @@
           <span>KLD vs BF16: <strong>${formatKld(eng.kld_vs_bf16)}</strong></span>
           <span>${escapeHtml(I18N.ttTop1Label)} <strong>${formatNum(eng.top1_pct, 2)}%</strong></span>
         </div>
+        ${(() => { const nf = getCardNoiseFloor(card); return nf ? `<div class="tt-series-secondary tt-noise-floor-note tabular"><span>${escapeHtml(I18N.ttNoiseFloorLine(nf.bandMinShort, nf.bandMaxShort, nf.fp32Short))}</span></div>` : ""; })()}
         <div class="tt-series-secondary">
           <span>${escapeHtml(isPareto ? I18N.ttParetoOnFrontier : I18N.ttParetoDominated)}</span>
         </div>
