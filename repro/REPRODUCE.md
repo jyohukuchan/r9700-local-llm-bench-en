@@ -99,7 +99,7 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 
 | Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
 | --- | --- | --- | --- | --- |
-| `shelf` | `https://github.com/kusuriya-labs/shelf` | `694d3b623471be226573d7cd2c43cf24617726f6` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw` (`20f3151cdeae`) + `kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4` (`d56104d421c1`) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `694d3b623471be226573d7cd2c43cf24617726f6` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
 | `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `0a59041a37667478c8dd35f5b37ed264455372ef` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
 | `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `d6be929d0909c6ef37e20951bf8b53e0c6a8d6b4` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
 | `strata_balanced` | `https://github.com/Niko1221/Strata` | `3c18849d1ec6a9d737c05a691b0f339f502da6e5` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
@@ -108,7 +108,7 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 | `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `16db981956edf2f0eb8c8af0a843c4af0cffc2c9` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
 
 ### 4.1 `shelf`
-Place the 3 quantized base shards (18.23 GiB) and PLE-Ngram4 (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB) in the same `$MODEL_DIR`.
+Download `--revision 4bpw` (3 quantized base shards, 18.23 GiB) and `--revision ple-ngram4` (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB; `ple-ngram6` / `ple-ngram8` also available) from `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` into the same `$MODEL_DIR`.
 
 ```bash
 # Build
@@ -345,11 +345,11 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0   python3 repro/measure_b
 ### 6.1 Public HuggingFace Model Mapping
 | Variable | HuggingFace Repository |
 | --- | --- |
-| `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw` + `kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4` (in the same directory) |
+| `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4` in the same directory; `ple-ngram6` / `ple-ngram8` also available) |
 | `$DRAFT_QWEN4_DF2` | Quantize locally from upstream `RadixArk/Qwen4-35B-A3B-Dflash2` after reviewing upstream terms (not redistributed) |
-| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8-4bpw` + `kusuriya-labs/Qwen3.8-Flash-Next-PLE-Ngram4` |
-| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8-4bpw` / `kusuriya-labs/Hy4-flash-Engram-Ngram4` |
-| `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-DFly-EXL3-INT8-4bpw` |
+| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`) |
+| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` / `--revision engram-ngram4`, separate `--engram-dir`) |
+| `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |
 
 ### 6.2 `Hy4-Flash` 4× R9700 Placement JSON Generation
 Generate `owners-tp4.json` and `owners-tp2-ep2.json` with `tools/hy4_flash/placement.py` from `kusuriya-labs/shelf`:

@@ -66,14 +66,20 @@
       "commit_sha": "694d3b623471be226573d7cd2c43cf24617726f6",
       "commit_short": "694d3b623",
       "quant_format": "EXL3-INT8 4bpw Hybrid HC + PLE-Ngram4",
-      "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw",
-      "hf_revision": "20f3151cdeae",
+      "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+      "hf_revision": "4bpw",
       "aux_hf_repos": [
         {
-          "role": "PLE-Ngram4 table (place inside the same $MODEL_DIR)",
-          "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4",
-          "hf_revision": "d56104d421c1",
+          "role": "PLE-Ngram4 table (place inside the same $MODEL_DIR; ple-ngram6 / ple-ngram8 also available)",
+          "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+          "hf_revision": "ple-ngram4",
+          "hf_commit": "1aa74eeb07a6",
+          "alternative_revisions": [
+            "ple-ngram6",
+            "ple-ngram8"
+          ],
           "files": [
+            "SHA256SUMS.ngram4.txt",
             "ngram_manifest.json",
             "table_0000.safetensors..table_0015.safetensors"
           ]
@@ -114,7 +120,8 @@
       "ple_sweep_formats": [
         "ngram4"
       ],
-      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 SHELF_QWEN4_35B_MEGAKERNEL=1 \"$SHELF_BUILD/shelf-bench\" quality --model-dir \"$MODEL_DIR\" --tokens-file \"$CASE_PSKTOK\" --context \"$CONTEXT\" --positions 1 --prefill-chunk 512 --arena-gib auto --device 0 --kv-cache-dtype \"$KV_DTYPE\" --dump \"$OUT_DIR/$CASE_ID.psqual\" --dump-prefill"
+      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 SHELF_QWEN4_35B_MEGAKERNEL=1 \"$SHELF_BUILD/shelf-bench\" quality --model-dir \"$MODEL_DIR\" --tokens-file \"$CASE_PSKTOK\" --context \"$CONTEXT\" --positions 1 --prefill-chunk 512 --arena-gib auto --device 0 --kv-cache-dtype \"$KV_DTYPE\" --dump \"$OUT_DIR/$CASE_ID.psqual\" --dump-prefill",
+      "hf_commit": "050b7b1e9d59"
     },
     "llama.cpp": {
       "display_name": "llama.cpp",
@@ -449,21 +456,38 @@
   "section2_profiles": {
     "models": {
       "MODEL_QWEN4_35B": {
-        "base": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw",
-        "ple": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-PLE-Ngram4"
+        "base": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+        "base_revision": "4bpw",
+        "ple": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+        "ple_revision": "ple-ngram4",
+        "ple_alternatives": [
+          "ple-ngram6",
+          "ple-ngram8"
+        ]
       },
       "DRAFT_QWEN4_DF2": {
         "upstream": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2",
         "note": "Not redistributed. Users must review upstream terms and quantize locally."
       },
       "MODEL_QWEN38_FLASH_NEXT": {
-        "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8-4bpw",
-        "ple": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-PLE-Ngram4"
+        "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",
+        "base_revision": "4bpw",
+        "base_alternatives": [
+          "3.05bpw"
+        ],
+        "ple": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",
+        "ple_revision": "ple-ngram4"
       },
       "MODEL_HY4_FLASH": {
-        "base": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8-4bpw",
-        "engram": "https://huggingface.co/kusuriya-labs/Hy4-flash-Engram-Ngram4",
-        "dfly2": "https://huggingface.co/kusuriya-labs/Hy4-flash-DFly-EXL3-INT8-4bpw"
+        "base": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8",
+        "base_revision": "4bpw",
+        "base_alternatives": [
+          "3.5bpw"
+        ],
+        "engram": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8",
+        "engram_revision": "engram-ngram4",
+        "dfly2": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8",
+        "dfly2_revision": "dfly-4bpw"
       }
     },
     "hy4_placement_commands": {

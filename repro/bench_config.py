@@ -96,6 +96,7 @@ class EngineSpec:
     ple_baseline_format: str = ""
     ple_sweep_formats: tuple[str, ...] = ()
     supports_ignore_eos: bool = False
+    hf_revision: str | None = None
 
 
 # K/V payload and inline scales only. Qwen4-35B-A3B stores 10 x 2 heads x 256 elements
@@ -106,7 +107,8 @@ ENGINE_SPECS: dict[str, EngineSpec] = {
         repo_url="https://github.com/kusuriya-labs/shelf",
         commit_sha="158af78ec9868efcc27dfa1db8508ce2464b5574",
         quant_format="EXL3-INT8 4bpw Hybrid HC + PLE-Ngram4",
-        hf_repo="kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8-4bpw",
+        hf_repo="kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+        hf_revision="4bpw",
         speculative_mode="mtp-2",
         logits_extraction_method="native_fp32",
         supports_concurrency=True,
