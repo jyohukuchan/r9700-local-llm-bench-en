@@ -314,22 +314,31 @@ def build_engine_request_extra_body(
     - ``enable_thinking=False`` (``ctx_sweep``, tg=128):
       ``{"chat_template_kwargs": {"enable_thinking": False}}`` (no ``reasoning_effort``
       because ``shelf`` rejects combining ``reasoning_effort`` with ``enable_thinking=false``).
+      For ``shelf``, also sets ``presence_penalty=0.0`` to override Qwen4's server default (``1.0``).
     - ``enable_thinking=True`` (Option B, ``concurrency_sweep``, pp2048 -> tg1024):
       Unified ``reasoning_effort="high"`` + 512-token thinking budget via each engine's native key:
-      * ``shelf``: ``reserve_answer_tokens=True`` (with ``max_tokens=1024`` -> exact 512 think budget)
+      * ``shelf``: ``reasoning_budget_tokens=512``, ``reasoning_close_mode="hard"``,
+        ``answer_reserve_tokens=512``, ``presence_penalty=0.0``
+        (with ``max_tokens=1024`` -> ``resolve_thinking_budget`` yields 511 think + 1 ``</think>`` + 512 answer)
       * ``llama.cpp``, ``radiance``, ``strata_balanced``, ``strata_gsq_rco``: ``reasoning_budget_tokens=512``
       * ``hipfire``: ``max_think_tokens=512``
       * ``yasakani``: ``thinking_budget=512``
     """
     if not enable_thinking:
-        return {"chat_template_kwargs": {"enable_thinking": False}}
+        body: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
+        if engine == "shelf":
+            body["presence_penalty"] = 0.0
+        return body
 
     budget = int(thinking_budget_tokens)
     effort = str(reasoning_effort)
     if engine == "shelf":
         return {
             "reasoning_effort": effort,
-            "reserve_answer_tokens": True,
+            "reasoning_budget_tokens": budget,
+            "reasoning_close_mode": "hard",
+            "answer_reserve_tokens": budget,
+            "presence_penalty": 0.0,
         }
     if engine in (None, "llama.cpp", "radiance", "strata_balanced", "strata_gsq_rco"):
         return {
@@ -499,9 +508,9 @@ def send_openai_streaming_request(
                 continue
             usage = evt.get("usage")
             if isinstance(usage, dict):
-                if usage.get("prompt_tokens"):
+                if usage.get("prompt_tokens") is not None:
                     usage_prompt_tokens = int(usage["prompt_tokens"])
-                if usage.get("completion_tokens"):
+                if usage.get("completion_tokens") is not None:
                     usage_completion_tokens = int(usage["completion_tokens"])
                 comp_details = usage.get("completion_tokens_details")
                 if isinstance(comp_details, dict) and comp_details.get("reasoning_tokens") is not None:
@@ -549,7 +558,6 @@ def send_openai_streaming_request(
     t_end_abs = time.perf_counter()
     total_s = max(1e-6, t_end_abs - t_start_abs)
     ttft_s = max(1e-6, (t_first_tok_abs - t_start_abs) if t_first_tok_abs is not None else total_s)
-    decode_s = max(1e-6, t_end_abs - t_first_tok_abs) if t_first_tok_abs is not None else total_s
 
     origin = batch_start if batch_start is not None else t_start_abs
     t_start_rel = max(0.0, t_start_abs - origin)
@@ -566,10 +574,17 @@ def send_openai_streaming_request(
 
     total_chunks = reasoning_chunks + content_chunks
     prompt_toks = usage_prompt_tokens if usage_prompt_tokens is not None else estimated_prompt_tokens
-    comp_toks = usage_completion_tokens if usage_completion_tokens is not None else max(1, total_chunks)
-    # First token is counted in TTFT; remaining tokens measure steady decode
-    decode_toks = max(1, comp_toks - 1) if comp_toks > 1 else comp_toks
-    decode_tps = decode_toks / decode_s
+    comp_toks = usage_completion_tokens if usage_completion_tokens is not None else total_chunks
+    # First token is counted in TTFT; remaining tokens measure steady decode.
+    # Guard against 0/1-token completions or sub-microsecond elapsed windows inflating TPS to 1e6+.
+    decode_toks = max(0, comp_toks - 1)
+    if decode_toks == 0:
+        decode_tps = 0.0
+    elif t_first_tok_abs is None:
+        decode_tps = decode_toks / total_s
+    else:
+        decode_dt = t_end_abs - t_first_tok_abs
+        decode_tps = (decode_toks / decode_dt) if decode_dt > 1e-6 else 0.0
     prefill_tps = prompt_toks / ttft_s
 
     # Estimate reasoning vs content token split
@@ -688,7 +703,7 @@ def aggregate_concurrency_timings(
         comp_tokens_list.append(comp_toks)
         prompt_tokens_list.append(int(t.prompt_tokens))
         total_gen_tokens += comp_toks
-        total_decode_tokens += max(1, comp_toks - 1) if comp_toks > 1 else comp_toks
+        total_decode_tokens += max(0, comp_toks - 1)
         e2e_tps_list.append(comp_toks / max(1e-6, t.total_ms / 1000.0))
 
         if (
@@ -710,12 +725,16 @@ def aggregate_concurrency_timings(
 
     t_first_tok_global = min(t_firsts)
     t_last_end = max(t_ends)
-    active_decode_window_s = max(1e-6, t_last_end - t_first_tok_global)
+    raw_decode_window_s = t_last_end - t_first_tok_global
+    active_decode_window_s = max(1e-6, raw_decode_window_s)
 
     timing_span_s = max(1e-6, t_last_end - min(t_starts))
     effective_wall_s = max(1e-6, float(wall_s) if wall_s is not None else 0.0, timing_span_s)
 
-    raw_agg_decode_tps = total_decode_tokens / active_decode_window_s
+    if total_decode_tokens <= 0 or raw_decode_window_s <= 1e-6:
+        raw_agg_decode_tps = 0.0
+    else:
+        raw_agg_decode_tps = total_decode_tokens / active_decode_window_s
     raw_user_decode_tps = raw_agg_decode_tps / conc
     in_flight_user_decode_tps = statistics.mean(t.decode_tps for t in timings)
     wall_tps = total_gen_tokens / effective_wall_s

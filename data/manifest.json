@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
-  "default_snapshot_id": "2026-12-09_694d3b62",
-  "notice": "Published benchmark configurations and measured results (2× / 4× R9700 5 large-model profiles re-measured on 2026-12-09 on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison updated on 2026-12-09 under Option B pp2048→tg1024 [think≤512 + code≥512, <10 tok/s/user cutoff] on shelf 694d3b62 and latest upstream builds; 1× R9700 throughput, KV tiering & multi-turn measured on shelf ed01e320 4.01 bpw).",
+  "default_snapshot_id": "2026-12-10_826d9b80",
+  "notice": "Published benchmark configurations and measured results (2× / 4× R9700 5 large-model profiles carried from 2026-12-09 on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison updated on 2026-12-10 under Option B pp2048→tg1024 [think≤512 + code≥512, <10 tok/s/user cutoff] on shelf 826d9b80 and latest upstream builds; 1× R9700 throughput, KV tiering & multi-turn measured on shelf ed01e320 4.01 bpw).",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -20,32 +20,32 @@
   ],
   "snapshots": [
     {
+      "commit": "826d9b80",
+      "date": "2026-12-10",
+      "file": "data/snapshots/2026-12-10_826d9b80.json",
+      "id": "2026-12-10_826d9b80",
+      "label": "Latest (2026-12-10)",
+      "note": "Measured results from 2026-12-10 (1× R9700 7-series engine comparison updated on shelf 826d9b80 and latest upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 2× / 4× R9700 5 large-model profiles carried from 2026-12-09 1f99e15f; 6-config 1× R9700 & KV/multi-turn carried from ed01e320)",
+      "role": "latest",
+      "short_label": "Latest"
+    },
+    {
       "commit": "694d3b62",
       "date": "2026-12-09",
       "file": "data/snapshots/2026-12-09_694d3b62.json",
       "id": "2026-12-09_694d3b62",
-      "label": "Latest (2026-12-09)",
+      "label": "1d ago (2026-12-09)",
       "note": "Measured results from 2026-12-09 (2× / 4× R9700 5 large-model profiles re-measured on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison re-measured on shelf 694d3b62 and updated upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 6-config 1× R9700 & KV/multi-turn carried from ed01e320)",
-      "role": "latest",
-      "short_label": "Latest"
+      "role": "history",
+      "short_label": "1d ago"
     },
     {
       "commit": "65c57dfd",
       "date": "2026-12-08",
       "file": "data/snapshots/2026-12-08_65c57dfd.json",
       "id": "2026-12-08_65c57dfd",
-      "label": "1d ago (2026-12-08)",
+      "label": "2d ago (2026-12-08)",
       "note": "Measured results from 2026-12-08 (4× R9700 Hy4-Flash TP4/EP1 & TP2/EP2 re-measured on shelf 65c57dfd [pp512→tg256, 100% Engram residency, cutoff<10 tps/user]; 1× R9700 7-series engine comparison Option B pp2048→tg1024 carried from shelf 158af78e; 6-config 1× R9700 & KV/multi-turn carried from ed01e320; 2× R9700 & 4× R9700 Qwen3.8-Flash-Next from 2026-12-07 996383a0)",
-      "role": "history",
-      "short_label": "1d ago"
-    },
-    {
-      "commit": "996383a0",
-      "date": "2026-12-07",
-      "file": "data/snapshots/2026-12-07_996383a0.json",
-      "id": "2026-12-07_996383a0",
-      "label": "2d ago (2026-12-07)",
-      "note": "Measured results from 2026-12-07 (shelf 996383a0 · pp512→tg256)",
       "role": "history",
       "short_label": "2d ago"
     }
