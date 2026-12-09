@@ -11202,7 +11202,7 @@
           "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
           "speculative_mode": "DFlash2",
           "status": "ok",
-          "vram_peak_gib": 23.3,
+          "vram_peak_gib": 23.36,
           "speed": {
             "protocol": "pp2048->tg1024",
             "reasoning_effort": "high",
@@ -11215,35 +11215,35 @@
             "ctx_sweep_enable_thinking": false,
             "ctx_sweep": {
               "131072": {
-                "decode_tps": 181.6,
-                "prefill_tps": 8324.21,
-                "ttft_ms": 15577.45
+                "decode_tps": 170.29,
+                "prefill_tps": 8338.24,
+                "ttft_ms": 15551.25
               },
               "16384": {
-                "decode_tps": 254.12,
-                "prefill_tps": 7628.85,
-                "ttft_ms": 2092.78
+                "decode_tps": 253.07,
+                "prefill_tps": 7991.46,
+                "ttft_ms": 1996.41
               },
               "2048": {
-                "decode_tps": 78.38,
-                "prefill_tps": 5027.0,
-                "ttft_ms": 372.94
+                "decode_tps": 224.03,
+                "prefill_tps": 5137.77,
+                "ttft_ms": 364.43
               }
             },
             "concurrency_sweep": {
               "1": {
-                "agg_decode_tps": 201.09,
+                "agg_decode_tps": 203.14,
                 "content_chars_mean": 1873.0,
-                "content_tps": 212.32,
+                "content_tps": 212.22,
                 "effective_parallelism": 1.0,
-                "in_flight_user_decode_tps": 201.09,
-                "mean_e2e_tps": 161.3,
+                "in_flight_user_decode_tps": 203.14,
+                "mean_e2e_tps": 177.5,
                 "reasoning_tokens_est_mean": 512.0,
-                "reasoning_tps": 191.01,
-                "ttft_p50_ms": 1427.07,
-                "ttft_p95_ms": 1427.07,
-                "user_decode_tps": 201.09,
-                "wall_tps": 161.28,
+                "reasoning_tps": 194.83,
+                "ttft_p50_ms": 747.29,
+                "ttft_p95_ms": 747.29,
+                "user_decode_tps": 203.14,
+                "wall_tps": 177.48,
                 "code_output_verified": true,
                 "serial_queue_detected": false
               },

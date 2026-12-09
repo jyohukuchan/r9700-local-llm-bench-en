@@ -133,204 +133,204 @@
       ]
     },
     {
-      "benchmark": "code (pp512→tg256)",
+      "benchmark": "code (pp2048→tg1024)",
       "gpu_label": "2× R9700",
       "id": "r9700x2-tp2-qwen4-35b",
       "kv_dtype": "rotg4:k4v4",
       "model": "Qwen4-35B-A3B",
-      "note": "Measured on 2026-12-09 (shelf 1f99e15f · pp512→tg256 · <10 tok/s/user cutoff applied, all concurrency levels passed). Long-context 2Ki/16Ki/128Ki measured in AR c=1. Prompt/output lengths and model revision differ from the 1× R9700 (pp2048→tg512) card.",
+      "note": "Measured on 2026-12-09 (shelf 7a00d183 · Option B pp2048→tg1024 [think≤512 + code≥512] · mean of 2 runs at c=1,2 and 1 run at c=4,8,16 · <10 tok/s/user cutoff applied, all concurrency levels passed). Long-context 2Ki/16Ki/128Ki measured in AR c=1 non-thinking tg128.",
       "quant": "4 bpw (HyperConnection weights in mixed BF16/INT8)",
       "topology": "TP=2",
       "gpu_count": 2,
-      "output_tokens_concurrency": 256,
-      "prompt_tokens_concurrency": 512,
+      "output_tokens_concurrency": 1024,
+      "prompt_tokens_concurrency": 2048,
       "vram_gib": 31.3,
       "series": [
         {
-          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 131200 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
           "group": "ar",
           "id": "ar",
           "label": "Non-speculative (AR)",
           "public": true,
           "decode_per_user": {
-            "1": 152.9,
-            "16": 49.5,
-            "2": 118.7,
-            "4": 94.9,
-            "8": 75.6
+            "1": 146.1,
+            "16": 45.9,
+            "2": 116.5,
+            "4": 91.0,
+            "8": 70.4
           },
           "decode_total": {
-            "1": 152.9,
-            "16": 792.0,
-            "2": 237.3,
-            "4": 379.6,
-            "8": 604.5
+            "1": 146.1,
+            "16": 733.9,
+            "2": 233.1,
+            "4": 364.2,
+            "8": 563.5
           }
         },
         {
-          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0 --mtp --mtp-drafts 2",
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0 --mtp --mtp-drafts 2",
           "group": "mtp",
           "id": "mtp",
           "label": "MTP K=2",
           "public": true,
           "decode_per_user": {
-            "1": 113.9,
-            "16": 26.3,
-            "2": 90.5,
-            "4": 62.0,
-            "8": 38.9
+            "1": 208.2,
+            "16": 47.1,
+            "2": 164.7,
+            "4": 125.6,
+            "8": 80.2
           },
           "decode_total": {
-            "1": 113.9,
-            "16": 421.4,
-            "2": 181.1,
-            "4": 248.0,
-            "8": 311.0
+            "1": 208.2,
+            "16": 753.4,
+            "2": 329.3,
+            "4": 502.4,
+            "8": 642.0
           },
-          "mean_accept": 1.58
+          "mean_accept": 1.43
         },
         {
-          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --dflash2-model-dir \"$DRAFT_QWEN4_DF2\" --dflash2-drafts 7 --dflash2-adaptive --dflash2-max-sessions 16 --working-set-reserve-gib 2 --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 2048 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --dflash2-model-dir \"$DRAFT_QWEN4_DF2\" --dflash2-drafts 7 --dflash2-adaptive --dflash2-max-sessions 16 --working-set-reserve-gib 2 --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
           "group": "dflash_dfly",
           "id": "dflash2",
           "label": "DFlash2",
           "public": true,
           "decode_per_user": {
-            "1": 173.0,
-            "16": 29.2,
-            "2": 115.1,
-            "4": 71.9,
-            "8": 46.1
+            "1": 138.2,
+            "16": 27.3,
+            "2": 93.5,
+            "4": 62.8,
+            "8": 42.4
           },
           "decode_total": {
-            "1": 173.0,
-            "16": 467.2,
-            "2": 230.2,
-            "4": 287.5,
-            "8": 368.9
+            "1": 138.2,
+            "16": 437.5,
+            "2": 187.0,
+            "4": 251.4,
+            "8": 338.8
           },
-          "mean_accept": 2.64
+          "mean_accept": 2.1
         }
       ],
       "prefill_summary": {
-        "prompt_tokens": 512,
+        "prompt_tokens": 2048,
         "c1": {
-          "tok_s": 6779,
-          "ttft_ms": 82
+          "tok_s": 10880,
+          "ttft_ms": 195
         },
         "c16": {
-          "tok_s": 9681,
-          "ttft_ms": 846
+          "tok_s": 8249,
+          "ttft_ms": 3972
         }
       },
       "long_context": [
         {
           "ctx": "2Ki",
           "ctx_tokens": 2048,
-          "decode_tok_s": 75.0,
-          "prefill_tok_s": 7962
+          "decode_tok_s": 145.9,
+          "prefill_tok_s": 10784
         },
         {
           "ctx": "16Ki",
           "ctx_tokens": 16384,
-          "decode_tok_s": 71.7,
-          "prefill_tok_s": 8741
+          "decode_tok_s": 143.4,
+          "prefill_tok_s": 9743
         },
         {
           "ctx": "128Ki",
           "ctx_tokens": 131072,
-          "decode_tok_s": 65.0,
-          "prefill_tok_s": 7700
+          "decode_tok_s": 140.3,
+          "prefill_tok_s": 9053
         }
       ]
     },
     {
-      "benchmark": "code (pp512→tg256)",
+      "benchmark": "code (pp2048→tg1024)",
       "gpu_label": "2× R9700",
       "id": "r9700x2-ep2-qwen4-35b",
       "kv_dtype": "rotg4:k4v4",
       "model": "Qwen4-35B-A3B",
-      "note": "Measured on 2026-12-09 (shelf 1f99e15f · pp512→tg256 · <10 tok/s/user cutoff applied, all concurrency levels passed). Long-context 2Ki/16Ki/128Ki measured in AR c=1. Prompt/output lengths and model revision differ from the 1× R9700 (pp2048→tg512) card.",
+      "note": "Measured on 2026-12-09 (shelf 7a00d183 · Option B pp2048→tg1024 [think≤512 + code≥512] · mean of 2 runs at c=1,2 and 1 run at c=4,8,16 · <10 tok/s/user cutoff applied, all concurrency levels passed). Long-context 2Ki/16Ki/128Ki measured in AR c=1 non-thinking tg128.",
       "quant": "4 bpw (HyperConnection weights in mixed BF16/INT8)",
       "topology": "EP=2",
       "gpu_count": 2,
-      "output_tokens_concurrency": 256,
-      "prompt_tokens_concurrency": 512,
+      "output_tokens_concurrency": 1024,
+      "prompt_tokens_concurrency": 2048,
       "vram_gib": 31.3,
       "series": [
         {
-          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 1 --expert-parallel 2 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 1 --expert-parallel 2 --max-seq-len 131200 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
           "group": "ar",
           "id": "ar",
           "label": "Non-speculative (AR)",
           "public": true,
           "decode_per_user": {
-            "1": 149.9,
-            "16": 51.4,
-            "2": 119.7,
-            "4": 95.7,
-            "8": 76.7
+            "1": 143.6,
+            "16": 46.0,
+            "2": 115.9,
+            "4": 90.0,
+            "8": 70.3
           },
           "decode_total": {
-            "1": 149.9,
-            "16": 821.6,
-            "2": 239.5,
-            "4": 382.7,
-            "8": 613.7
+            "1": 143.6,
+            "16": 736.6,
+            "2": 231.9,
+            "4": 359.9,
+            "8": 562.5
           }
         },
         {
-          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 1 --expert-parallel 2 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0 --mtp --mtp-drafts 2",
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 1 --expert-parallel 2 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0 --mtp --mtp-drafts 2",
           "group": "mtp",
           "id": "mtp",
           "label": "MTP K=2",
           "public": true,
           "decode_per_user": {
-            "1": 217.6,
-            "16": 48.4,
-            "2": 163.8,
-            "4": 119.0,
-            "8": 73.1
+            "1": 209.2,
+            "16": 47.5,
+            "2": 170.8,
+            "4": 122.7,
+            "8": 80.5
           },
           "decode_total": {
-            "1": 217.6,
-            "16": 774.8,
-            "2": 327.7,
-            "4": 476.1,
-            "8": 585.1
+            "1": 209.2,
+            "16": 760.3,
+            "2": 341.5,
+            "4": 490.6,
+            "8": 644.2
           },
-          "mean_accept": 1.74
+          "mean_accept": 1.47
         }
       ],
       "prefill_summary": {
-        "prompt_tokens": 512,
+        "prompt_tokens": 2048,
         "c1": {
-          "tok_s": 7719,
-          "ttft_ms": 73
+          "tok_s": 11503,
+          "ttft_ms": 185
         },
         "c16": {
-          "tok_s": 10114,
-          "ttft_ms": 810
+          "tok_s": 8517,
+          "ttft_ms": 3847
         }
       },
       "long_context": [
         {
           "ctx": "2Ki",
           "ctx_tokens": 2048,
-          "decode_tok_s": 142.1,
-          "prefill_tok_s": 11222
+          "decode_tok_s": 142.7,
+          "prefill_tok_s": 11331
         },
         {
           "ctx": "16Ki",
           "ctx_tokens": 16384,
-          "decode_tok_s": 142.2,
-          "prefill_tok_s": 10297
+          "decode_tok_s": 139.8,
+          "prefill_tok_s": 10202
         },
         {
           "ctx": "128Ki",
           "ctx_tokens": 131072,
-          "decode_tok_s": 139.9,
-          "prefill_tok_s": 9459
+          "decode_tok_s": 137.3,
+          "prefill_tok_s": 9487
         }
       ]
     },
@@ -992,25 +992,25 @@
           "max_c": 1,
           "model_vram_excl_kv_gib": 19.63,
           "top1_pct": 92.51,
-          "vram_gib": 23.3,
+          "vram_gib": 23.36,
           "decode_per_user": {
-            "1": 201.1,
+            "1": 203.1,
             "16": null,
             "2": null,
             "4": null,
             "8": null
           },
           "decode_total": {
-            "1": 201.1,
+            "1": 203.1,
             "16": null,
             "2": null,
             "4": null,
             "8": null
           },
           "prefill": {
-            "128Ki": 8324.0,
-            "16Ki": 7629.0,
-            "2Ki": 5027.0
+            "128Ki": 8338.0,
+            "16Ki": 7991.0,
+            "2Ki": 5138.0
           },
           "effective_parallelism": {
             "1": 1.0,
@@ -1020,7 +1020,7 @@
             "8": null
           },
           "in_flight_decode_per_user": {
-            "1": 201.1,
+            "1": 203.1,
             "16": null,
             "2": null,
             "4": null,
