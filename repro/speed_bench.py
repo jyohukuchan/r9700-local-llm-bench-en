@@ -962,7 +962,7 @@ def run_openai_speed_matrix(
             except Exception as exc:
                 cell_err = str(exc)
                 break
-        if samples:
+        if samples and cell_err is None:
             comp_vals = [int(s.completion_tokens) for s in samples]
             ctx_cell: dict[str, Any] = {
                 "prefill_tps": round(statistics.median(s.prefill_tps for s in samples), 2),
@@ -1036,7 +1036,7 @@ def run_openai_speed_matrix(
             except Exception as exc:
                 cell_err = str(exc)
                 break
-        if trial_results:
+        if trial_results and cell_err is None:
             med_agg = round(statistics.median(r["agg_decode_tps"] for r in trial_results), 2)
             med_user = round(med_agg / conc, 2)
             med_effective_par = round(statistics.median(r["effective_parallelism"] for r in trial_results), 3)
