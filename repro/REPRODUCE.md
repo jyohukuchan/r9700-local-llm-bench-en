@@ -99,13 +99,13 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 
 | Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
 | --- | --- | --- | --- | --- |
-| `shelf` | `https://github.com/kusuriya-labs/shelf` | `423ae990c185b24723886cfa5d4b1d94785127b9` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
-| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `03ab4fa02a8cedfb6f2ff5b26245df9319179502` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `71c3d088b` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `cc063c92c` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
 | `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `acd90986892f8c6da16342989a24fc4850191d2a` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
 | `strata_balanced` | `https://github.com/Niko1221/Strata` | `7db50583baa0cb355bcb156cd51651260c771546` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
 | `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `7db50583baa0cb355bcb156cd51651260c771546` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
 | `yasakani` | `https://github.com/yasakani-dev/yasakani` | `0f75029314a60c2d8e2a2bd55ee4f4d336cea1fb` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
-| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `3b5f26fd9efe18e0bfb6b3859ac6383f61b8c489` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
+| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `8dcc09611` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
 
 ### 4.1 `shelf`
 Download `--revision 4bpw` (3 quantized base shards, 18.23 GiB) and `--revision ple-ngram4` (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB; `ple-ngram6` / `ple-ngram8` also available) from `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` into the same `$MODEL_DIR`.
@@ -377,10 +377,38 @@ python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
 ## 7. Section 3 (KV Cache Tiering) & Section 4 (Multi-Turn Agent Workload)
 
 - **Build flags** (per `docs/user/build.md` in `kusuriya-labs/shelf`):
-  - `-DSHELF_ENABLE_KV_TIER=ON -DSHELF_KV_TIER_DIR="$KV_TIER_DIR"`
+  - `-DSHELF_ENABLE_KV_TIER=ON -DSHELF_KV_TIER_DIR="$KV_TIER_DIR" -DSHELF_BUILD_BENCHMARKS=ON`
 - **Common runtime settings**:
-  - `SHELF_DISABLE_GDN_CONV_FUSE=1` (applied uniformly across all tiers/modes including Cold and Cache OFF to avoid a prefix-capture / GDN conv-fusion incompatibility on `ed01e320`)
+  - Benchmark commands: `shelf-bench kv-tier` / `shelf-bench multi-turn`
   - KV format: `--kv-cache-dtype rotg4:k4v4:s0`
-  - Tier budgets: `--kv-tier-l2-mib 2048` (RAM), `--kv-tier-l3-mib 8192` (NVMe SSD), `--kv-tier-dir "$WORKDIR/kv_tier_l3"`
-- **Section 3 (KV Tiering)**: Shared `16Ki` / `128Ki` prefix + 128 new suffix tokens comparing Cold (recompute), L1 VRAM, L2 RAM, and L3 NVMe SSD (single-threaded O_DIRECT sync I/O) on TTFT, effective prefill, restore bandwidth, and output parity.
-- **Section 4 (Multi-Turn Agent Workload)**: Synthetic `12 sessions × 8 turns` workload with a `16Ki` shared prefix, 128 input / 128 output tokens per turn, `c = 4` concurrency, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`).
+  - L3 I/O backend: native `io_uring` async direct I/O on bare metal (automatic fallback to `O_DIRECT` synchronous I/O when `io_uring` is unavailable)
+  - Tier budgets: `--l1-checkpoints 4`, `--l2-mib 2048` (Host RAM), `--l3-mib 8192` (fast NVMe SSD, `--l3-dir "$WORKDIR/kv_tier_l3"`)
+Synchronous fallback requires a `kv-tier` build that can perform synchronous reads and writes without creating a ring.
+
+- **Section 3 (KV Tiering: `shelf-bench kv-tier`)**: Shared `16Ki` / `128Ki` prefix + 128 new suffix tokens comparing Cold (recompute), L1 VRAM, L2 RAM, and L3 NVMe SSD on TTFT, effective prefill, restore bandwidth, and output parity.
+- **Section 4 (Multi-Turn Agent Workload: `shelf-bench multi-turn`)**: Synthetic `12 sessions × 8 turns` workload with a distinct `16Ki` initial prefix per session, 128 input / 128 output tokens per turn, `c = 4` concurrency, `--prefix-cache-policy geometric`, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`).
+
+```bash
+# Section 3: KV Cache Tiering
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  "$SHELF_BUILD/shelf-bench" kv-tier \
+  --model-dir "$MODEL_QWEN4_35B" \
+  --prompt-corpus "$PROMPT_CORPUS" --suffix-corpus "$SUFFIX_CORPUS" \
+  --out "$WORKDIR/kv_tier.json" \
+  --contexts 16384,131072 --suffix-tokens 128 --max-new 16 \
+  --kv-cache-dtype rotg4:k4v4:s0 \
+  --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 \
+  --l3-dir "$WORKDIR/kv_tier_l3" --device 0
+
+# Section 4: Multi-Turn Agent Workload
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  "$SHELF_BUILD/shelf-bench" multi-turn \
+  --model-dir "$MODEL_QWEN4_35B" \
+  --prompt-corpus "$PROMPT_CORPUS" --suffix-corpus "$SUFFIX_CORPUS" \
+  --out "$WORKDIR/multi_turn.json" \
+  --mode all --sessions 12 --turns 8 \
+  --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 \
+  --max-conc 4 --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 \
+  --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric \
+  --l3-dir "$WORKDIR/kv_tier_l3" --device 0
+```
