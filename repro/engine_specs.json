@@ -68,7 +68,7 @@
       "branch": "main",
       "commit_sha": "71c3d088b",
       "commit_short": "71c3d088b",
-      "quant_format": "EXL3-INT8 4bpw Hybrid HC (sh5+q5, 4.015 bpw) + PLE-Ngram4",
+      "quant_format": "EXL3-INT8 4bpw",
       "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
       "hf_revision": "4bpw",
       "aux_hf_repos": [
@@ -134,7 +134,7 @@
       "branch": "master",
       "commit_sha": "cc063c92c",
       "commit_short": "cc063c92c",
-      "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+      "quant_format": "UD-Q4_K_XL",
       "hf_repo": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
       "hf_revision": "85a51187d937",
       "hf_files": [
@@ -191,7 +191,7 @@
       "branch": "main",
       "commit_sha": "acd90986892f8c6da16342989a24fc4850191d2a",
       "commit_short": "acd909868",
-      "quant_format": "IQ4R-V4 + FP8 PLE",
+      "quant_format": "IQ4R-V4",
       "hf_repo": "https://huggingface.co/davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4",
       "hf_revision": "f661a8896662",
       "hf_files": [
@@ -243,7 +243,7 @@
       "branch": "main",
       "commit_sha": "7db50583baa0cb355bcb156cd51651260c771546",
       "commit_short": "7db50583b",
-      "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+      "quant_format": "Balanced.strata",
       "hf_repo": "https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata",
       "hf_revision": "e41f36377985",
       "hf_files": [
@@ -301,7 +301,7 @@
       "branch": "main",
       "commit_sha": "7db50583baa0cb355bcb156cd51651260c771546",
       "commit_short": "7db50583b",
-      "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "quant_format": "GSQ-RCO IQ3_S",
       "hf_repo": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
       "hf_revision": "e16ce2d2a5dd",
       "hf_files": [
@@ -362,7 +362,7 @@
       "branch": "main",
       "commit_sha": "0f75029314a60c2d8e2a2bd55ee4f4d336cea1fb",
       "commit_short": "0f7502931",
-      "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+      "quant_format": "max-quality-32gb-v2.yskn",
       "hf_repo": "https://huggingface.co/yasakani-dev/Qwen4-35B-A3B-YASAKANI",
       "hf_revision": "20fc66ac7e7f",
       "hf_files": [
@@ -413,7 +413,7 @@
       "branch": "beta",
       "commit_sha": "8dcc09611",
       "commit_short": "8dcc09611",
-      "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "quant_format": "MQ4-XTS-RTN-SYM",
       "hf_repo": "https://huggingface.co/hipfire-models/qwen4-35b-a3b",
       "hf_revision": "93a9708c2e11",
       "hf_files": [
@@ -463,7 +463,7 @@
       "branch": "main",
       "commit_sha": "0037d8f394d305d166925b93281a12d14f0d0d53",
       "commit_short": "0037d8f39",
-      "quant_format": "TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+      "quant_format": "TFQ v6 (4.05bpw)",
       "hf_repo": "https://huggingface.co/TensorFold/Qwen4-35B-A3B-TFQ-4.05",
       "hf_revision": "00db803b63c0",
       "hf_files": [
@@ -517,7 +517,7 @@
       "branch": "main",
       "commit_sha": "cdcd41ee3b0ce550c263ec07daabe88e177f4413",
       "commit_short": "cdcd41ee3",
-      "quant_format": "EXL3-INT8 4bpw Hybrid HC + PLE-Ngram4",
+      "quant_format": "EXL3-INT8 4bpw",
       "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
       "hf_revision": "4bpw",
       "hf_files": [
@@ -591,7 +591,7 @@
       "MODEL_QWEN38_FLASH_NEXT": {
         "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",
         "base_revision": "4bpw",
-        "quant_note": "4bpw (5-bit protected) + PLE-Ngram4; evaluated on 4x R9700 TP4 Persistent Megakernel (TP=4, EP=1)",
+        "quant_note": "EXL3-INT8 4bpw; evaluated on 4x R9700 TP4 Persistent Megakernel (TP=4, EP=1)",
         "base_alternatives": [
           "3.05bpw"
         ],
@@ -601,7 +601,7 @@
       "MODEL_HY4_FLASH": {
         "base": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8",
         "base_revision": "4bpw",
-        "quant_note": "4bpw (5-bit protected) + Engram",
+        "quant_note": "EXL3-INT8 4bpw",
         "base_alternatives": [
           "3.5bpw"
         ],

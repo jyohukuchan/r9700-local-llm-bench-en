@@ -32,7 +32,7 @@
         {
           "engine": "shelf",
           "git_rev": "a74fa003e",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "partial",
           "vram_peak_gib": 0.02,
@@ -95,7 +95,7 @@
         {
           "engine": "llama.cpp",
           "git_rev": "4f96610ea",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 0.02,
@@ -258,7 +258,7 @@
         {
           "engine": "radiance",
           "git_rev": "9daa52a91",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "partial",
           "vram_peak_gib": 0.02,
@@ -321,7 +321,7 @@
         {
           "engine": "strata_balanced",
           "git_rev": "209be8e61",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "partial",
           "speed": null,
@@ -430,7 +430,7 @@
         {
           "engine": "strata_gsq_rco",
           "git_rev": "209be8e61",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "failed",
           "speed": null,
@@ -439,7 +439,7 @@
         {
           "engine": "yasakani",
           "git_rev": "90707b7f2",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "dflash2",
           "status": "ok",
           "vram_peak_gib": 19.89,
@@ -597,7 +597,7 @@
         {
           "engine": "hipfire",
           "git_rev": "06afc270d",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "partial",
           "speed": null,
@@ -713,7 +713,7 @@
         {
           "engine": "shelf",
           "git_rev": "3b22c66fb",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "partial",
           "vram_peak_gib": 31.27,
@@ -851,7 +851,7 @@
         {
           "engine": "llama.cpp",
           "git_rev": "4f96610ea",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.76,
@@ -1014,7 +1014,7 @@
         {
           "engine": "radiance",
           "git_rev": "9daa52a91",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.62,
@@ -1169,7 +1169,7 @@
         {
           "engine": "strata_balanced",
           "git_rev": "209be8e61",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 26.85,
@@ -1332,7 +1332,7 @@
         {
           "engine": "strata_gsq_rco",
           "git_rev": "209be8e61",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.23,
@@ -1494,7 +1494,7 @@
         {
           "engine": "yasakani",
           "git_rev": "90707b7f2",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "dflash2",
           "status": "ok",
           "vram_peak_gib": 19.89,
@@ -1652,7 +1652,7 @@
         {
           "engine": "hipfire",
           "git_rev": "06afc270d",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.7,
@@ -1822,7 +1822,7 @@
         {
           "engine": "shelf",
           "git_rev": "2d85adfe5",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.27,
@@ -1960,7 +1960,7 @@
         {
           "engine": "llama.cpp",
           "git_rev": "4f96610ea",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.38,
@@ -2123,7 +2123,7 @@
         {
           "engine": "radiance",
           "git_rev": "9daa52a91",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.62,
@@ -2278,7 +2278,7 @@
         {
           "engine": "strata_balanced",
           "git_rev": "209be8e61",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 26.85,
@@ -2441,7 +2441,7 @@
         {
           "engine": "strata_gsq_rco",
           "git_rev": "209be8e61",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.23,
@@ -2603,7 +2603,7 @@
         {
           "engine": "yasakani",
           "git_rev": "90707b7f2",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "dflash2",
           "status": "ok",
           "vram_peak_gib": 19.89,
@@ -2761,7 +2761,7 @@
         {
           "engine": "hipfire",
           "git_rev": "06afc270d",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.82,
@@ -2931,7 +2931,7 @@
         {
           "engine": "shelf",
           "git_rev": "5f47522ee",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.31,
@@ -3102,7 +3102,7 @@
           "engine": "shelf",
           "git_rev": "996383a01",
           "offload_summary": "PLE+Embed: RAM (10.3 GiB)",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 18.62,
@@ -3294,7 +3294,7 @@
           "engine": "llama.cpp",
           "git_rev": "4f96610ea",
           "offload_summary": "PLE(IQ4_NL): RAM (11.0 GiB)",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 23.46,
@@ -3486,7 +3486,7 @@
           "engine": "radiance",
           "git_rev": "9daa52a91",
           "offload_summary": "PLE+Embed: RAM (20.0 GiB)",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 22.58,
@@ -3670,7 +3670,7 @@
           "engine": "strata_balanced",
           "git_rev": "209be8e61",
           "offload_summary": "PLE(Q8_0): Drive/RAM (20.3 GiB)",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 20.61,
@@ -3862,7 +3862,7 @@
           "engine": "strata_gsq_rco",
           "git_rev": "209be8e61",
           "offload_summary": "PLE(BF16)+Embed: RAM (39.1 GiB)",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "host_rss_gib": 52.47,
@@ -4048,7 +4048,7 @@
           "engine": "yasakani",
           "git_rev": "90707b7f2",
           "offload_summary": "PLE(FP8): Pinned RAM (19.1 GiB)",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "dflash2",
           "status": "ok",
           "host_rss_gib": 38.13,
@@ -4213,7 +4213,7 @@
           "engine": "hipfire",
           "git_rev": "06afc270d",
           "offload_summary": "PLE(Q8): File/RAM (20.3 GiB)",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "host_rss_gib": 4.21,
@@ -4406,7 +4406,7 @@
           "engine": "shelf",
           "git_rev": "ed01e3205",
           "offload_summary": "PLE+Embed: RAM (10.3 GiB)",
-          "quant_format": "EXL3-INT8 4.01 bpw Hybrid HC + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 18.62,
@@ -4600,7 +4600,7 @@
           "engine": "llama.cpp",
           "git_rev": "4f96610ea",
           "offload_summary": "PLE(IQ4_NL): RAM (11.0 GiB)",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 23.46,
@@ -4794,7 +4794,7 @@
           "engine": "radiance",
           "git_rev": "9daa52a91",
           "offload_summary": "PLE+Embed: RAM (20.0 GiB)",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 22.58,
@@ -4980,7 +4980,7 @@
           "engine": "strata_balanced",
           "git_rev": "209be8e61",
           "offload_summary": "PLE(Q8_0): Drive/RAM (20.3 GiB)",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "host_rss_gib": 20.61,
@@ -5174,7 +5174,7 @@
           "engine": "strata_gsq_rco",
           "git_rev": "209be8e61",
           "offload_summary": "PLE(BF16)+Embed: RAM (39.1 GiB)",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "host_rss_gib": 52.47,
@@ -5362,7 +5362,7 @@
           "engine": "yasakani",
           "git_rev": "90707b7f2",
           "offload_summary": "PLE(FP8): Pinned RAM (19.1 GiB)",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "dflash2",
           "status": "ok",
           "host_rss_gib": 38.13,
@@ -5529,7 +5529,7 @@
           "engine": "hipfire",
           "git_rev": "06afc270d",
           "offload_summary": "PLE(Q8): File/RAM (20.3 GiB)",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "host_rss_gib": 4.21,
@@ -5724,7 +5724,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "158af78ec",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.27,
@@ -5843,7 +5843,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "4f96610ea",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.39,
@@ -5962,7 +5962,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "9daa52a91",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.6,
@@ -6081,7 +6081,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "209be8e61",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.69,
@@ -6180,7 +6180,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "209be8e61",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -6288,7 +6288,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "90707b7f2",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 20.67,
@@ -6363,7 +6363,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "06afc270d",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.74,
@@ -6478,7 +6478,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "158af78ec",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.27,
@@ -6597,7 +6597,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "aa16847d7",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.39,
@@ -6716,7 +6716,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "9daa52a91",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.6,
@@ -6835,7 +6835,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "7f7dda380",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.57,
@@ -6934,7 +6934,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "7f7dda380",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -7042,7 +7042,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "1547eb209",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.3,
@@ -7117,7 +7117,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "31867b0d4",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.83,
@@ -7232,7 +7232,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "a3ebd89f7",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.27,
@@ -7452,7 +7452,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "0a59041a3",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.39,
@@ -7672,7 +7672,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "d6be929d0",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.66,
@@ -7884,7 +7884,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "3c18849d1",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.57,
@@ -8084,7 +8084,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "3c18849d1",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -8293,7 +8293,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.3,
@@ -8469,7 +8469,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "16db98195",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.84,
@@ -8685,7 +8685,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.26,
@@ -8905,7 +8905,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "0a59041a3",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.39,
@@ -9125,7 +9125,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "d6be929d0",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.66,
@@ -9337,7 +9337,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "3c18849d1",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.57,
@@ -9537,7 +9537,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "3c18849d1",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -9746,7 +9746,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.3,
@@ -9922,7 +9922,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "16db98195",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.84,
@@ -10138,7 +10138,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.33,
@@ -10358,7 +10358,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "0a59041a3",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.39,
@@ -10578,7 +10578,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "d6be929d0",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.66,
@@ -10790,7 +10790,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "3c18849d1",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.57,
@@ -10990,7 +10990,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "3c18849d1",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -11199,7 +11199,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.36,
@@ -11375,7 +11375,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "16db98195",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.84,
@@ -11591,7 +11591,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "826d9b801",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.34,
@@ -11801,7 +11801,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "5e01c729d",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.46,
@@ -12021,7 +12021,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "d6be929d0",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.63,
@@ -12233,7 +12233,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "3c18849d1",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.63,
@@ -12433,7 +12433,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "3c18849d1",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.31,
@@ -12642,7 +12642,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.36,
@@ -12818,7 +12818,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "51d80d654",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 26.12,
@@ -12990,7 +12990,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "826d9b801",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.33,
@@ -13210,7 +13210,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "5e01c729d",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.46,
@@ -13430,7 +13430,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "d6be929d0",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.63,
@@ -13642,7 +13642,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "3c18849d1",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.63,
@@ -13842,7 +13842,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "3c18849d1",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.31,
@@ -14051,7 +14051,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.29,
@@ -14227,7 +14227,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "51d80d654",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.85,
@@ -14443,7 +14443,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "423ae990c",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.26,
@@ -14663,7 +14663,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "03ab4fa02",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.42,
@@ -14883,7 +14883,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "acd909868",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.64,
@@ -15095,7 +15095,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "7db50583b",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.57,
@@ -15295,7 +15295,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "7db50583b",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -15504,7 +15504,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.3,
@@ -15680,7 +15680,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "3b5f26fd9",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.81,
@@ -15896,7 +15896,7 @@
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "71c3d088b",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.26,
@@ -16116,7 +16116,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "cc063c92c",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 30.42,
@@ -16336,7 +16336,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "acd909868",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 31.64,
@@ -16548,7 +16548,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "7db50583b",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok",
           "vram_peak_gib": 28.57,
@@ -16748,7 +16748,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "7db50583b",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok",
           "vram_peak_gib": 29.24,
@@ -16957,7 +16957,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "0f7502931",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 23.3,
@@ -17133,7 +17133,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "8dcc09611",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok",
           "vram_peak_gib": 31.84,
@@ -17349,7 +17349,7 @@
           "command": "python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "0390b09b2",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17357,7 +17357,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "077889696",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok"
         },
@@ -17365,7 +17365,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "acd909868",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17373,7 +17373,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "a392714c7",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok"
         },
@@ -17381,7 +17381,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "a96a04da0",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17389,7 +17389,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "7db50583b",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17397,7 +17397,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "7db50583b",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok"
         }
@@ -17412,7 +17412,7 @@
           "command": "python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
           "engine": "shelf",
           "git_rev": "0390b09b2",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17420,7 +17420,7 @@
           "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
           "engine": "yasakani",
           "git_rev": "077889696",
-          "quant_format": "max-quality-32gb-v2.yskn + ple8 + DFlash2",
+          "quant_format": "max-quality-32gb-v2.yskn",
           "speculative_mode": "DFlash2",
           "status": "ok"
         },
@@ -17428,7 +17428,7 @@
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
           "engine": "radiance",
           "git_rev": "acd909868",
-          "quant_format": "IQ4R-V4 + FP8 PLE",
+          "quant_format": "IQ4R-V4",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17436,7 +17436,7 @@
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
           "engine": "hipfire",
           "git_rev": "a392714c7",
-          "quant_format": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+          "quant_format": "MQ4-XTS-RTN-SYM",
           "speculative_mode": "mtp-auto",
           "status": "ok"
         },
@@ -17444,7 +17444,7 @@
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "engine": "llama.cpp",
           "git_rev": "a96a04da0",
-          "quant_format": "UD-Q4_K_XL + Engram IQ4_NL",
+          "quant_format": "UD-Q4_K_XL",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17452,7 +17452,7 @@
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
           "engine": "strata_balanced",
           "git_rev": "7db50583b",
-          "quant_format": "Balanced.strata + PLE-Q8_0 + MTP",
+          "quant_format": "Balanced.strata",
           "speculative_mode": "mtp-2",
           "status": "ok"
         },
@@ -17460,7 +17460,7 @@
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
           "engine": "strata_gsq_rco",
           "git_rev": "7db50583b",
-          "quant_format": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+          "quant_format": "GSQ-RCO IQ3_S",
           "speculative_mode": "lookup-spec2",
           "status": "ok"
         }
@@ -17475,7 +17475,7 @@
           "command": "# concurrency_sweep (c=1..16, ctx=3456)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$ROCM_PATH/lib TENSORFOLD_HIP=$ROCM_PATH/lib/libamdhip64.so TENSORFOLD_MEMORY_RESERVE_GIB=0.5 tensorfold-native serve $TENSORFOLD_MODEL_DIR --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 3456 --parallel 16 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter $DRAFT_QWEN4_DF2\n# ctx_sweep (2Ki..128Ki, c=1)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$ROCM_PATH/lib TENSORFOLD_HIP=$ROCM_PATH/lib/libamdhip64.so TENSORFOLD_MEMORY_RESERVE_GIB=0.5 tensorfold-native serve $TENSORFOLD_MODEL_DIR --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 131072 --parallel 1 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter $DRAFT_QWEN4_DF2",
           "engine": "tensorfold",
           "git_rev": "0037d8f39",
-          "quant_format": "TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+          "quant_format": "TFQ v6 (4.05bpw)",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 31.59,
@@ -17696,7 +17696,7 @@
           "command": "# concurrency_sweep (c=1..16, ctx=4096)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$RAD_SRC/kernels/rocm:$ROCM_PATH/lib RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 rad serve -m $MODEL_DIR --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 4096 --max-seqs 16 --dflash2 $DRAFT_QWEN4_DF2\n# ctx_sweep (2Ki..128Ki, c=1)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$RAD_SRC/kernels/rocm:$ROCM_PATH/lib RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 rad serve -m $MODEL_DIR --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 135168 --max-seqs 1 --dflash2 $DRAFT_QWEN4_DF2",
           "engine": "rad",
           "git_rev": "cdcd41ee3",
-          "quant_format": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "quant_format": "EXL3-INT8 4bpw",
           "speculative_mode": "DFlash2",
           "status": "ok",
           "vram_peak_gib": 24.58,
@@ -17908,7 +17908,7 @@
   ],
   "kv_quant_accuracy": [
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "f16",
@@ -17925,7 +17925,7 @@
       "long8k_top1": 0.976931
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "q8_0",
@@ -17942,7 +17942,7 @@
       "long8k_top1": 0.977174
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "q4_0",
@@ -17959,7 +17959,7 @@
       "long8k_top1": 0.972451
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "iq4_nl",
@@ -17976,7 +17976,7 @@
       "long8k_top1": 0.975721
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "fp16",
@@ -17993,7 +17993,7 @@
       "long8k_top1": 0.973359
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "int8",
@@ -18010,7 +18010,7 @@
       "long8k_top1": 0.97342
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "k8v4",
@@ -18027,7 +18027,7 @@
       "long8k_top1": 0.973844
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "q4_0",
@@ -18078,7 +18078,7 @@
       "long8k_top1": 0.967836
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype": "bf16",
@@ -18095,7 +18095,7 @@
       "long8k_top1": 0.963672
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype": "fp8",
@@ -18112,7 +18112,7 @@
       "long8k_top1": 0.964035
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype": "q8",
@@ -18129,7 +18129,7 @@
       "long8k_top1": 0.964943
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "f16",
@@ -18146,7 +18146,7 @@
       "long8k_top1": 0.976931
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "q8_0",
@@ -18163,7 +18163,7 @@
       "long8k_top1": 0.977174
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "q4_0",
@@ -18180,7 +18180,7 @@
       "long8k_top1": 0.972451
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype": "iq4_nl",
@@ -18197,7 +18197,7 @@
       "long8k_top1": 0.975721
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "fp16",
@@ -18214,7 +18214,7 @@
       "long8k_top1": 0.973359
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "int8",
@@ -18231,7 +18231,7 @@
       "long8k_top1": 0.97342
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "k8v4",
@@ -18248,7 +18248,7 @@
       "long8k_top1": 0.973844
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype": "q4_0",
@@ -18299,7 +18299,7 @@
       "long8k_top1": 0.967836
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype": "bf16",
@@ -18316,7 +18316,7 @@
       "long8k_top1": 0.963672
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype": "fp8",
@@ -18333,7 +18333,7 @@
       "long8k_top1": 0.964035
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype": "q8",
@@ -18350,7 +18350,7 @@
       "long8k_top1": 0.964943
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "3b22c66fb",
       "kv_dtype": "bf16",
@@ -18367,7 +18367,7 @@
       "long8k_top1": null
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "3b22c66fb",
       "kv_dtype": "rotg4:k5v4",
@@ -18384,7 +18384,7 @@
       "long8k_top1": null
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "3b22c66fb",
       "kv_dtype": "rotg4:k4v4",
@@ -18401,7 +18401,7 @@
       "long8k_top1": null
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "9daa52a91",
       "kv_dtype": "bf16",
@@ -18418,7 +18418,7 @@
       "long8k_top1": 0.974933
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "9daa52a91",
       "kv_dtype": "i8",
@@ -18435,7 +18435,7 @@
       "long8k_top1": 0.974873
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "9daa52a91",
       "kv_dtype": "i6r",
@@ -18452,7 +18452,7 @@
       "long8k_top1": 0.974691
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "9daa52a91",
       "kv_dtype": "i4r",
@@ -18469,7 +18469,7 @@
       "long8k_top1": 0.97348
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "209be8e61",
       "kv_dtype": "fp16",
@@ -18486,7 +18486,7 @@
       "long8k_top1": 0.966215
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "209be8e61",
       "kv_dtype": "int8",
@@ -18503,7 +18503,7 @@
       "long8k_top1": 0.965549
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "209be8e61",
       "kv_dtype": "fp8",
@@ -18520,7 +18520,7 @@
       "long8k_top1": 0.965185
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "209be8e61",
       "kv_dtype": "k8v4",
@@ -18537,7 +18537,7 @@
       "long8k_top1": 0.965549
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "209be8e61",
       "kv_dtype": "q4_0",
@@ -18554,7 +18554,7 @@
       "long8k_top1": 0.965791
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "5f47522ee",
       "kv_dtype": "bf16",
@@ -18571,7 +18571,7 @@
       "long8k_top1": 0.973601
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "5f47522ee",
       "kv_dtype": "fp8",
@@ -18588,7 +18588,7 @@
       "long8k_top1": 0.971603
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "5f47522ee",
       "kv_dtype": "rotg4:k5v4",
@@ -18605,7 +18605,7 @@
       "long8k_top1": 0.972209
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "5f47522ee",
       "kv_dtype": "rotg4:k4v4",
@@ -18622,7 +18622,7 @@
       "long8k_top1": 0.970695
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "996383a01",
       "kv_dtype": "bf16",
@@ -18639,7 +18639,7 @@
       "long8k_top1": 0.97348
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "996383a01",
       "kv_dtype": "fp8",
@@ -18656,7 +18656,7 @@
       "long8k_top1": 0.971482
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "996383a01",
       "kv_dtype": "rotg4:k5v4",
@@ -18673,7 +18673,7 @@
       "long8k_top1": 0.972148
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "996383a01",
       "kv_dtype": "rotg4:k4v4",
@@ -18690,7 +18690,7 @@
       "long8k_top1": 0.970816
     },
     {
-      "base_quant": "EXL3-INT8 4.01 bpw Hybrid HC + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "ed01e3205",
       "kv_dtype": "bf16",
@@ -18707,7 +18707,7 @@
       "long8k_top1": 0.974691
     },
     {
-      "base_quant": "EXL3-INT8 4.01 bpw Hybrid HC + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "ed01e3205",
       "kv_dtype": "fp8",
@@ -18724,7 +18724,7 @@
       "long8k_top1": 0.973299
     },
     {
-      "base_quant": "EXL3-INT8 4.01 bpw Hybrid HC + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "ed01e3205",
       "kv_dtype": "rotg4:k5v4",
@@ -18741,7 +18741,7 @@
       "long8k_top1": 0.972633
     },
     {
-      "base_quant": "EXL3-INT8 4.01 bpw Hybrid HC + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "ed01e3205",
       "kv_dtype": "rotg4:k4v4",
@@ -18758,7 +18758,7 @@
       "long8k_top1": 0.973238
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
       "kv_dtype": "bf16",
@@ -18775,7 +18775,7 @@
       "long8k_top1": 0.972633
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
       "kv_dtype": "fp8",
@@ -18792,7 +18792,7 @@
       "long8k_top1": 0.973662
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
       "kv_dtype": "rotg4:k5v4",
@@ -18809,7 +18809,7 @@
       "long8k_top1": 0.973359
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
       "kv_dtype": "rotg4:k4v4",
@@ -18826,7 +18826,7 @@
       "long8k_top1": 0.970937
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "0390b09b2",
       "kv_dtype": "bf16",
@@ -18843,7 +18843,7 @@
       "long8k_top1": 0.974691
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "0390b09b2",
       "kv_dtype": "fp8",
@@ -18860,7 +18860,7 @@
       "long8k_top1": 0.972996
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "0390b09b2",
       "kv_dtype": "rotg4:k5v4",
@@ -18877,7 +18877,7 @@
       "long8k_top1": 0.971482
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "0390b09b2",
       "kv_dtype": "rotg4:k4v4",
@@ -18928,7 +18928,7 @@
       "long8k_top1": 0.962963
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "acd909868",
       "kv_dtype": "bf16",
@@ -18945,7 +18945,7 @@
       "long8k_top1": 0.977295
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "acd909868",
       "kv_dtype": "i8",
@@ -18962,7 +18962,7 @@
       "long8k_top1": 0.976508
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "acd909868",
       "kv_dtype": "i6r",
@@ -18979,7 +18979,7 @@
       "long8k_top1": 0.977113
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "acd909868",
       "kv_dtype": "i4r",
@@ -18996,7 +18996,7 @@
       "long8k_top1": 0.972633
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "a392714c7",
       "kv_dtype": "bf16",
@@ -19013,7 +19013,7 @@
       "long8k_top1": 0.966578
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "a392714c7",
       "kv_dtype": "fp8",
@@ -19030,7 +19030,7 @@
       "long8k_top1": 0.967607
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "a392714c7",
       "kv_dtype": "q8",
@@ -19047,7 +19047,7 @@
       "long8k_top1": 0.964943
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype": "f16",
@@ -19064,7 +19064,7 @@
       "long8k_top1": 0.977658
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype": "q8_0",
@@ -19081,7 +19081,7 @@
       "long8k_top1": 0.97784
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype": "q4_0",
@@ -19098,7 +19098,7 @@
       "long8k_top1": 0.973601
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype": "iq4_nl",
@@ -19115,7 +19115,7 @@
       "long8k_top1": 0.975115
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "7db50583b",
       "kv_dtype": "fp16",
@@ -19132,7 +19132,7 @@
       "long8k_top1": 0.973359
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "7db50583b",
       "kv_dtype": "int8",
@@ -19149,7 +19149,7 @@
       "long8k_top1": 0.97342
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "7db50583b",
       "kv_dtype": "k8v4",
@@ -19166,7 +19166,7 @@
       "long8k_top1": 0.973844
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "7db50583b",
       "kv_dtype": "q4_0",
@@ -19183,7 +19183,7 @@
       "long8k_top1": 0.972814
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "7db50583b",
       "kv_dtype": "fp16",
@@ -19200,7 +19200,7 @@
       "long8k_top1": 0.966215
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "7db50583b",
       "kv_dtype": "int8",
@@ -19217,7 +19217,7 @@
       "long8k_top1": 0.965549
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "7db50583b",
       "kv_dtype": "fp8",
@@ -19234,7 +19234,7 @@
       "long8k_top1": 0.965185
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "7db50583b",
       "kv_dtype": "k8v4",
@@ -19251,7 +19251,7 @@
       "long8k_top1": 0.965549
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "7db50583b",
       "kv_dtype": "q4_0",
@@ -19268,7 +19268,7 @@
       "long8k_top1": 0.965791
     },
     {
-      "base_quant": "TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+      "base_quant": "TFQ v6 (4.05bpw)",
       "engine": "tensorfold",
       "git_rev": "0037d8f39",
       "kv_dtype": "bf16",
@@ -19285,7 +19285,7 @@
       "long8k_top1": 0.978264
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "rad",
       "git_rev": "cdcd41ee3",
       "kv_dtype": "f16",
@@ -19302,7 +19302,7 @@
       "long8k_top1": 0.973056
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "rad",
       "git_rev": "cdcd41ee3",
       "kv_dtype": "tq4",
@@ -19319,7 +19319,7 @@
       "long8k_top1": 0.970937
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "rad",
       "git_rev": "cdcd41ee3",
       "kv_dtype": "tq3",
@@ -19338,7 +19338,7 @@
   ],
   "ple_quant_accuracy": [
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19352,7 +19352,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19366,7 +19366,7 @@
       "delta_top1_vs_baseline_ple": -0.000336
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19380,7 +19380,7 @@
       "delta_top1_vs_baseline_ple": -0.000192
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19394,7 +19394,7 @@
       "delta_top1_vs_baseline_ple": -0.001056
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype_fixed": "fp16",
@@ -19408,7 +19408,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype_fixed": "fp16",
@@ -19450,7 +19450,7 @@
       "delta_top1_vs_baseline_ple": -0.001682
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype_fixed": "bf16",
@@ -19464,7 +19464,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19478,7 +19478,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19492,7 +19492,7 @@
       "delta_top1_vs_baseline_ple": -0.000336
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19506,7 +19506,7 @@
       "delta_top1_vs_baseline_ple": -0.000192
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "4f96610ea",
       "kv_dtype_fixed": "f16",
@@ -19520,7 +19520,7 @@
       "delta_top1_vs_baseline_ple": -0.001056
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype_fixed": "fp16",
@@ -19534,7 +19534,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "209be8e61",
       "kv_dtype_fixed": "fp16",
@@ -19576,7 +19576,7 @@
       "delta_top1_vs_baseline_ple": -0.001682
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "06afc270d",
       "kv_dtype_fixed": "bf16",
@@ -19590,7 +19590,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "3b22c66fb",
       "kv_dtype_fixed": "bf16",
@@ -19604,7 +19604,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "9daa52a91",
       "kv_dtype_fixed": "bf16",
@@ -19618,7 +19618,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "209be8e61",
       "kv_dtype_fixed": "fp16",
@@ -19632,7 +19632,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "5f47522ee",
       "kv_dtype_fixed": "bf16",
@@ -19646,7 +19646,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "996383a01",
       "kv_dtype_fixed": "bf16",
@@ -19660,7 +19660,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4.01 bpw Hybrid HC + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "ed01e3205",
       "kv_dtype_fixed": "bf16",
@@ -19674,7 +19674,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "694d3b623471be226573d7cd2c43cf24617726f6",
       "kv_dtype_fixed": "bf16",
@@ -19688,7 +19688,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "shelf",
       "git_rev": "0390b09b2",
       "kv_dtype_fixed": "bf16",
@@ -19730,7 +19730,7 @@
       "delta_top1_vs_baseline_ple": 0.001121
     },
     {
-      "base_quant": "IQ4R-V4 + FP8 PLE",
+      "base_quant": "IQ4R-V4",
       "engine": "radiance",
       "git_rev": "acd909868",
       "kv_dtype_fixed": "bf16",
@@ -19744,7 +19744,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "MQ4-XTS-RTN-SYM (42.74 GB, embedded Q8F16 PLE + native MTP)",
+      "base_quant": "MQ4-XTS-RTN-SYM",
       "engine": "hipfire",
       "git_rev": "a392714c7",
       "kv_dtype_fixed": "bf16",
@@ -19758,7 +19758,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype_fixed": "f16",
@@ -19772,7 +19772,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype_fixed": "f16",
@@ -19786,7 +19786,7 @@
       "delta_top1_vs_baseline_ple": -0.000816
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype_fixed": "f16",
@@ -19800,7 +19800,7 @@
       "delta_top1_vs_baseline_ple": -0.000192
     },
     {
-      "base_quant": "UD-Q4_K_XL + Engram IQ4_NL",
+      "base_quant": "UD-Q4_K_XL",
       "engine": "llama.cpp",
       "git_rev": "a96a04da0",
       "kv_dtype_fixed": "f16",
@@ -19814,7 +19814,7 @@
       "delta_top1_vs_baseline_ple": -0.001296
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "7db50583b",
       "kv_dtype_fixed": "fp16",
@@ -19828,7 +19828,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "Balanced.strata + PLE-Q8_0 + MTP",
+      "base_quant": "Balanced.strata",
       "engine": "strata_balanced",
       "git_rev": "7db50583b",
       "kv_dtype_fixed": "fp16",
@@ -19842,7 +19842,7 @@
       "delta_top1_vs_baseline_ple": 0.00048
     },
     {
-      "base_quant": "GSQ-RCO IQ3_S (3.50 bpw) + ngram-BF16 + Lookup",
+      "base_quant": "GSQ-RCO IQ3_S",
       "engine": "strata_gsq_rco",
       "git_rev": "7db50583b",
       "kv_dtype_fixed": "fp16",
@@ -19856,7 +19856,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+      "base_quant": "TFQ v6 (4.05bpw)",
       "engine": "tensorfold",
       "git_rev": "0037d8f39",
       "kv_dtype_fixed": "bf16",
@@ -19870,7 +19870,7 @@
       "delta_top1_vs_baseline_ple": 0.0
     },
     {
-      "base_quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+      "base_quant": "EXL3-INT8 4bpw",
       "engine": "rad",
       "git_rev": "cdcd41ee3",
       "kv_dtype_fixed": "f16",
