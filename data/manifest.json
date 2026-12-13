@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
   "default_snapshot_id": "2026-12-13_87def929",
-  "notice": "Published benchmark configurations and measured results (updated 2026-12-13 on shelf 87def929 under unified Option B pp2048→tg1024 [think≤512 + code≥512, long-context non-thinking tg128, <10 tok/s/user cutoff]).",
+  "notice": "2026-12-13 · shelf 87def929 · 9 published cards · 4 recommended TP profiles on R9700 · Option B pp2048→tg1024",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -25,7 +25,7 @@
       "file": "data/snapshots/2026-12-13_87def929.json",
       "id": "2026-12-13_87def929",
       "label": "Latest (2026-12-13)",
-      "note": "Measured results from 2026-12-13 (all 7 R9700 1× / 2× / 4× profiles re-measured on shelf 87def929 [Option B pp2048→tg1024, long-context tg128, <10 tok/s/user cutoff])",
+      "note": "Measured results from 2026-12-13 (all 4 recommended TP R9700 1× / 2× / 4× profiles re-measured on shelf 87def929 [Option B pp2048→tg1024, long-context tg128, <10 tok/s/user cutoff])",
       "role": "latest",
       "short_label": "Latest"
     },
@@ -55,7 +55,7 @@
       "file": "data/snapshots/2026-12-09_694d3b62.json",
       "id": "2026-12-09_694d3b62",
       "label": "4d ago (2026-12-09)",
-      "note": "Measured results from 2026-12-09 (2× / 4× R9700 5 large-model profiles re-measured on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison re-measured on shelf 694d3b62 and updated upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 6-config 1× R9700 & KV/multi-turn carried from ed01e320)",
+      "note": "Measured results from 2026-12-09 (2× / 4× R9700 5 large-model profiles re-measured on shelf 1f99e15f [pp512→tg256, <10 tok/s/user cutoff, Hy4 100% Engram residency]; 1× R9700 7-series engine comparison re-measured on shelf 694d3b62 and updated upstream builds [Option B pp2048→tg1024, think≤512 + code≥512, cutoff<10 tps/user]; 1× R9700 throughput & KV/multi-turn carried from ed01e320)",
       "role": "history",
       "short_label": "4d ago"
     },

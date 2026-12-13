@@ -453,6 +453,12 @@
     }
   },
   "section2_profiles": {
+    "profile_ids": [
+      "r9700x1-qwen4-35b",
+      "r9700x2-tp2-qwen4-35b",
+      "r9700x4-tp4-qwen38-flash-next",
+      "r9700x4-tp4-ep1-hy4-flash"
+    ],
     "models": {
       "MODEL_QWEN4_35B": {
         "base": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
@@ -471,7 +477,7 @@
       "MODEL_QWEN38_FLASH_NEXT": {
         "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",
         "base_revision": "4bpw",
-        "quant_note": "4bpw (5-bit protected) + PLE-Ngram4; evaluated on both EP4 (EP=4, TP=1) and TP4 Persistent Megakernel (TP=4, EP=1)",
+        "quant_note": "4bpw (5-bit protected) + PLE-Ngram4; evaluated on 4x R9700 TP4 Persistent Megakernel (TP=4, EP=1)",
         "base_alternatives": [
           "3.05bpw"
         ],
@@ -492,8 +498,7 @@
       }
     },
     "hy4_placement_commands": {
-      "owners_tp4": "python3 \"$SHELF_SRC/tools/hy4_flash/placement.py\" --model \"$MODEL_HY4_FLASH\" --draft \"$DFLY2_HY4\" --tensor-parallel 4 --capacity 32 32 32 32 --tokens 4096 --max-concurrent-requests 16 --output owners-tp4.json",
-      "owners_tp2_ep2": "python3 \"$SHELF_SRC/tools/hy4_flash/placement.py\" --model \"$MODEL_HY4_FLASH\" --draft \"$DFLY2_HY4\" --tensor-parallel 2 --capacity 32 32 --tokens 4096 --max-concurrent-requests 16 --output owners-tp2-ep2.json"
+      "owners_tp4": "python3 \"$SHELF_SRC/tools/hy4_flash/placement.py\" --model \"$MODEL_HY4_FLASH\" --draft \"$DFLY2_HY4\" --tensor-parallel 4 --capacity 32 32 32 32 --tokens 4096 --max-concurrent-requests 16 --output owners-tp4.json"
     }
   },
   "section3_and_4_kv_tiering": {

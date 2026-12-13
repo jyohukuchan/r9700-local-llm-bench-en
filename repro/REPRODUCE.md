@@ -333,17 +333,19 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0   python3 repro/measure_b
 
 ## 6. Section 2 (`shelf` Config Throughput: 1× / 2× / 4× R9700)
 
+The four published configurations use Qwen4-35B-A3B on one GPU and on two GPUs (TP=2), Qwen3.8-Flash-Next on four GPUs (TP=4), and Hy4-Flash on four GPUs (TP=4). All use EP=1.
+
 ### 6.1 Public HuggingFace Model Mapping
 | Variable | HuggingFace Repository |
 | --- | --- |
 | `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4` in the same directory; `ple-ngram6` / `ple-ngram8` also available) |
 | `$DRAFT_QWEN4_DF2` | Quantize locally from upstream `RadixArk/Qwen4-35B-A3B-Dflash2` after reviewing upstream terms (not redistributed) |
-| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` [5-bit protected] + `--revision ple-ngram4`; evaluated on 4× R9700 in both EP4 and TP4 Persistent Megakernel topologies) |
+| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` [5-bit protected] + `--revision ple-ngram4`; evaluated on 4× R9700 TP4 Persistent Megakernel topology) |
 | `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` [5-bit protected] / `--revision engram-ngram4`, separate `--engram-dir`) |
 | `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |
 
 ### 6.2 `Hy4-Flash` 4× R9700 Placement JSON Generation
-Generate `owners-tp4.json` and `owners-tp2-ep2.json` with `tools/hy4_flash/placement.py` from `kusuriya-labs/shelf`:
+Generate `owners-tp4.json` with `tools/hy4_flash/placement.py` from `kusuriya-labs/shelf`:
 
 ```bash
 # TP4 / EP1 (owners-tp4.json)
@@ -351,12 +353,6 @@ python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
   --model "$MODEL_HY4_FLASH" --draft "$DFLY2_HY4" \
   --tensor-parallel 4 --capacity 32 32 32 32 \
   --tokens 4096 --max-concurrent-requests 16 --output owners-tp4.json
-
-# TP2 / EP2 (owners-tp2-ep2.json)
-python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
-  --model "$MODEL_HY4_FLASH" --draft "$DFLY2_HY4" \
-  --tensor-parallel 2 --capacity 32 32 \
-  --tokens 4096 --max-concurrent-requests 16 --output owners-tp2-ep2.json
 ```
 
 ### 6.3 `--serve-stdio` JSONL Protocol & OpenAI HTTP Reproduction

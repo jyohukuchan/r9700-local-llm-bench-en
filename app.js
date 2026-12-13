@@ -34,7 +34,7 @@
     profilesSectionTitle: (tot) => `2. ${tot}-Config Throughput (R9700 1× / 2× / 4×)`,
     profilesSectionSub: (vis, tot) =>
       `Continuous Batching (c=1..16) · Non-speculative (AR) / MTP / DFlash2 · DFly2 · Showing ${vis} / ${tot} configs`,
-    profilesMetricAria: "6-config throughput metric switch",
+    profilesMetricAria: "Config throughput metric switch",
     overlayNone: "Overlay: None",
     overlayList: (names) => `Overlay: ${names}`,
     kpiBestC1: "Peak Per-User Decode (c=1)",
@@ -596,8 +596,12 @@
     };
   }
 
+  function engineMetaFor(engineId) {
+    return Object.prototype.hasOwnProperty.call(ENGINE_META, engineId) ? ENGINE_META[engineId] : ENGINE_META.shelf;
+  }
+
   function renderEngineSwatchHtml(engineId) {
-    const meta = ENGINE_META[engineId] || ENGINE_META.shelf;
+    const meta = engineMetaFor(engineId);
     if (meta.shape === "triangle") {
       return `<span class="eng-swatch shape-triangle" style="border-bottom-color: var(${meta.colorVar});" aria-hidden="true"></span>`;
     }
@@ -958,15 +962,27 @@
     return state.manifest.snapshots.find((s) => s.id === id) || null;
   }
 
+  const RECOMMENDED_PROFILE_ORDER = [
+    "r9700x1-qwen4-35b",
+    "r9700x2-tp2-qwen4-35b",
+    "r9700x4-tp4-qwen38-flash-next",
+    "r9700x4-tp4-ep1-hy4-flash",
+  ];
+  function getActiveProfiles(snap) {
+    const raw = Array.isArray(snap?.profiles) ? snap.profiles : [];
+    return RECOMMENDED_PROFILE_ORDER.map((id) =>
+      raw.find((p) => p?.id === id && (p.public === undefined || p.public === true))
+    ).filter(Boolean);
+  }
+
   function findMatchingProfile(snapshotId, profileId) {
     const snap = state.snapshotsById.get(snapshotId);
-    if (!snap || !snap.profiles) return null;
-    return snap.profiles.find((p) => p.id === profileId) || null;
+    return getActiveProfiles(snap).find((p) => p.id === profileId) || null;
   }
 
   function findMatchingSeries(profile, seriesId) {
     if (!profile || !profile.series) return null;
-    return profile.series.find((s) => s.id === seriesId) || null;
+    return profile.series.find((s) => s.id === seriesId && (!state.publicPreview || s.public !== false)) || null;
   }
 
   function applyTheme(theme) {
@@ -1058,11 +1074,10 @@
 
   function renderPublicPreviewState(baseSnap) {
     let hiddenCount = 0;
-    if (baseSnap && baseSnap.profiles) {
-      for (const p of baseSnap.profiles) {
-        for (const s of p.series || []) {
-          if (s.public === false) hiddenCount += 1;
-        }
+    const activeProfiles = getActiveProfiles(baseSnap);
+    for (const p of activeProfiles) {
+      for (const s of p.series || []) {
+        if (s.public === false) hiddenCount += 1;
       }
     }
     if (dom.publicPreviewBanner) {
@@ -1089,7 +1104,7 @@
     `;
   }
 
-  function renderSummaryStrip(visibleProfiles, hiddenPrivateCount) {
+  function renderSummaryStrip(visibleProfiles, totalProfilesCount, hiddenPrivateCount) {
     let bestC1 = { val: 0, label: "—", series: "" };
     let bestC16Total = { val: 0, label: "—", series: "" };
     let best128k = { val: 0, label: "—" };
@@ -1107,7 +1122,7 @@
         }
       }
       const lc128 = (p.long_context || []).find((r) => r.ctx === "128Ki");
-      if (lc128 && lc128.decode_tok_s > best128k.val) {
+      if (Number.isFinite(lc128?.decode_tok_s) && lc128.decode_tok_s > best128k.val) {
         best128k = { val: lc128.decode_tok_s, label: `${p.model} · ${p.gpu_label} (${p.topology})` };
       }
     }
@@ -1150,7 +1165,7 @@
         <span class="kpi-label">${escapeHtml(I18N.kpiVisibleProfiles)}</span>
         <div class="kpi-value-row tabular">
           <span class="kpi-value">${visibleProfiles.length}</span>
-          <span class="kpi-unit">${escapeHtml(I18N.kpiProfilesUnit(state.snapshotsById.get(state.baseSnapshotId)?.profiles?.length || 0))}</span>
+          <span class="kpi-unit">${escapeHtml(I18N.kpiProfilesUnit(totalProfilesCount))}</span>
         </div>
         <span class="kpi-sub">${escapeHtml(compareText)}${state.publicPreview ? escapeHtml(I18N.kpiPrivateExcluded(hiddenPrivateCount)) : ""}</span>
       </div>
@@ -1158,9 +1173,10 @@
   }
 
   function niceMax(rawMax) {
-    if (rawMax <= 0) return 100;
+    if (!Number.isFinite(rawMax) || rawMax <= 0) return 100;
     const padded = rawMax * 1.12;
     const magnitude = Math.pow(10, Math.floor(Math.log10(padded)));
+    if (!Number.isFinite(padded) || !magnitude) return Math.max(rawMax, 1);
     const norm = padded / magnitude;
     let step;
     if (norm <= 1.2) step = 1.2;
@@ -1173,7 +1189,17 @@
     else if (norm <= 6.0) step = 6.0;
     else if (norm <= 8.0) step = 8.0;
     else step = 10.0;
-    return step * magnitude;
+    return Number.isFinite(step * magnitude) ? step * magnitude : rawMax;
+  }
+
+  function computeNiceTicks(rawMax, count = 4) {
+    const yMax = niceMax(rawMax);
+    const steps = Number.isFinite(count) && count > 0 ? Math.min(100, Math.max(1, Math.floor(count))) : 4;
+    const ticks = [];
+    for (let i = 0; i <= steps; i += 1) {
+      ticks.push(yMax * (i / steps));
+    }
+    return ticks;
   }
 
   function renderMarkerSvg(shape, x, y, r, color, filled, strokeBg) {
@@ -4662,8 +4688,17 @@
     });
   }
 
+  function getArTop3Entries(arCard) {
+    if (!Array.isArray(arCard?.entries)) return [];
+    return arCard.entries.filter((entry) => typeof entry?.id === "string" && entry.id && entry.public !== false);
+  }
+
+  function isPositiveRate(value) {
+    return Number.isFinite(value) && value > 0;
+  }
+
   function buildArTop3ChartSvg(arCard) {
-    const entries = Array.isArray(arCard?.entries) ? arCard.entries : [];
+    const entries = getArTop3Entries(arCard);
     if (!entries.length) return "";
 
     const W = 760;
@@ -4702,11 +4737,11 @@
         const cx = pad.left + groupW * (idx + 0.5);
         const arX = cx - barGap / 2 - barW;
         const specX = cx + barGap / 2;
-        const meta = ENGINE_META[entry.id] || ENGINE_META.shelf;
+        const meta = engineMetaFor(entry.id);
         const specColor = getCssVar(meta.colorVar) || "#38bdf8";
 
-        const hasAr = Number.isFinite(entry.ar_c1_tok_s) && entry.ar_c1_tok_s > 0;
-        const hasSpec = Number.isFinite(entry.spec_c1_tok_s) && entry.spec_c1_tok_s > 0;
+        const hasAr = isPositiveRate(entry.ar_c1_tok_s);
+        const hasSpec = isPositiveRate(entry.spec_c1_tok_s);
         const arY = hasAr ? yScale(entry.ar_c1_tok_s) : baseY;
         const specY = hasSpec ? yScale(entry.spec_c1_tok_s) : baseY;
         const arH = Math.max(0, baseY - arY);
@@ -4730,7 +4765,7 @@
 
         const topY = Math.min(hasAr ? arY : baseY, hasSpec ? specY : baseY);
         const badgeY = Math.max(15, topY - 22);
-        const speedupLabel = Number.isFinite(entry.spec_speedup)
+        const speedupLabel = hasAr && hasSpec && isPositiveRate(entry.spec_speedup)
           ? `${formatNum(entry.spec_speedup, 2)}×`
           : hasAr
           ? ""
@@ -4769,21 +4804,21 @@
     const arCard = baseSnap?.ar_top3_c1;
     if (!arCard || typeof arCard !== "object") return "";
     if (!filterItem(arCard)) return "";
-    const entries = Array.isArray(arCard.entries) ? arCard.entries : [];
+    const entries = getArTop3Entries(arCard);
     if (!entries.length) return "";
 
     const gpuCls = `gpu-${arCard.gpu_count || 1}`;
     const protoLabel = arCard.protocol || "pp2048->tg1024";
     const rowsHtml = entries
       .map((entry, idx) => {
-        const hasAr = Number.isFinite(entry.ar_c1_tok_s);
-        const hasSpec = Number.isFinite(entry.spec_c1_tok_s);
-        const speedupHtml = Number.isFinite(entry.spec_speedup)
+        const hasAr = isPositiveRate(entry.ar_c1_tok_s);
+        const hasSpec = isPositiveRate(entry.spec_c1_tok_s);
+        const speedupHtml = hasAr && hasSpec && isPositiveRate(entry.spec_speedup)
           ? `<span class="ar-top3-speedup-pill tabular">${formatNum(entry.spec_speedup, 2)}×</span>`
           : `<span class="ar-top3-skip-note">${escapeHtml(I18N.arTop3Skipped)}</span>`;
-        const prefillStr = Number.isFinite(entry.ar_prefill_tok_s)
+        const prefillStr = isPositiveRate(entry.ar_prefill_tok_s)
           ? `${formatInt(entry.ar_prefill_tok_s)}`
-          : Number.isFinite(entry.prefill_tok_s)
+          : isPositiveRate(entry.prefill_tok_s)
           ? `${formatInt(entry.prefill_tok_s)}`
           : "—";
         return `
@@ -4791,7 +4826,7 @@
             <td class="tabular">#${entry.rank || idx + 1}</td>
             <td>
               <span class="kv-tier-name-cell">
-                ${renderEngineSwatch(entry.id)}
+                ${renderEngineSwatchHtml(entry.id)}
                 <span>${escapeHtml(entry.name || entry.engine || entry.id)}</span>
               </span>
             </td>
@@ -4858,18 +4893,18 @@
   function showArTop3Tooltip(entryId, clientX, clientY) {
     const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
     const arCard = baseSnap?.ar_top3_c1;
-    const entry = (arCard?.entries || []).find((e) => e.id === entryId);
+    const entry = getArTop3Entries(arCard).find((e) => e.id === entryId);
     if (!arCard || !entry) return;
 
-    const meta = ENGINE_META[entry.id] || ENGINE_META.shelf;
-    const hasAr = Number.isFinite(entry.ar_c1_tok_s);
-    const hasSpec = Number.isFinite(entry.spec_c1_tok_s);
+    const meta = engineMetaFor(entry.id);
+    const hasAr = isPositiveRate(entry.ar_c1_tok_s);
+    const hasSpec = isPositiveRate(entry.spec_c1_tok_s);
     const gainText =
       hasAr && hasSpec
-        ? ` (+${formatNum(entry.spec_c1_tok_s - entry.ar_c1_tok_s, 1)} tok/s)`
+        ? ` (${entry.spec_c1_tok_s >= entry.ar_c1_tok_s ? "+" : ""}${formatNum(entry.spec_c1_tok_s - entry.ar_c1_tok_s, 1)} tok/s)`
         : "";
-    const prefillSpec = Number.isFinite(entry.prefill_tok_s) ? `${formatInt(entry.prefill_tok_s)}` : "—";
-    const prefillAr = Number.isFinite(entry.ar_prefill_tok_s) ? `${formatInt(entry.ar_prefill_tok_s)}` : "—";
+    const prefillSpec = isPositiveRate(entry.prefill_tok_s) ? `${formatInt(entry.prefill_tok_s)}` : "—";
+    const prefillAr = isPositiveRate(entry.ar_prefill_tok_s) ? `${formatInt(entry.ar_prefill_tok_s)}` : "—";
 
     dom.tooltip.innerHTML = `
       <div class="tt-header">
@@ -4888,7 +4923,7 @@
           <span>${escapeHtml(I18N.arTop3TtAr)}</span>
           <span>${hasAr ? `${formatNum(entry.ar_c1_tok_s, 1)} tok/s` : escapeHtml(I18N.arTop3Skipped)}</span>
         </div>
-        ${Number.isFinite(entry.spec_speedup) ? `
+        ${hasAr && hasSpec && isPositiveRate(entry.spec_speedup) ? `
           <div class="tt-series-secondary tabular">
             <span>${escapeHtml(I18N.arTop3TtSpeedup)}</span>
             <span>${formatNum(entry.spec_speedup, 2)}×${escapeHtml(gainText)}</span>
@@ -5369,14 +5404,14 @@
 
     renderEngineCompareSection(baseSnap, overlayIds);
 
-    const allProfiles = baseSnap.profiles || [];
+    const allProfiles = getActiveProfiles(baseSnap);
     const visibleProfiles = allProfiles.filter((p) => {
       if (state.gpuFilter === "all") return true;
       return String(p.gpu_count) === state.gpuFilter;
     });
 
     renderProfilesSectionHead(visibleProfiles.length, allProfiles.length);
-    renderSummaryStrip(visibleProfiles, hiddenPrivateCount);
+    renderSummaryStrip(visibleProfiles, allProfiles.length, hiddenPrivateCount);
 
     if (!visibleProfiles.length) {
       dom.cardsGrid.innerHTML = `<div class="empty-state">${escapeHtml(I18N.emptyProfiles)}</div>`;
@@ -5394,7 +5429,7 @@
 
   function showTooltip(profileId, cVal, clientX, clientY) {
     const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
-    const profile = (baseSnap?.profiles || []).find((p) => p.id === profileId);
+    const profile = getActiveProfiles(baseSnap).find((p) => p.id === profileId);
     if (!profile) return;
 
     const visibleSeries = getVisibleSeries(profile);
@@ -5637,7 +5672,7 @@
       if (copyBtn) {
         const profileId = copyBtn.dataset.copyCmd;
         const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
-        const profile = (baseSnap?.profiles || []).find((p) => p.id === profileId);
+        const profile = getActiveProfiles(baseSnap).find((p) => p.id === profileId);
         const seriesId = state.activeCommandByProfile.get(profileId);
         const seriesObj = (profile?.series || []).find((s) => s.id === seriesId) || profile?.series?.[0];
         if (seriesObj?.command) {
