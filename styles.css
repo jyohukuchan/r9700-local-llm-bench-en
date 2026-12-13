@@ -3099,3 +3099,83 @@ body {
   font-size: 0.79rem;
   color: var(--text-primary);
 }
+
+/* Top-3 Speculative c=1 Engines: AR vs Speculative comparison card */
+.ar-top3-card {
+  margin-top: 16px;
+}
+.ar-top3-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin: 4px 0 8px;
+}
+.ar-top3-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ar-top3-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.ar-top3-swatch-ar {
+  background: #64748b;
+  border: 1px dashed rgba(148, 163, 184, 0.85);
+}
+.ar-top3-swatch-spec {
+  background: var(--accent);
+}
+.ar-top3-chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.ar-top3-svg {
+  width: 100%;
+  max-width: 780px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+.ar-top3-bar-ar {
+  fill: #64748b;
+  fill-opacity: 0.78;
+  stroke: #94a3b8;
+  stroke-width: 1.25;
+  stroke-dasharray: 4 2;
+}
+.ar-top3-bar-spec {
+  fill-opacity: 0.92;
+}
+.ar-top3-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.ar-top3-hit:hover {
+  fill: rgba(148, 163, 184, 0.08);
+}
+.ar-top3-speedup-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--accent);
+}
+.ar-top3-skip-note {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.mta-mtp-pill {
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+

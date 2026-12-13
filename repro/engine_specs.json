@@ -93,8 +93,7 @@
         "cmake --build \"$SHELF_BUILD\" --target shelf-compute shelf-bench shelf-server-stage -j 16"
       ],
       "speed_server_commands": {
-        "low_concurrency_c1_c4_and_ctx": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
-        "high_concurrency_c8_c16": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2"
+        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2"
       },
       "option_b_payload": {
         "reasoning_effort": "high",
@@ -472,6 +471,7 @@
       "MODEL_QWEN38_FLASH_NEXT": {
         "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",
         "base_revision": "4bpw",
+        "quant_note": "4bpw (5-bit protected) + PLE-Ngram4; evaluated on both EP4 (EP=4, TP=1) and TP4 Persistent Megakernel (TP=4, EP=1)",
         "base_alternatives": [
           "3.05bpw"
         ],
@@ -481,6 +481,7 @@
       "MODEL_HY4_FLASH": {
         "base": "https://huggingface.co/kusuriya-labs/Hy4-flash-EXL3-INT8",
         "base_revision": "4bpw",
+        "quant_note": "4bpw (5-bit protected) + Engram",
         "base_alternatives": [
           "3.5bpw"
         ],
@@ -508,6 +509,7 @@
     ],
     "kv_tier_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$SHELF_BUILD/shelf-bench\" kv-tier --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out \"$WORKDIR/kv_tier.json\" --contexts 16384,131072 --suffix-tokens 128 --max-new 16 --kv-cache-dtype rotg4:k4v4:s0 --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 --l3-dir \"$WORKDIR/kv_tier_l3\" --device 0",
     "multi_turn_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$SHELF_BUILD/shelf-bench\" multi-turn --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out \"$WORKDIR/multi_turn.json\" --mode all --sessions 12 --turns 8 --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 --max-conc 4 --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric --l3-dir \"$WORKDIR/kv_tier_l3\" --device 0",
+    "multi_turn_mtp_auto_flags": "--mtp --mtp-drafts 2 (auto-enabled when supported by shelf-bench multi-turn --help)",
     "multi_turn_workload": {
       "sessions": 12,
       "turns_per_session": 8,

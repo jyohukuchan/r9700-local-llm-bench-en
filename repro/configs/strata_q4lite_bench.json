@@ -11,6 +11,7 @@
     "--kv", "int8",
     "--max-context", "131072",
     "--parallel", "16",
+    "--conversation-cache-mib", "4096",
     "--spec", "2",
     "--gpu", "0"
   ]

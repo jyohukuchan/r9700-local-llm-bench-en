@@ -36,6 +36,9 @@ from .bench_config import (
     MIN_USER_DECODE_TPS,
     REASONING_EFFORT,
     THINKING_BUDGET_TOKENS,
+    TRIAL_WARMUP_SPIKE_RATIO,
+    WARMUP_STAGE2_MAX_OUTPUT_TOKENS,
+    WARMUP_STAGE2_MAX_PROMPT_TOKENS,
 )
 from .cutoff import (
     make_skipped_concurrency_cell,
@@ -870,6 +873,57 @@ def run_concurrency_trial(
     )
 
 
+def _has_measurable_decode_window(samples: list[RequestTiming], min_window_s: float = 0.005) -> bool:
+    """Return True when every sample spans at least ``min_window_s`` of decode time.
+
+    Avoids false divergence triggers on zero-sleep localhost HTTP mock servers where
+    microsecond scheduler jitter dominates ``decode_tps``.
+    """
+    if not samples:
+        return False
+    for s in samples:
+        if s.t_first_tok is not None and s.t_end is not None:
+            if (s.t_end - s.t_first_tok) < min_window_s:
+                return False
+        elif (s.total_ms - s.ttft_ms) < min_window_s * 1000.0:
+            return False
+    return True
+
+
+def _detect_trial_divergence(
+    values: list[float],
+    min_ratio: float = TRIAL_WARMUP_SPIKE_RATIO,
+) -> tuple[bool, float | None]:
+    """Return ``(is_diverged, min/max ratio)`` when >=2 trials diverge past ``min_ratio``."""
+    valid = [float(v) for v in values if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0]
+    if len(valid) < 2:
+        return False, None
+    max_v = max(valid)
+    min_v = min(valid)
+    if max_v <= 0.0:
+        return False, None
+    ratio = min_v / max_v
+    return ratio < min_ratio, round(ratio, 3)
+
+
+def _can_discard_cold_first_trial(
+    values: list[float],
+    min_ratio: float = TRIAL_WARMUP_SPIKE_RATIO,
+) -> bool:
+    """Return True only when trial 0 is a cold outlier and trials 1..N are mutually consistent."""
+    if len(values) < 3:
+        return False
+    first = float(values[0])
+    rest = [float(v) for v in values[1:]]
+    if any(v <= 0.0 for v in rest):
+        return False
+    rest_max = max(rest)
+    rest_min = min(rest)
+    if rest_max <= 0.0:
+        return False
+    return first < min_ratio * rest_max and rest_min >= min_ratio * rest_max
+
+
 def run_openai_speed_matrix(
     base_url: str,
     model_name: str,
@@ -890,12 +944,40 @@ def run_openai_speed_matrix(
     ctx_repeats: dict[int, int] | None = None,
     ignore_eos: bool = False,
     warmup: bool = True,
+    retry_on_warmup_spike: bool = True,
+    warmup_spike_ratio: float = TRIAL_WARMUP_SPIKE_RATIO,
     request_fn: Callable[..., RequestTiming] = send_openai_streaming_request,
 ) -> dict[str, Any]:
     """Run full Option B code-workload speed matrix: ctx sweep (tg128, non-thinking) + concurrency sweep (pp2048 -> tg1024, think<=512)."""
     effective_ctx_output_tokens = output_tokens if ctx_output_tokens is None else ctx_output_tokens
 
+    def _run_ctx_request(prompt_toks: int, out_toks: int, seed_offset: int, timeout_sec: float = 480.0) -> RequestTiming:
+        prompt = build_code_prompt(prompt_toks, seed_offset=seed_offset)
+        if request_fn is send_openai_streaming_request:
+            return send_openai_streaming_request(
+                base_url,
+                model_name,
+                prompt,
+                out_toks,
+                timeout_sec,
+                prompt_toks,
+                ignore_eos=ignore_eos,
+                engine=engine,
+                enable_thinking=ctx_enable_thinking,
+                thinking_budget_tokens=thinking_budget_tokens,
+                reasoning_effort=reasoning_effort,
+            )
+        return request_fn(
+            base_url,
+            model_name,
+            prompt,
+            out_toks,
+            timeout_sec,
+            prompt_toks,
+        )
+
     if warmup:
+        # Stage 1: short bootstrap request to wake routing & basic decode kernels.
         if request_fn is send_openai_streaming_request:
             send_openai_streaming_request(
                 base_url,
@@ -917,6 +999,19 @@ def run_openai_speed_matrix(
                 120.0,
                 256,
             )
+        # Stage 2: shape-matched ctx warmup (up to 2Ki prompt / 64 decode tokens) so cold
+        # JIT/HIP compilation and mmap'd CPU PLE page faults finish before 2Ki rep 0.
+        if context_lengths:
+            first_ctx_tokens = context_lengths[0][1]
+            warmup2_prompt_toks = min(
+                WARMUP_STAGE2_MAX_PROMPT_TOKENS,
+                max(128, first_ctx_tokens - effective_ctx_output_tokens - 128),
+            )
+            warmup2_out_toks = min(
+                WARMUP_STAGE2_MAX_OUTPUT_TOKENS,
+                max(16, effective_ctx_output_tokens),
+            )
+            _run_ctx_request(warmup2_prompt_toks, warmup2_out_toks, seed_offset=998, timeout_sec=240.0)
 
     ctx_sweep: dict[str, Any] = {}
     for ctx_idx, (_label, ctx_tokens) in enumerate(context_lengths):
@@ -935,33 +1030,44 @@ def run_openai_speed_matrix(
             cell_repeats = CTX_SWEEP_REPEATS_BY_LENGTH.get(ctx_tokens, 1)
         for rep in range(cell_repeats):
             try:
-                if request_fn is send_openai_streaming_request:
-                    sample = send_openai_streaming_request(
-                        base_url,
-                        model_name,
-                        build_code_prompt(prompt_toks, seed_offset=1000 + ctx_idx * 10 + rep),
-                        effective_ctx_output_tokens,
-                        480.0,
-                        prompt_toks,
-                        ignore_eos=ignore_eos,
-                        engine=engine,
-                        enable_thinking=ctx_enable_thinking,
-                        thinking_budget_tokens=thinking_budget_tokens,
-                        reasoning_effort=reasoning_effort,
-                    )
-                else:
-                    sample = request_fn(
-                        base_url,
-                        model_name,
-                        build_code_prompt(prompt_toks, seed_offset=1000 + ctx_idx * 10 + rep),
-                        effective_ctx_output_tokens,
-                        480.0,
-                        prompt_toks,
-                    )
+                sample = _run_ctx_request(
+                    prompt_toks,
+                    effective_ctx_output_tokens,
+                    seed_offset=1000 + ctx_idx * 10 + rep,
+                )
                 samples.append(sample)
             except Exception as exc:
                 cell_err = str(exc)
                 break
+        if samples and cell_err is None:
+            tps_vals = [float(s.decode_tps) for s in samples]
+            measurable = _has_measurable_decode_window(samples)
+            diverged, div_ratio = (
+                _detect_trial_divergence(tps_vals, warmup_spike_ratio) if measurable else (False, None)
+            )
+            raw_tps_vals = [round(v, 2) for v in tps_vals]
+            warmup_spike_recovered = False
+            dropped_cold_tps: float | None = None
+            if diverged and retry_on_warmup_spike:
+                try:
+                    confirm_sample = _run_ctx_request(
+                        prompt_toks,
+                        effective_ctx_output_tokens,
+                        seed_offset=1000 + ctx_idx * 10 + cell_repeats,
+                    )
+                    samples.append(confirm_sample)
+                    tps_vals = [float(s.decode_tps) for s in samples]
+                    raw_tps_vals = [round(v, 2) for v in tps_vals]
+                    if _can_discard_cold_first_trial(tps_vals, warmup_spike_ratio):
+                        dropped_cold_tps = round(float(samples[0].decode_tps), 2)
+                        samples = samples[1:]
+                        tps_vals = [float(s.decode_tps) for s in samples]
+                        diverged, div_ratio = _detect_trial_divergence(tps_vals, warmup_spike_ratio)
+                        warmup_spike_recovered = not diverged
+                    else:
+                        diverged, div_ratio = _detect_trial_divergence(tps_vals, warmup_spike_ratio)
+                except Exception as exc:
+                    cell_err = str(exc)
         if samples and cell_err is None:
             comp_vals = [int(s.completion_tokens) for s in samples]
             ctx_cell: dict[str, Any] = {
@@ -971,7 +1077,16 @@ def run_openai_speed_matrix(
                 "repeats": len(samples),
                 "completion_tokens_min": min(comp_vals),
                 "completion_tokens_max": max(comp_vals),
+                "trial_decode_tps": [round(float(s.decode_tps), 2) for s in samples],
             }
+            if div_ratio is not None:
+                ctx_cell["trial_divergence_ratio"] = div_ratio
+            if warmup_spike_recovered:
+                ctx_cell["warmup_spike_recovered"] = True
+                ctx_cell["warmup_spike_dropped_tps"] = dropped_cold_tps
+                ctx_cell["raw_trial_decode_tps"] = raw_tps_vals
+            if diverged:
+                ctx_cell["warmup_spike_detected"] = True
             verified_flags = [s.code_output_verified for s in samples if s.code_output_verified is not None]
             if verified_flags:
                 ctx_cell["code_output_verified"] = all(verified_flags)
@@ -1037,6 +1152,44 @@ def run_openai_speed_matrix(
                 cell_err = str(exc)
                 break
         if trial_results and cell_err is None:
+            conc_tps_vals = [float(r["agg_decode_tps"]) for r in trial_results]
+            conc_measurable = all(float(r.get("active_decode_window_s") or 0.0) >= 0.005 for r in trial_results)
+            conc_diverged, conc_div_ratio = (
+                _detect_trial_divergence(conc_tps_vals, warmup_spike_ratio) if conc_measurable else (False, None)
+            )
+            conc_raw_tps_vals = [round(v, 2) for v in conc_tps_vals]
+            conc_spike_recovered = False
+            conc_dropped_cold_tps: float | None = None
+            if conc_diverged and retry_on_warmup_spike:
+                try:
+                    confirm_trial = run_concurrency_trial(
+                        base_url,
+                        model_name,
+                        concurrency=conc,
+                        prompt_tokens=concurrency_prompt_tokens,
+                        output_tokens=output_tokens,
+                        trial_seed=2000 + c_idx * 10 + conc_reps,
+                        request_fn=request_fn,
+                        ignore_eos=ignore_eos,
+                        engine=engine,
+                        enable_thinking=True,
+                        thinking_budget_tokens=thinking_budget_tokens,
+                        reasoning_effort=reasoning_effort,
+                    )
+                    trial_results.append(confirm_trial)
+                    conc_tps_vals = [float(r["agg_decode_tps"]) for r in trial_results]
+                    conc_raw_tps_vals = [round(v, 2) for v in conc_tps_vals]
+                    if _can_discard_cold_first_trial(conc_tps_vals, warmup_spike_ratio):
+                        conc_dropped_cold_tps = round(float(trial_results[0]["agg_decode_tps"]), 2)
+                        trial_results = trial_results[1:]
+                        conc_tps_vals = [float(r["agg_decode_tps"]) for r in trial_results]
+                        conc_diverged, conc_div_ratio = _detect_trial_divergence(conc_tps_vals, warmup_spike_ratio)
+                        conc_spike_recovered = not conc_diverged
+                    else:
+                        conc_diverged, conc_div_ratio = _detect_trial_divergence(conc_tps_vals, warmup_spike_ratio)
+                except Exception as exc:
+                    cell_err = str(exc)
+        if trial_results and cell_err is None:
             med_agg = round(statistics.median(r["agg_decode_tps"] for r in trial_results), 2)
             med_user = round(med_agg / conc, 2)
             med_effective_par = round(statistics.median(r["effective_parallelism"] for r in trial_results), 3)
@@ -1056,13 +1209,23 @@ def run_openai_speed_matrix(
                 "serial_queue_detected": bool(conc > 1 and serial_votes * 2 >= len(trial_results)),
                 "ttft_p50_ms": round(statistics.median(r["ttft_p50_ms"] for r in trial_results), 2),
                 "ttft_p95_ms": round(statistics.median(r["ttft_p95_ms"] for r in trial_results), 2),
+                "prefill_tps": round(statistics.median(r["prefill_tps"] for r in trial_results), 2),
                 "repeats": len(trial_results),
+                "trial_agg_decode_tps": [round(float(r["agg_decode_tps"]), 2) for r in trial_results],
                 "prompt_tokens_mean": round(statistics.median(r["prompt_tokens_mean"] for r in trial_results), 2),
                 "completion_tokens_min": comp_min,
                 "completion_tokens_max": comp_max,
                 "early_eos_count": early_eos_total,
                 "all_reached_output_tokens": early_eos_total == 0,
             }
+            if conc_div_ratio is not None:
+                cell_out["trial_divergence_ratio"] = conc_div_ratio
+            if conc_spike_recovered:
+                cell_out["warmup_spike_recovered"] = True
+                cell_out["warmup_spike_dropped_tps"] = conc_dropped_cold_tps
+                cell_out["raw_trial_agg_decode_tps"] = conc_raw_tps_vals
+            if conc_diverged:
+                cell_out["warmup_spike_detected"] = True
             if any("reasoning_tokens_est_mean" in r for r in trial_results):
                 cell_out["reasoning_tokens_est_mean"] = round(
                     statistics.median(r["reasoning_tokens_est_mean"] for r in trial_results if "reasoning_tokens_est_mean" in r),

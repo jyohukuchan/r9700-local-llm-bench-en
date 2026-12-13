@@ -14,6 +14,7 @@
     "--kv", "int8",
     "--spec", "2",
     "--batch", "8",
+    "--conversation-cache-mib", "4096",
     "--vram-reserve-mib", "512"
   ],
   "env": {

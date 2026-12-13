@@ -23,7 +23,8 @@ All 7 benchmark series (6 inference engines) are evaluated with the same OpenAI-
   - **Code output verification gate**: Splits streamed output into reasoning (`reasoning_content` or inline `<think>...</think>`) vs final `content` and verifies that non-reasoning output contains real code syntax.
   - **Repeats**: 2 runs at `c = 1, 2`; 1 run at `c = 4, 8, 16` (median reported).
   - **Universal early-stop cutoff (`< 10.0 tok/s/user`)**: Evaluates ascending concurrency levels and stops immediately after any level falls below `10.0 tok/s/user`, marking higher concurrency levels `skipped_low_user_tps: true` ([`repro/cutoff.py`](./cutoff.py)).
-  - **`shelf` 2-profile split**: Runs `c <= 4` + `ctx_sweep` with `--max-concurrent-requests 4 --prefill-chunk 4096 --max-num-batched-tokens 4096`, and `c >= 8` with `--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048`.
+  - **`shelf` single-server launch**: Runs `c = 1..16` and `ctx_sweep` on a single unified server (`--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2`) to match production serving configuration.
+  - **Top-3 Speculative `c=1` Engines AR Baseline**: After all 7 engines finish speculative measurements, the top 3 engines by speculative `c=1` decode speed are automatically re-measured in pure non-speculative (AR) mode under identical `pp2048 -> tg1024` conditions and plotted in a dedicated comparison chart.
 - **Long-Context Sweep (`ctx_sweep`)**: `2Ki (2048)`, `16Ki (16384)`, `128Ki (131072)` at `c = 1`
   - **Settings**: `tg = 128`, `chat_template_kwargs: {"enable_thinking": false}` (without `reasoning_effort`) to measure pure prefill and long-context decode scaling.
   - **Repeats**: 2 runs at `2Ki` and `16Ki`; 1 run at `128Ki`.
@@ -119,17 +120,7 @@ cmake -S "$SHELF_SRC" -B "$SHELF_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DSHELF_ROCM_ROOT="$ROCM_PATH" -DSHELF_BUILD_BENCHMARKS=ON -DSHELF_BUILD_TESTS=OFF -DSHELF_HIP_GRAPH=ON
 cmake --build "$SHELF_BUILD" --target shelf-compute shelf-bench shelf-server-stage -j 16
 
-# Speed Profile 1: c=1,2,4 + ctx_sweep (prefill-chunk 4096)
-ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$SHELF_BUILD:$ROCM_PATH/lib" \
-  python3 "$SHELF_BUILD/shelf-server" --model-dir "$MODEL_DIR" --compute "$SHELF_BUILD/shelf-compute" \
-  --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 \
-  --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 \
-  --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2
-# In another terminal:
-PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url http://127.0.0.1:18195 \
-  --concurrency 1,2,4 --contexts 2048,16384,131072 --max-concurrency 4 --out "$WORKDIR/shelf_low.json"
-
-# Speed Profile 2: c=8,16 (prefill-chunk 2048)
+# Unified Single-Server Launch: c=1,2,4,8,16 + ctx_sweep (prefill-chunk 2048)
 ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$SHELF_BUILD:$ROCM_PATH/lib" \
   python3 "$SHELF_BUILD/shelf-server" --model-dir "$MODEL_DIR" --compute "$SHELF_BUILD/shelf-compute" \
   --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 \
@@ -137,7 +128,7 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$SHELF_B
   --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2
 # In another terminal:
 PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url http://127.0.0.1:18195 \
-  --concurrency 8,16 --contexts none --max-concurrency 16 --out "$WORKDIR/shelf_high.json"
+  --concurrency 1,2,4,8,16 --contexts 2048,16384,131072 --max-concurrency 16 --out "$WORKDIR/shelf_speed.json"
 ```
 
 ### 4.2 `llama.cpp`
@@ -340,15 +331,15 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0   python3 repro/measure_b
 
 ---
 
-## 6. Section 2 (`shelf` 6-Config Throughput: 1× / 2× / 4× R9700)
+## 6. Section 2 (`shelf` Config Throughput: 1× / 2× / 4× R9700)
 
 ### 6.1 Public HuggingFace Model Mapping
 | Variable | HuggingFace Repository |
 | --- | --- |
 | `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4` in the same directory; `ple-ngram6` / `ple-ngram8` also available) |
 | `$DRAFT_QWEN4_DF2` | Quantize locally from upstream `RadixArk/Qwen4-35B-A3B-Dflash2` after reviewing upstream terms (not redistributed) |
-| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`) |
-| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` / `--revision engram-ngram4`, separate `--engram-dir`) |
+| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` [5-bit protected] + `--revision ple-ngram4`; evaluated on 4× R9700 in both EP4 and TP4 Persistent Megakernel topologies) |
+| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` [5-bit protected] / `--revision engram-ngram4`, separate `--engram-dir`) |
 | `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |
 
 ### 6.2 `Hy4-Flash` 4× R9700 Placement JSON Generation
@@ -386,7 +377,7 @@ python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
 Synchronous fallback requires a `kv-tier` build that can perform synchronous reads and writes without creating a ring.
 
 - **Section 3 (KV Tiering: `shelf-bench kv-tier`)**: Shared `16Ki` / `128Ki` prefix + 128 new suffix tokens comparing Cold (recompute), L1 VRAM, L2 RAM, and L3 NVMe SSD on TTFT, effective prefill, restore bandwidth, and output parity.
-- **Section 4 (Multi-Turn Agent Workload: `shelf-bench multi-turn`)**: Synthetic `12 sessions × 8 turns` workload with a distinct `16Ki` initial prefix per session, 128 input / 128 output tokens per turn, `c = 4` concurrency, `--prefix-cache-policy geometric`, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`).
+- **Section 4 (Multi-Turn Agent Workload: `shelf-bench multi-turn`)**: Synthetic `12 sessions × 8 turns` workload with a distinct `16Ki` initial prefix per session, 128 input / 128 output tokens per turn, `c = 4` concurrency, `--prefix-cache-policy geometric`, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`). When `shelf-bench multi-turn --help` exposes `--mtp`, the harness automatically passes `--mtp --mtp-drafts 2`, falling back to AR on older binaries.
 
 ```bash
 # Section 3: KV Cache Tiering

@@ -31,7 +31,7 @@
     publicPreviewBanner: (n) =>
       `Public build view (${n} private series hidden).`,
     privateSeriesTitle: "Private series",
-    profilesSectionTitle: "2. 6-Config Throughput (R9700 1× / 2× / 4×)",
+    profilesSectionTitle: (tot) => `2. ${tot}-Config Throughput (R9700 1× / 2× / 4×)`,
     profilesSectionSub: (vis, tot) =>
       `Continuous Batching (c=1..16) · Non-speculative (AR) / MTP / DFlash2 · DFly2 · Showing ${vis} / ${tot} configs`,
     profilesMetricAria: "6-config throughput metric switch",
@@ -262,7 +262,32 @@
     noiseFloorRowQuant: "BF16 (No Quant)",
     noiseFloorRowSub: (fp32, c256, sdpa) => `FP32: ${fp32} · chunk256: ${c256} · SDPA: ${sdpa}`,
     noiseFloorRowSpeedNote: "Accuracy floor reference (no speed)",
-    ttNoiseFloorLine: (minS, maxS, fp32) => `BF16 Noise Floor: ${minS}–${maxS} nats (FP32 vs BF16: ${fp32})`
+    ttNoiseFloorLine: (minS, maxS, fp32) => `BF16 Noise Floor: ${minS}–${maxS} nats (FP32 vs BF16: ${fp32})`,
+    arTop3Title: "Top-3 Speculative c=1 Engines: AR vs Speculative (Baseline Headroom)",
+    arTop3Sub: (proto) =>
+      `Top 3 engines by speculative c=1 decode speed re-measured in pure non-speculative (AR) mode under identical conditions (${proto}) to highlight raw kernel headroom vs speculation gain`,
+    arTop3Pill: "AR vs Speculative (Top 3 c=1)",
+    arTop3LegendAr: "Non-speculative (AR · c=1)",
+    arTop3LegendSpec: "Speculative (Spec · c=1)",
+    arTop3ChartAria: (model) => `${model} top-3 speculative c=1 engines AR vs speculative comparison bar chart`,
+    arTop3YAxis: "c=1 Decode [tok/s]",
+    arTop3ThRank: "Rank",
+    arTop3ThEngine: "Engine",
+    arTop3ThSpecMode: "Spec Mode",
+    arTop3ThAr: "AR c=1 (tok/s)",
+    arTop3ThSpec: "Spec c=1 (tok/s)",
+    arTop3ThSpeedup: "Spec Speedup",
+    arTop3ThPrefill: "Prefill (tok/s)",
+    arTop3Skipped: "AR unsupported / skipped",
+    arTop3TtSpec: "Speculative (c=1):",
+    arTop3TtAr: "Non-speculative AR (c=1):",
+    arTop3TtSpeedup: "Spec Speedup:",
+    arTop3TtPrefill: "Prefill (Spec / AR):",
+    arTop3TtSkipReason: "Skip reason:",
+    mtaMtpBadge: (k) => `MTP K=${k}`,
+    mtaArBadge: "Non-speculative (AR)",
+    mtaThMeanAccept: "Mean Accept",
+    mtaTtMeanAccept: (val) => `Mean accept: ${val} tok/step`
   };
 
   const I18N = I18N_EN;
@@ -1054,7 +1079,7 @@
     const metricMeta = getMetricMeta();
     dom.profilesSectionHead.innerHTML = `
       <div class="section-head-text">
-        <h2 class="kv-section-title">${escapeHtml(I18N.profilesSectionTitle)}</h2>
+        <h2 class="kv-section-title">${escapeHtml(I18N.profilesSectionTitle(totalCount))}</h2>
         <span class="kv-section-sub">${escapeHtml(I18N.profilesSectionSub(visibleCount, totalCount))}</span>
       </div>
       <div class="section-metric-control">
@@ -2165,6 +2190,7 @@
     const p90Drop = offMode && bestMode ? computeLowerIsBetterDelta(bestMode.p90_ttft_ms, offMode.p90_ttft_ms) : null;
     const tpsGain = offMode && bestMode ? computeDelta(bestMode.total_throughput_tps, offMode.total_throughput_tps) : null;
 
+    const hasMeanAccept = modes.some((m) => Number.isFinite(m.mean_accept));
     const tableRowsHtml = modes
       .map((m) => {
         const meta = MULTI_TURN_MODE_META[m.id] || MULTI_TURN_MODE_META.cache_off;
@@ -2178,6 +2204,9 @@
           m.hit_rate_total_pct > 0
             ? `L1 ${formatNum(m.hit_rate_l1_pct, 1)} / L2 ${formatNum(m.hit_rate_l2_pct, 1)} / L3 ${formatNum(m.hit_rate_l3_pct, 1)}`
             : "0 / 0 / 0";
+        const acceptCell = hasMeanAccept
+          ? `<td class="tabular">${Number.isFinite(m.mean_accept) ? `${formatNum(m.mean_accept, 2)}×` : "—"}</td>`
+          : "";
 
         return `
           <tr>
@@ -2210,6 +2239,7 @@
             <td class="tabular">
               <span class="speedup-pill ${m.recompute_avoided_pct >= 70 ? "highlight" : ""}">${formatNum(m.recompute_avoided_pct, 1)}%</span>
             </td>
+            ${acceptCell}
           </tr>
         `;
       })
@@ -2238,6 +2268,12 @@
         : `<div class="chart-wrap">${buildMultiTurnParetoSvg(card, overlayIds)}</div>`;
     const overflowStr = formatNum(wl.overflow_ratio || 3.0, 1);
 
+    const mtpBadgeHtml = card.mtp_enabled
+      ? `<span class="meta-pill mono mta-mtp-pill">${escapeHtml(I18N.mtaMtpBadge(card.mtp_drafts || 2))}</span>`
+      : card.speculative_mode
+      ? `<span class="meta-pill mono">${escapeHtml(I18N.mtaArBadge)}</span>`
+      : "";
+
     return `
       <article class="profile-card multi-turn-agent-card" data-ax-card-id="${escapeHtml(card.id)}">
         <div class="card-header">
@@ -2246,6 +2282,7 @@
               <span class="gpu-badge ${escapeHtml(gpuCls)}">${escapeHtml(card.gpu_label)}</span>
               <span class="meta-pill mono">${escapeHtml(card.topology)}</span>
               <span class="meta-pill bench-pill">Multi-Turn Agent Workload</span>
+              ${mtpBadgeHtml}
             </div>
             <div class="model-line">
               <h2 class="model-name">${escapeHtml(card.model)}</h2>
@@ -2292,6 +2329,7 @@
                   <th>P90 TTFT</th>
                   <th>${escapeHtml(I18N.thHitRate)}</th>
                   <th>${escapeHtml(I18N.thRecomputeAvoided)}</th>
+                  ${hasMeanAccept ? `<th>${escapeHtml(I18N.mtaThMeanAccept)}</th>` : ""}
                 </tr>
               </thead>
               <tbody>
@@ -2411,6 +2449,7 @@
           <span>Hit: ${formatNum(mode.hit_rate_total_pct, 1)}% (L1 ${formatNum(mode.hit_rate_l1_pct, 1)} / L2 ${formatNum(mode.hit_rate_l2_pct, 1)} / L3 ${formatNum(mode.hit_rate_l3_pct, 1)})</span>
           <span>${escapeHtml(I18N.ttRecomputeAvoided(formatNum(mode.recompute_avoided_pct, 1)))}</span>
         </div>
+        ${Number.isFinite(mode.mean_accept) ? `<div class="tt-series-secondary tabular"><span>${escapeHtml(I18N.mtaTtMeanAccept(formatNum(mode.mean_accept, 2)))}</span></div>` : ""}
         ${compareRows}
       </div>
     `;
@@ -4623,6 +4662,267 @@
     });
   }
 
+  function buildArTop3ChartSvg(arCard) {
+    const entries = Array.isArray(arCard?.entries) ? arCard.entries : [];
+    if (!entries.length) return "";
+
+    const W = 760;
+    const H = 268;
+    const pad = { top: 34, right: 24, bottom: 48, left: 60 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const vals = [];
+    for (const e of entries) {
+      if (Number.isFinite(e.spec_c1_tok_s)) vals.push(e.spec_c1_tok_s);
+      if (Number.isFinite(e.ar_c1_tok_s)) vals.push(e.ar_c1_tok_s);
+    }
+    const maxRaw = Math.max(...vals, 10);
+    const yTicks = computeNiceTicks(maxRaw, 4);
+    const yMax = yTicks[yTicks.length - 1] || maxRaw * 1.15;
+    const yScale = (v) => pad.top + plotH - (Math.max(0, v) / yMax) * plotH;
+
+    const gridLines = yTicks
+      .map((t) => {
+        const y = yScale(t);
+        return `
+          <line class="grid-line" x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" />
+          <text class="axis-tick tabular" x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${formatInt(t)}</text>
+        `;
+      })
+      .join("");
+
+    const groupW = plotW / entries.length;
+    const barW = Math.min(54, Math.max(26, groupW * 0.24));
+    const barGap = Math.min(14, Math.max(6, groupW * 0.06));
+    const baseY = pad.top + plotH;
+
+    const groupsHtml = entries
+      .map((entry, idx) => {
+        const cx = pad.left + groupW * (idx + 0.5);
+        const arX = cx - barGap / 2 - barW;
+        const specX = cx + barGap / 2;
+        const meta = ENGINE_META[entry.id] || ENGINE_META.shelf;
+        const specColor = getCssVar(meta.colorVar) || "#38bdf8";
+
+        const hasAr = Number.isFinite(entry.ar_c1_tok_s) && entry.ar_c1_tok_s > 0;
+        const hasSpec = Number.isFinite(entry.spec_c1_tok_s) && entry.spec_c1_tok_s > 0;
+        const arY = hasAr ? yScale(entry.ar_c1_tok_s) : baseY;
+        const specY = hasSpec ? yScale(entry.spec_c1_tok_s) : baseY;
+        const arH = Math.max(0, baseY - arY);
+        const specH = Math.max(0, baseY - specY);
+
+        const arBar = hasAr
+          ? `
+            <rect class="ar-top3-bar-ar" x="${arX.toFixed(1)}" y="${arY.toFixed(1)}" width="${barW.toFixed(1)}" height="${arH.toFixed(1)}" rx="4" />
+            <text class="bar-val-label tabular" x="${(arX + barW / 2).toFixed(1)}" y="${Math.max(pad.top - 4, arY - 6).toFixed(1)}" text-anchor="middle">${formatNum(entry.ar_c1_tok_s, 1)}</text>
+          `
+          : `
+            <text class="axis-tick" x="${(arX + barW / 2).toFixed(1)}" y="${(baseY - 8).toFixed(1)}" text-anchor="middle">—</text>
+          `;
+
+        const specBar = hasSpec
+          ? `
+            <rect class="ar-top3-bar-spec" x="${specX.toFixed(1)}" y="${specY.toFixed(1)}" width="${barW.toFixed(1)}" height="${specH.toFixed(1)}" rx="4" fill="${escapeHtml(specColor)}" />
+            <text class="bar-val-label tabular" x="${(specX + barW / 2).toFixed(1)}" y="${Math.max(pad.top - 4, specY - 6).toFixed(1)}" text-anchor="middle">${formatNum(entry.spec_c1_tok_s, 1)}</text>
+          `
+          : "";
+
+        const topY = Math.min(hasAr ? arY : baseY, hasSpec ? specY : baseY);
+        const badgeY = Math.max(15, topY - 22);
+        const speedupLabel = Number.isFinite(entry.spec_speedup)
+          ? `${formatNum(entry.spec_speedup, 2)}×`
+          : hasAr
+          ? ""
+          : "N/A";
+        const badgeHtml = speedupLabel
+          ? `<text class="bar-val-label tabular" x="${cx.toFixed(1)}" y="${badgeY.toFixed(1)}" text-anchor="middle" fill="${escapeHtml(specColor)}" font-weight="700">${escapeHtml(speedupLabel)}</text>`
+          : "";
+
+        const nameLabel = `#${entry.rank || idx + 1} ${entry.name || entry.engine || entry.id}`;
+        const modeLabel = entry.speculative_mode || "";
+
+        return `
+          <g class="ar-top3-group">
+            ${arBar}
+            ${specBar}
+            ${badgeHtml}
+            <text class="axis-tick" x="${cx.toFixed(1)}" y="${(baseY + 18).toFixed(1)}" text-anchor="middle" font-weight="600">${escapeHtml(nameLabel)}</text>
+            <text class="axis-tick" x="${cx.toFixed(1)}" y="${(baseY + 34).toFixed(1)}" text-anchor="middle" opacity="0.75">${escapeHtml(modeLabel)}</text>
+            <rect class="ar-top3-hit" data-ar-top3-id="${escapeHtml(entry.id)}" x="${(pad.left + groupW * idx).toFixed(1)}" y="${pad.top}" width="${groupW.toFixed(1)}" height="${plotH + 38}" rx="6" />
+          </g>
+        `;
+      })
+      .join("");
+
+    return `
+      <svg class="ar-top3-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(I18N.arTop3ChartAria(arCard.model || "Qwen4-35B-A3B"))}">
+        ${gridLines}
+        <line class="axis-line" x1="${pad.left}" y1="${baseY}" x2="${W - pad.right}" y2="${baseY}" />
+        <text class="axis-label" x="16" y="${(pad.top + plotH / 2).toFixed(1)}" transform="rotate(-90 16 ${(pad.top + plotH / 2).toFixed(1)})" text-anchor="middle">${escapeHtml(I18N.arTop3YAxis)}</text>
+        ${groupsHtml}
+      </svg>
+    `;
+  }
+
+  function renderArTop3Card(baseSnap, filterItem) {
+    const arCard = baseSnap?.ar_top3_c1;
+    if (!arCard || typeof arCard !== "object") return "";
+    if (!filterItem(arCard)) return "";
+    const entries = Array.isArray(arCard.entries) ? arCard.entries : [];
+    if (!entries.length) return "";
+
+    const gpuCls = `gpu-${arCard.gpu_count || 1}`;
+    const protoLabel = arCard.protocol || "pp2048->tg1024";
+    const rowsHtml = entries
+      .map((entry, idx) => {
+        const hasAr = Number.isFinite(entry.ar_c1_tok_s);
+        const hasSpec = Number.isFinite(entry.spec_c1_tok_s);
+        const speedupHtml = Number.isFinite(entry.spec_speedup)
+          ? `<span class="ar-top3-speedup-pill tabular">${formatNum(entry.spec_speedup, 2)}×</span>`
+          : `<span class="ar-top3-skip-note">${escapeHtml(I18N.arTop3Skipped)}</span>`;
+        const prefillStr = Number.isFinite(entry.ar_prefill_tok_s)
+          ? `${formatInt(entry.ar_prefill_tok_s)}`
+          : Number.isFinite(entry.prefill_tok_s)
+          ? `${formatInt(entry.prefill_tok_s)}`
+          : "—";
+        return `
+          <tr>
+            <td class="tabular">#${entry.rank || idx + 1}</td>
+            <td>
+              <span class="kv-tier-name-cell">
+                ${renderEngineSwatch(entry.id)}
+                <span>${escapeHtml(entry.name || entry.engine || entry.id)}</span>
+              </span>
+            </td>
+            <td class="mono">${escapeHtml(entry.speculative_mode || "—")}</td>
+            <td class="tabular">${hasAr ? formatNum(entry.ar_c1_tok_s, 1) : "—"}</td>
+            <td class="tabular">${hasSpec ? formatNum(entry.spec_c1_tok_s, 1) : "—"}</td>
+            <td class="tabular">${speedupHtml}</td>
+            <td class="tabular">${escapeHtml(prefillStr)}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    return `
+      <article class="profile-card ar-top3-card" data-ar-top3-card-id="${escapeHtml(arCard.id || "ar-top3-c1")}">
+        <div class="card-header">
+          <div class="card-header-main">
+            <div class="badge-row">
+              <span class="gpu-badge ${escapeHtml(gpuCls)}">${escapeHtml(arCard.gpu_label || "1× R9700")}</span>
+              <span class="meta-pill bench-pill">${escapeHtml(I18N.arTop3Pill)}</span>
+              <span class="meta-pill mono">${escapeHtml(protoLabel)}</span>
+            </div>
+            <div class="model-line">
+              <h3 class="model-name">${escapeHtml(I18N.arTop3Title)}</h3>
+              <span class="quant-meta">${escapeHtml(I18N.arTop3Sub(protoLabel))}</span>
+            </div>
+          </div>
+        </div>
+        <div class="ar-top3-legend">
+          <span class="ar-top3-legend-item">
+            <span class="ar-top3-swatch ar-top3-swatch-ar" aria-hidden="true"></span>
+            <span>${escapeHtml(I18N.arTop3LegendAr)}</span>
+          </span>
+          <span class="ar-top3-legend-item">
+            <span class="ar-top3-swatch ar-top3-swatch-spec" aria-hidden="true"></span>
+            <span>${escapeHtml(I18N.arTop3LegendSpec)}</span>
+          </span>
+        </div>
+        <div class="ar-top3-chart-wrap">
+          ${buildArTop3ChartSvg(arCard)}
+        </div>
+        <div class="kv-table-scroll">
+          <table class="kv-tier-table">
+            <thead>
+              <tr>
+                <th>${escapeHtml(I18N.arTop3ThRank)}</th>
+                <th>${escapeHtml(I18N.arTop3ThEngine)}</th>
+                <th>${escapeHtml(I18N.arTop3ThSpecMode)}</th>
+                <th>${escapeHtml(I18N.arTop3ThAr)}</th>
+                <th>${escapeHtml(I18N.arTop3ThSpec)}</th>
+                <th>${escapeHtml(I18N.arTop3ThSpeedup)}</th>
+                <th>${escapeHtml(I18N.arTop3ThPrefill)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      </article>
+    `;
+  }
+
+  function showArTop3Tooltip(entryId, clientX, clientY) {
+    const baseSnap = state.snapshotsById.get(state.baseSnapshotId);
+    const arCard = baseSnap?.ar_top3_c1;
+    const entry = (arCard?.entries || []).find((e) => e.id === entryId);
+    if (!arCard || !entry) return;
+
+    const meta = ENGINE_META[entry.id] || ENGINE_META.shelf;
+    const hasAr = Number.isFinite(entry.ar_c1_tok_s);
+    const hasSpec = Number.isFinite(entry.spec_c1_tok_s);
+    const gainText =
+      hasAr && hasSpec
+        ? ` (+${formatNum(entry.spec_c1_tok_s - entry.ar_c1_tok_s, 1)} tok/s)`
+        : "";
+    const prefillSpec = Number.isFinite(entry.prefill_tok_s) ? `${formatInt(entry.prefill_tok_s)}` : "—";
+    const prefillAr = Number.isFinite(entry.ar_prefill_tok_s) ? `${formatInt(entry.ar_prefill_tok_s)}` : "—";
+
+    dom.tooltip.innerHTML = `
+      <div class="tt-header">
+        <span class="tt-title">#${entry.rank || ""} ${escapeHtml(entry.name || entry.engine || entry.id)}</span>
+        <span class="tt-c-badge">${escapeHtml(entry.speculative_mode || "c=1")}</span>
+      </div>
+      <div class="tt-series-block">
+        <div class="tt-series-main">
+          <span class="tt-series-name">
+            <span class="kv-tier-dot" style="background: var(${meta.colorVar});"></span>
+            <span>${escapeHtml(I18N.arTop3TtSpec)}</span>
+          </span>
+          <span class="tt-series-val tabular">${hasSpec ? `${formatNum(entry.spec_c1_tok_s, 1)} tok/s` : "—"}</span>
+        </div>
+        <div class="tt-series-secondary tabular">
+          <span>${escapeHtml(I18N.arTop3TtAr)}</span>
+          <span>${hasAr ? `${formatNum(entry.ar_c1_tok_s, 1)} tok/s` : escapeHtml(I18N.arTop3Skipped)}</span>
+        </div>
+        ${Number.isFinite(entry.spec_speedup) ? `
+          <div class="tt-series-secondary tabular">
+            <span>${escapeHtml(I18N.arTop3TtSpeedup)}</span>
+            <span>${formatNum(entry.spec_speedup, 2)}×${escapeHtml(gainText)}</span>
+          </div>
+        ` : ""}
+        <div class="tt-series-secondary tabular">
+          <span>${escapeHtml(I18N.arTop3TtPrefill)}</span>
+          <span>${escapeHtml(prefillSpec)} / ${escapeHtml(prefillAr)} tok/s</span>
+        </div>
+        ${entry.skip_reason ? `
+          <div class="tt-series-secondary">
+            <span>${escapeHtml(I18N.arTop3TtSkipReason)} ${escapeHtml(entry.skip_reason)}</span>
+          </div>
+        ` : ""}
+      </div>
+    `;
+
+    dom.tooltip.hidden = false;
+    const ttRect = dom.tooltip.getBoundingClientRect();
+    const margin = 14;
+    let left = clientX + 16;
+    let top = clientY - 24;
+    if (left + ttRect.width + margin > window.innerWidth) {
+      left = clientX - ttRect.width - 16;
+    }
+    if (top + ttRect.height + margin > window.innerHeight) {
+      top = window.innerHeight - ttRect.height - margin;
+    }
+    if (top < margin) top = margin;
+    if (left < margin) left = margin;
+    dom.tooltip.style.left = `${left}px`;
+    dom.tooltip.style.top = `${top}px`;
+  }
+
   function renderEngineCompareSection(baseSnap, overlayIds) {
     syncEngineCompareDetailsState();
     const filterItem = (item) => {
@@ -4632,10 +4932,11 @@
     };
 
     const engCards = (baseSnap?.engine_compare || []).filter(filterItem);
+    const arTop3Html = renderArTop3Card(baseSnap, filterItem);
     const kvAccCards = (baseSnap?.kv_quant_accuracy || []).filter(filterItem);
     const pleAccCards = (baseSnap?.ple_quant_accuracy || []).filter(filterItem);
 
-    if (!engCards.length && !kvAccCards.length && !pleAccCards.length) {
+    if (!engCards.length && !arTop3Html && !kvAccCards.length && !pleAccCards.length) {
       dom.engineCompareSection.hidden = true;
       dom.engineCompareSection.innerHTML = "";
       return;
@@ -4655,6 +4956,7 @@
         </div>
       </div>
       ${engCards.map((c) => renderEngineCompareCard(c, overlayIds)).join("")}
+      ${arTop3Html}
       ${kvAccCards.map((c) => renderKvQuantAccuracyCard(c, overlayIds)).join("")}
       ${pleAccCards.map((c) => renderPleQuantAccuracyCard(c, overlayIds)).join("")}
     `;
@@ -5764,6 +6066,16 @@
     });
 
     dom.engineCompareSection.addEventListener("mousemove", (e) => {
+      const arTop3Hit = e.target.closest(".ar-top3-hit[data-ar-top3-id]");
+      if (arTop3Hit) {
+        state.tooltipPinned = false;
+        document.querySelectorAll(".chart-crosshair.visible").forEach((el) => {
+          el.classList.remove("visible");
+        });
+        showArTop3Tooltip(arTop3Hit.dataset.arTop3Id, e.clientX, e.clientY);
+        return;
+      }
+
       const prefillBar = e.target.closest(".eng-prefill-hit[data-eng-prefill-card]");
       if (prefillBar) {
         state.tooltipPinned = false;
