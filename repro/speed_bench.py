@@ -1,10 +1,10 @@
 """Common speed benchmark client (Option B code workload: think<=512 + code>=512 on pp2048->tg1024).
 
 Uses Python standard library HTTP streaming (OpenAI-compatible /v1/chat/completions) across all
-7 R9700 benchmark series (shelf, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire).
+9 R9700 benchmark series (shelf, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire, tensorfold, rad).
 
 Key protocol rules:
-- ``concurrency_sweep`` (pp2048 -> tg1024): Option B (thinking ON, unified ``reasoning_effort="high"``
+- ``concurrency_sweep`` (pp2048 -> tg1024): Option B (except RAD v0.77.2, which disables thinking; other engines use ``reasoning_effort="high"``
   and 512-token thinking budget via each engine's native parameter -> <=512 think + >=512 real code).
 - ``ctx_sweep`` (2Ki / 16Ki / 128Ki, tg128): ``chat_template_kwargs={"enable_thinking": False}``
   so short 128-token context-scaling decode generates pure code without consuming the budget in ``<think>``.
@@ -325,7 +325,9 @@ def build_engine_request_extra_body(
         (with ``max_tokens=1024`` -> ``resolve_thinking_budget`` yields 511 think + 1 ``</think>`` + 512 answer)
       * ``llama.cpp``, ``radiance``, ``strata_balanced``, ``strata_gsq_rco``: ``reasoning_budget_tokens=512``
       * ``hipfire``: ``max_think_tokens=512``
-      * ``yasakani``: ``thinking_budget=512``
+      * ``yasakani``, ``tensorfold``: ``thinking_budget=512``
+      * ``rad``: upstream lacks server-side thinking budget, so sends ``chat_template_kwargs={"enable_thinking": False}``
+        to ensure real code output within 1,024 tokens rather than unbounded ``<think>`` truncation.
     """
     if not enable_thinking:
         body: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
@@ -353,10 +355,14 @@ def build_engine_request_extra_body(
             "reasoning_effort": effort,
             "max_think_tokens": budget,
         }
-    if engine == "yasakani":
+    if engine in ("yasakani", "tensorfold"):
         return {
             "reasoning_effort": effort,
             "thinking_budget": budget,
+        }
+    if engine == "rad":
+        return {
+            "chat_template_kwargs": {"enable_thinking": False},
         }
     raise ValueError(f"Unknown engine for Option B request payload: {engine!r}")
 
@@ -949,6 +955,8 @@ def run_openai_speed_matrix(
     request_fn: Callable[..., RequestTiming] = send_openai_streaming_request,
 ) -> dict[str, Any]:
     """Run full Option B code-workload speed matrix: ctx sweep (tg128, non-thinking) + concurrency sweep (pp2048 -> tg1024, think<=512)."""
+    conc_thinking = engine != "rad"
+    ctx_enable_thinking = ctx_enable_thinking and conc_thinking
     effective_ctx_output_tokens = output_tokens if ctx_output_tokens is None else ctx_output_tokens
 
     def _run_ctx_request(prompt_toks: int, out_toks: int, seed_offset: int, timeout_sec: float = 480.0) -> RequestTiming:
@@ -1143,7 +1151,7 @@ def run_openai_speed_matrix(
                         request_fn=request_fn,
                         ignore_eos=ignore_eos,
                         engine=engine,
-                        enable_thinking=True,
+                        enable_thinking=conc_thinking,
                         thinking_budget_tokens=thinking_budget_tokens,
                         reasoning_effort=reasoning_effort,
                     )
@@ -1172,7 +1180,7 @@ def run_openai_speed_matrix(
                         request_fn=request_fn,
                         ignore_eos=ignore_eos,
                         engine=engine,
-                        enable_thinking=True,
+                        enable_thinking=conc_thinking,
                         thinking_budget_tokens=thinking_budget_tokens,
                         reasoning_effort=reasoning_effort,
                     )
@@ -1269,8 +1277,9 @@ def run_openai_speed_matrix(
         "output_tokens": output_tokens,
         "ctx_output_tokens": effective_ctx_output_tokens,
         "concurrency_prompt_tokens": concurrency_prompt_tokens,
-        "thinking_budget_tokens": thinking_budget_tokens,
-        "reasoning_effort": reasoning_effort,
+        "concurrency_sweep_enable_thinking": conc_thinking,
+        "thinking_budget_tokens": thinking_budget_tokens if conc_thinking else None,
+        "reasoning_effort": reasoning_effort if conc_thinking else None,
         "ctx_sweep_enable_thinking": bool(ctx_enable_thinking),
         "min_user_decode_tps": min_user_decode_tps,
         "ignore_eos": bool(ignore_eos),

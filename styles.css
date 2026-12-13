@@ -43,7 +43,7 @@
   --ax-l2: #38bdf8;
   --ax-l3: #e879f9;
 
-  /* Cross-Engine comparison palette (7 distinct series, colorblind-friendly) */
+  /* Cross-Engine comparison palette (9 distinct series, colorblind-friendly) */
   --eng-shelf: #38bdf8;
   --eng-llama: #fbbf24;
   --eng-radiance: #34d399;
@@ -51,6 +51,8 @@
   --eng-strata-gsq: #818cf8;
   --eng-yasakani: #fb7185;
   --eng-hipfire: #a3e635;
+  --eng-tensorfold: #fb923c;
+  --eng-rad: #2dd4bf;
 
   --delta-pos: #34d399;
   --delta-pos-bg: rgba(52, 211, 153, 0.12);
@@ -128,6 +130,8 @@ html[data-theme="light"] {
   --eng-strata-gsq: #4f46e5;
   --eng-yasakani: #e11d48;
   --eng-hipfire: #65a30d;
+  --eng-tensorfold: #ea580c;
+  --eng-rad: #0d9488;
 
   --delta-pos: #059669;
   --delta-pos-bg: rgba(5, 150, 105, 0.1);
@@ -1781,6 +1785,18 @@ body {
   width: 11px;
   height: 11px;
   clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+
+.eng-swatch.shape-pentagon {
+  width: 10px;
+  height: 10px;
+  clip-path: polygon(50% 0%, 100% 38%, 81% 100%, 19% 100%, 0% 38%);
+}
+
+.eng-swatch.shape-plus {
+  width: 10px;
+  height: 10px;
+  clip-path: polygon(34% 0%, 66% 0%, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0% 66%, 0% 34%, 34% 34%);
 }
 
 .cmd-details {

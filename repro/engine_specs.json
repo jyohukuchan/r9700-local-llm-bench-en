@@ -45,7 +45,10 @@
         "131072": 1
       },
       "coding_tasks_count": 16,
-      "code_output_gate": true
+      "code_output_gate": true,
+      "thinking_exceptions": {
+        "rad": "RAD v0.77.2 does not support thinking_budget. Concurrency and AR use enable_thinking=False without reasoning_effort."
+      }
     },
     "accuracy": {
       "metric": "FP64 full-vocab KL(softmax(ref_bf16) || softmax(cand)) + Top-1 agreement",
@@ -97,7 +100,10 @@
       },
       "option_b_payload": {
         "reasoning_effort": "high",
-        "reserve_answer_tokens": true,
+        "reasoning_budget_tokens": 512,
+        "reasoning_close_mode": "hard",
+        "answer_reserve_tokens": 512,
+        "presence_penalty": 0.0,
         "ignore_eos": true
       },
       "default_kv_dtype": "rotg4:k4v4",
@@ -450,6 +456,113 @@
         "q8"
       ],
       "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 HIPFIRE_HOME=\"$WORKDIR/hipfire_home\" HIPFIRE_KV_MODE=\"$KV_DTYPE\" HIPFIRE_PLE_FORMAT=\"$PLE_FORMAT\" \"$HIPFIRE_SRC/target/release/examples/qwen4_dump_logits\" --model \"$HIPFIRE_MODEL_HFQ\" --cases \"$REPRO_DIR/cases.json\" --out-dir \"$OUT_DIR\" --chunk-size 512 --max-seq 16384"
+    },
+    "tensorfold": {
+      "display_name": "TensorFold (TFQ v6)",
+      "repo_url": "https://github.com/ashhart/TensorFold",
+      "branch": "main",
+      "commit_sha": "0037d8f394d305d166925b93281a12d14f0d0d53",
+      "commit_short": "0037d8f39",
+      "quant_format": "TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+      "hf_repo": "https://huggingface.co/TensorFold/Qwen4-35B-A3B-TFQ-4.05",
+      "hf_revision": "00db803b63c0",
+      "hf_files": [
+        "model-nonmoe-00001-of-00006.safetensors",
+        "model-nonmoe-00002-of-00006.safetensors",
+        "model-nonmoe-00003-of-00006.safetensors",
+        "model-nonmoe-00004-of-00006.safetensors",
+        "model-nonmoe-00005-of-00006.safetensors",
+        "model-nonmoe-00006-of-00006.safetensors",
+        "model.safetensors.index.json",
+        "moe_L00.tffp6 .. moe_L39.tffp6",
+        "config.json",
+        "tiktoken.model",
+        "tokenizer_config.json"
+      ],
+      "patches": [],
+      "configs": [],
+      "logits_tool": "repro/tools/tensorfold_hip_dump_logits.zig",
+      "build_commands": [
+        "(cd \"$TENSORFOLD_SRC\" && unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\" zig build -Dgpu=gfx1201 -Dhipcc=\"$ROCM_PATH/bin/hipcc\")",
+        "mkdir -p \"$TENSORFOLD_SRC/zig-out/native-hip/share/tensorfold/tokenizers/qwen4-ultra\" && cp \"$QWEN4_TOK_DIR/tokenizer.json\" \"$QWEN4_TOK_DIR/chat_template.jinja\" \"$TENSORFOLD_SRC/zig-out/native-hip/share/tensorfold/tokenizers/qwen4-ultra/\"",
+        "(set -eo pipefail; unset HSA_OVERRIDE_GFX_VERSION; export ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\"; src=$(mktemp -d); trap 'rm -rf -- \"$src\"' EXIT; git -C \"$TENSORFOLD_SRC\" archive HEAD | tar -x -C \"$src\"; cd \"$src\"; cp \"$REPRO_DIR/tools/tensorfold_hip_dump_logits.zig\" zig/tests/flashnext_hip/main.zig; zig build tf-flashnext-hip-test -Dhip=true -Dhip-arch=gfx1201 -Dhipcc=\"$ROCM_PATH/bin/hipcc\" -Doptimize=ReleaseFast; cp zig-out/bin/tf-flashnext-hip-test \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold_hip_dump_logits\")"
+      ],
+      "speed_server_commands": {
+        "concurrency_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native\" serve \"$TENSORFOLD_MODEL_DIR\" --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 3456 --parallel 16 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter \"$DRAFT_QWEN4_DF2\"",
+        "ctx_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native\" serve \"$TENSORFOLD_MODEL_DIR\" --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 131072 --parallel 1 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter \"$DRAFT_QWEN4_DF2\""
+      },
+      "option_b_payload": {
+        "reasoning_effort": "high",
+        "thinking_budget": 512,
+        "ignore_eos": true
+      },
+      "default_kv_dtype": "bf16",
+      "uncompressed_kv_dtype": "bf16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "bf16"
+      ],
+      "kv_bytes_per_token": {
+        "bf16": 20480.0
+      },
+      "ple_baseline_format": "fp8",
+      "ple_sweep_formats": [
+        "fp8"
+      ],
+      "kld_command_template": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold_hip_dump_logits\" --model \"$TENSORFOLD_MODEL_DIR\" --cases-spec \"$CASES_TSV\" --chunk 256 --sub-chunk 64 --capacity 16384"
+    },
+    "rad": {
+      "display_name": "RAD (EXL3-INT8)",
+      "repo_url": "https://github.com/metaspartan/RAD",
+      "branch": "main",
+      "commit_sha": "cdcd41ee3b0ce550c263ec07daabe88e177f4413",
+      "commit_short": "cdcd41ee3",
+      "quant_format": "EXL3-INT8 4bpw Hybrid HC + PLE-Ngram4",
+      "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+      "hf_revision": "4bpw",
+      "hf_files": [
+        "model-00001-of-00003.safetensors",
+        "model-00002-of-00003.safetensors",
+        "model-00003-of-00003.safetensors",
+        "ngram_manifest.json",
+        "table_0000..0015.safetensors"
+      ],
+      "patches": [],
+      "configs": [],
+      "logits_tool": "repro/tools/rad_qwen4_dump_logits.rs",
+      "build_commands": [
+        "(cd \"$RAD_SRC\" && ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\" ROCM_PATH=\"$ROCM_PATH\" RAD_ARCH=gfx1201 RAD_JOBS=16 bash kernels/rocm/build.sh)",
+        "(set -eo pipefail; unset HSA_OVERRIDE_GFX_VERSION; export ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\"; src=$(mktemp -d); trap 'rm -rf -- \"$src\"' EXIT; git -C \"$RAD_SRC\" archive HEAD | tar -x -C \"$src\"; cd \"$src\"; cp \"$RAD_SRC/kernels/rocm/librad_ops.so\" kernels/rocm/; cp \"$REPRO_DIR/tools/rad_qwen4_dump_logits.rs\" crates/rad-core/examples/; CARGO_TARGET_DIR=\"$RAD_SRC/target\" ROCM_PATH=\"$ROCM_PATH\" RAD_BACKEND=rocm RUSTFLAGS=\"-C link-arg=-Wl,-rpath,$ROCM_PATH/lib\" cargo build --release --locked -p rad-serve --bin rad -p rad-core --example rad_qwen4_dump_logits -j 16)"
+      ],
+      "speed_server_commands": {
+        "concurrency_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$RAD_SRC/kernels/rocm:$ROCM_PATH/lib\" RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 \"$RAD_SRC/target/release/rad\" serve -m \"$MODEL_DIR\" --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 4096 --max-seqs 16 --dflash2 \"$DRAFT_QWEN4_DF2\"",
+        "ctx_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$RAD_SRC/kernels/rocm:$ROCM_PATH/lib\" RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 \"$RAD_SRC/target/release/rad\" serve -m \"$MODEL_DIR\" --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 135168 --max-seqs 1 --dflash2 \"$DRAFT_QWEN4_DF2\""
+      },
+      "option_b_payload": {
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "ignore_eos": true
+      },
+      "default_kv_dtype": "tq4",
+      "uncompressed_kv_dtype": "f16",
+      "uncompressed_kv_bits": 16,
+      "kv_sweep_dtypes": [
+        "f16",
+        "tq4",
+        "tq3"
+      ],
+      "kv_bytes_per_token": {
+        "f16": 20480.0,
+        "tq4": 5920.0,
+        "tq3": 4640.0
+      },
+      "ple_baseline_format": "ngram4",
+      "ple_sweep_formats": [
+        "ngram4"
+      ],
+      "kld_command_template": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$RAD_SRC/kernels/rocm:$ROCM_PATH/lib\" RAD_KV_CACHE=\"$KV_DTYPE\" RAD_HC_Q8=1 RAD_SCREEN_LM_HEAD=0 RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 \"$RAD_SRC/target/release/examples/rad_qwen4_dump_logits\" --model \"$MODEL_DIR\" --cases \"$REPRO_DIR/cases.json\" --out-dir \"$OUT_DIR\" --max-ctx 16384 --q8",
+      "thinking_note": "RAD v0.77.2 does not support thinking_budget. Concurrency and AR use enable_thinking=False without reasoning_effort."
     }
   },
   "section2_profiles": {
@@ -472,7 +585,8 @@
       },
       "DRAFT_QWEN4_DF2": {
         "upstream": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2",
-        "note": "Not redistributed. Users must review upstream terms and quantize locally."
+        "license": "Apache-2.0",
+        "note": "Upstream RadixArk/Qwen4-35B-A3B-Dflash2 is licensed under Apache-2.0 (verified on 2026-12-07). Not redistributed; obtain from upstream and quantize locally."
       },
       "MODEL_QWEN38_FLASH_NEXT": {
         "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",

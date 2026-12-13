@@ -192,8 +192,12 @@ def cmd_print_cmd(args: argparse.Namespace) -> int:
 
 def cmd_speed(args: argparse.Namespace) -> int:
     spec = ENGINE_SPECS[args.engine]
-    conc_levels = _parse_int_csv(args.concurrency)
+    conc_levels = () if args.concurrency.strip().lower() in ("skip", "none") else _parse_int_csv(args.concurrency)
     ctx_lengths = _parse_context_csv(args.contexts)
+    if not conc_levels and not ctx_lengths:
+        raise ValueError("Select at least one sweep")
+    if args.engine in ("tensorfold", "rad") and conc_levels and ctx_lengths:
+        raise ValueError("Use separate server profiles: --contexts none, then --concurrency none")
     max_conc = args.max_concurrency if args.max_concurrency is not None else spec.max_concurrency
     ignore_eos = spec.supports_ignore_eos if args.ignore_eos is None else bool(args.ignore_eos)
     min_tps: float | None = None if args.min_user_tps <= 0 else float(args.min_user_tps)
@@ -345,7 +349,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_speed.add_argument(
         "--concurrency",
         default=",".join(str(c) for c in CONCURRENCY_LEVELS),
-        help="Comma-separated concurrency levels (default: 1,2,4,8,16)",
+        help="Comma-separated concurrency levels or none (default: 1,2,4,8,16)",
     )
     sp_speed.add_argument(
         "--contexts",
@@ -380,7 +384,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("psqual", "raw_f32", "strata_bin", "radiance_kld_out"),
         required=True,
     )
-    sp_kld.add_argument("--dump-manifest", default=None, help="Optional dump manifest JSON (for yasakani/hipfire)")
+    sp_kld.add_argument("--dump-manifest", default=None, help="Optional dump manifest JSON (for yasakani/hipfire/rad)")
     sp_kld.add_argument("--radiance-ref-json", default=None, help="Path to radiance kld.json (for radiance_kld_out)")
     sp_kld.add_argument("--extraction-method", default=None)
     sp_kld.add_argument("--out", default=None, help="Optional JSON output file path")

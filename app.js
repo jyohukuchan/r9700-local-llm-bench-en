@@ -124,7 +124,7 @@
     engParetoFrontier: "Pareto Frontier",
     engParetoOptimal: "Pareto Optimal",
     refBadge: (r) => `Ref: ${r}`,
-    engCardTitle: (model, n) => `${model} — ${n} Configurations (6 Engines)`,
+    engCardTitle: (model, n, engCount = Math.max(1, n - 1)) => `${model} — ${n} Configurations (${engCount} Engines)`,
     shelfTotalCallout: "shelf Total Throughput (c=16)",
     shelfPerUserCallout: "shelf Per-user (c=1)",
     engSummaryClosed: (n) => `Show engine summary table (${n} configs)`,
@@ -263,13 +263,14 @@
     noiseFloorRowSub: (fp32, c256, sdpa) => `FP32: ${fp32} · chunk256: ${c256} · SDPA: ${sdpa}`,
     noiseFloorRowSpeedNote: "Accuracy floor reference (no speed)",
     ttNoiseFloorLine: (minS, maxS, fp32) => `BF16 Noise Floor: ${minS}–${maxS} nats (FP32 vs BF16: ${fp32})`,
-    arTop3Title: "Top-3 Speculative c=1 Engines: AR vs Speculative (Baseline Headroom)",
+    radThinkingNote: "RAD v0.77.2 does not support thinking_budget. For concurrency and autoregressive (AR) tests, only RAD used enable_thinking=False. The other configurations allowed up to 512 reasoning tokens. This difference affects the generated content and limits direct speed comparisons. All long-context tests disabled thinking.",
+    arTop3Title: "Autoregressive vs. speculative decoding",
     arTop3Sub: (proto) =>
-      `Top 3 engines by speculative c=1 decode speed re-measured in pure non-speculative (AR) mode under identical conditions (${proto}) to highlight raw kernel headroom vs speculation gain`,
-    arTop3Pill: "AR vs Speculative (Top 3 c=1)",
+      `Each engine was measured with and without speculation (${proto}). Ranks reflect speculative decode speed among the engines in this table.`,
+    arTop3Pill: "AR vs Speculative (c=1)",
     arTop3LegendAr: "Non-speculative (AR · c=1)",
     arTop3LegendSpec: "Speculative (Spec · c=1)",
-    arTop3ChartAria: (model) => `${model} top-3 speculative c=1 engines AR vs speculative comparison bar chart`,
+    arTop3ChartAria: (model) => `${model} AR vs. speculative decoding at c=1`,
     arTop3YAxis: "c=1 Decode [tok/s]",
     arTop3ThRank: "Rank",
     arTop3ThEngine: "Engine",
@@ -380,7 +381,9 @@
     strata: { colorVar: "--eng-strata", shape: "triangle", name: "Strata (Balanced)" },
     strata_gsq_rco: { colorVar: "--eng-strata-gsq", shape: "inv-triangle", name: "Strata (GSQ-RCO)" },
     yasakani: { colorVar: "--eng-yasakani", shape: "hex", name: "YASAKANI" },
-    hipfire: { colorVar: "--eng-hipfire", shape: "star", name: "hipfire" }
+    hipfire: { colorVar: "--eng-hipfire", shape: "star", name: "hipfire" },
+    tensorfold: { colorVar: "--eng-tensorfold", shape: "pentagon", name: "TensorFold" },
+    rad: { colorVar: "--eng-rad", shape: "plus", name: "RAD (EXL3-INT8)" }
   };
 
   const KV_ACC_CHART_ENGINE_ORDER = [
@@ -390,7 +393,9 @@
     "llama_cpp",
     "strata",
     "strata_gsq_rco",
-    "hipfire"
+    "hipfire",
+    "tensorfold",
+    "rad"
   ];
   const KV_ACC_DEFAULT_CHART_ENGINES = ["shelf", "radiance", "yasakani"];
   const KV_ACC_CHART_ENGINES_STORAGE_KEY = "shelf-bench-kv-chart-engines-v1";
@@ -1254,6 +1259,33 @@
       const h = r * 1.22;
       const w = r * 1.18;
       const pts = `${x},${y - h} ${x + w},${y + h * 0.78} ${x - w},${y + h * 0.78}`;
+      return `<polygon points="${pts}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" />`;
+    }
+    if (shape === "pentagon") {
+      const pr = r * 1.22;
+      const pts = [0, 1, 2, 3, 4].map((i) => {
+        const ang = (-90 + i * 72) * (Math.PI / 180);
+        return `${(x + pr * Math.cos(ang)).toFixed(1)},${(y + pr * Math.sin(ang)).toFixed(1)}`;
+      }).join(" ");
+      return `<polygon points="${pts}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" />`;
+    }
+    if (shape === "plus") {
+      const a = r * 1.22;
+      const b = r * 0.44;
+      const pts = [
+        `${x - b},${y - a}`,
+        `${x + b},${y - a}`,
+        `${x + b},${y - b}`,
+        `${x + a},${y - b}`,
+        `${x + a},${y + b}`,
+        `${x + b},${y + b}`,
+        `${x + b},${y + a}`,
+        `${x - b},${y + a}`,
+        `${x - b},${y + b}`,
+        `${x - a},${y + b}`,
+        `${x - a},${y - b}`,
+        `${x - b},${y - b}`
+      ].join(" ");
       return `<polygon points="${pts}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" />`;
     }
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" />`;
@@ -3803,9 +3835,10 @@
               ${nf ? `<a class="meta-pill noise-floor-pill" href="#bf16-noise-floor-methodology" title="${escapeHtml(nf.tooltipText)}">${escapeHtml(I18N.noiseFloorBadge(nf.bandMinShort, nf.bandMaxShort))}</a>` : ""}
             </div>
             <div class="model-line">
-              <h2 class="model-name">${escapeHtml(I18N.engCardTitle(card.model, allEngines.length))}</h2>
+              <h2 class="model-name">${escapeHtml(I18N.engCardTitle(card.model, allEngines.length, new Set(allEngines.map((e) => (e.id === "strata_gsq_rco" ? "strata" : e.id))).size))}</h2>
               <span class="quant-meta">${escapeHtml(allEngines.map((e) => e.name).join(" / "))}</span>
             </div>
+            ${allEngines.some((e) => e.id === "rad") ? `<p class="quant-meta">${escapeHtml(I18N.radThinkingNote)}</p>` : ""}
           </div>
 
           <div class="card-callout">
@@ -4508,7 +4541,7 @@
     const primaryCompareId = overlayIds[0] || null;
     const primaryCompareMeta = primaryCompareId ? getSnapshotMeta(primaryCompareId) : null;
 
-    const engineOrder = ["shelf", "radiance", "yasakani", "llama_cpp", "strata", "strata_gsq_rco", "hipfire"];
+    const engineOrder = ["shelf", "radiance", "yasakani", "llama_cpp", "strata", "strata_gsq_rco", "hipfire", "tensorfold", "rad"];
     const availableEngines = [
       ...engineOrder.filter((eid) => allRows.some((r) => r.engine_id === eid)),
       ...Array.from(new Set(allRows.map((r) => r.engine_id))).filter((eid) => !engineOrder.includes(eid))

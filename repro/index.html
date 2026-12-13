@@ -25,7 +25,7 @@
     </header>
 
     <section class="repro-hero">
-      <p>All files below are host-independent and exported directly from the benchmark harness. Download the repro/ folder alongside this site to run Option B speed benchmarks (pp2048 -&gt; tg1024, think&lt;=512 + code&gt;=512, &lt;10.0 tok/s/user cutoff) and full-vocabulary FP64 KLD / Top-1 evaluations against official Qwen/Qwen4-35B-A3B BF16 reference logits.</p>
+      <p>All files below are host-independent and exported directly from the benchmark harness. Download the repro/ folder alongside this site to run Option B speed benchmarks (pp2048 -&gt; tg1024, up to 512 reasoning tokens except RAD with thinking disabled, &lt;10.0 tok/s/user cutoff) and full-vocabulary FP64 KLD / Top-1 evaluations against official Qwen/Qwen4-35B-A3B BF16 reference logits.</p>
       <div class="repro-meta-pills">
         <span class="repro-pill">Option B: pp2048 -&gt; tg1024</span>
         <span class="repro-pill">think&lt;=512 + code&gt;=512</span>
@@ -55,14 +55,14 @@ python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
           <tbody>
           <tr>
             <td><a class="repro-file-link" href="./REPRODUCE.md">REPRODUCE.md</a></td>
-            <td>Complete step-by-step reproduction guide (all 7 series, Option B speed, BF16 KLD/KV/PLE sweeps, Section 2/3/4).</td>
-            <td class="repro-size">29.4 KiB</td>
+            <td>Complete step-by-step reproduction guide (all 9 series / 8 engines, Option B speed, BF16 KLD/KV/PLE sweeps, Section 2/3/4).</td>
+            <td class="repro-size">35.4 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./REPRODUCE.md" download>Download</a></td>
           </tr>
           <tr>
             <td><a class="repro-file-link" href="./engine_specs.json">engine_specs.json</a></td>
-            <td>Machine-readable manifest of all 7 series (public repo URLs, commit SHAs, HF model repos, build/launch/KLD templates).</td>
-            <td class="repro-size">27.1 KiB</td>
+            <td>Machine-readable manifest of all 9 series / 8 engines (public repo URLs, commit SHAs, HF model repos, build/launch/KLD templates).</td>
+            <td class="repro-size">35.0 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./engine_specs.json" download>Download</a></td>
           </tr>
           <tr>
@@ -96,13 +96,13 @@ python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
           <tr>
             <td><a class="repro-file-link" href="./run_bench.py">run_bench.py</a></td>
             <td>Standalone CLI runner (python3 -m repro.run_bench speed | kld | print-cmd | verify-cases).</td>
-            <td class="repro-size">15.9 KiB</td>
+            <td class="repro-size">16.2 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./run_bench.py" download>Download</a></td>
           </tr>
           <tr>
             <td><a class="repro-file-link" href="./speed_bench.py">speed_bench.py</a></td>
             <td>Option B OpenAI streaming speed client (16 diverse coding tasks, reasoning/content split, code gate, &lt;10 tok/s/user cutoff).</td>
-            <td class="repro-size">53.3 KiB</td>
+            <td class="repro-size">53.9 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./speed_bench.py" download>Download</a></td>
           </tr>
           <tr>
@@ -132,7 +132,7 @@ python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
           <tr>
             <td><a class="repro-file-link" href="./bench_config.py">bench_config.py</a></td>
             <td>Host-independent protocol constants, KV effective-bpw tables, and engine specifications.</td>
-            <td class="repro-size">9.6 KiB</td>
+            <td class="repro-size">11.1 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./bench_config.py" download>Download</a></td>
           </tr>
           <tr>
@@ -232,6 +232,18 @@ python3 repro/generate_bf16_ref.py --out-dir ./bf16_ref</pre>
             <td>Rust example for hipfire-arch-qwen4 dumping full-vocab FP32 logits across KV/PLE formats.</td>
             <td class="repro-size">16.8 KiB</td>
             <td class="repro-actions"><a class="repro-dl-btn" href="./tools/hipfire_qwen4_dump_logits.rs" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/tensorfold_hip_dump_logits.zig">tools/tensorfold_hip_dump_logits.zig</a></td>
+            <td>Zig 0.17.0 full-vocab FP32 logits dumper for TensorFold Flash Next HIP (zero-patch build via tf-flashnext-hip-test).</td>
+            <td class="repro-size">8.7 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/tensorfold_hip_dump_logits.zig" download>Download</a></td>
+          </tr>
+          <tr>
+            <td><a class="repro-file-link" href="./tools/rad_qwen4_dump_logits.rs">tools/rad_qwen4_dump_logits.rs</a></td>
+            <td>Rust example for metaspartan/RAD rad-core dumping full-vocab FP32 logits across f16/tq4/tq3 KV formats.</td>
+            <td class="repro-size">7.6 KiB</td>
+            <td class="repro-actions"><a class="repro-dl-btn" href="./tools/rad_qwen4_dump_logits.rs" download>Download</a></td>
           </tr>
           <tr>
             <td><a class="repro-file-link" href="./tools/radiance_kld_convert.py">tools/radiance_kld_convert.py</a></td>

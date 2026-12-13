@@ -531,7 +531,7 @@
   ],
   "engine_compare": [
     {
-      "benchmark": "code (think<=512 + code>=512, pp2048->tg1024, cutoff<10tps/user)",
+      "benchmark": "code (pp2048->tg1024, cutoff<10tps/user, RAD: thinking off)",
       "data_mode": "measured",
       "gpu_label": "1× R9700",
       "id": "r9700x1-qwen4-35b-engines",
@@ -915,10 +915,149 @@
             "8": 147.9
           },
           "serial_queue_detected": true
+        },
+        {
+          "command": "# concurrency_sweep (c=1..16, ctx=3456)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$ROCM_PATH/lib TENSORFOLD_HIP=$ROCM_PATH/lib/libamdhip64.so TENSORFOLD_MEMORY_RESERVE_GIB=0.5 tensorfold-native serve $TENSORFOLD_MODEL_DIR --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 3456 --parallel 16 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter $DRAFT_QWEN4_DF2\n# ctx_sweep (2Ki..128Ki, c=1)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$ROCM_PATH/lib TENSORFOLD_HIP=$ROCM_PATH/lib/libamdhip64.so TENSORFOLD_MEMORY_RESERVE_GIB=0.5 tensorfold-native serve $TENSORFOLD_MODEL_DIR --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 131072 --parallel 1 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter $DRAFT_QWEN4_DF2",
+          "git_rev": "0037d8f39",
+          "id": "tensorfold",
+          "kv_dtype": "bf16",
+          "name": "TensorFold",
+          "note": "Measured concurrency: 1, 2, 4, 8, 16",
+          "quant": "TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+          "kld_vs_bf16": 0.0185,
+          "max_c": 16,
+          "top1_pct": 96.59,
+          "vram_gib": 31.59,
+          "decode_per_user": {
+            "1": 118.2,
+            "16": 11.2,
+            "2": 56.2,
+            "4": 33.9,
+            "8": 18.2
+          },
+          "decode_total": {
+            "1": 118.2,
+            "16": 178.8,
+            "2": 112.3,
+            "4": 135.4,
+            "8": 145.7
+          },
+          "prefill": {
+            "128Ki": 1810.0,
+            "16Ki": 2382.0,
+            "2Ki": 2607.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": 14.47,
+            "2": 1.88,
+            "4": 3.69,
+            "8": 7.32
+          },
+          "in_flight_decode_per_user": {
+            "1": 118.2,
+            "16": 12.4,
+            "2": 59.7,
+            "4": 36.7,
+            "8": 19.9
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "# concurrency_sweep (c=1..16, ctx=4096)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$RAD_SRC/kernels/rocm:$ROCM_PATH/lib RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 rad serve -m $MODEL_DIR --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 4096 --max-seqs 16 --dflash2 $DRAFT_QWEN4_DF2\n# ctx_sweep (2Ki..128Ki, c=1)\nenv -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$RAD_SRC/kernels/rocm:$ROCM_PATH/lib RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 rad serve -m $MODEL_DIR --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 135168 --max-seqs 1 --dflash2 $DRAFT_QWEN4_DF2",
+          "git_rev": "cdcd41ee3",
+          "id": "rad",
+          "kv_dtype": "tq4",
+          "name": "RAD (EXL3-INT8)",
+          "note": "Measured concurrency: 1, 2, 4, 8, 16",
+          "quant": "EXL3-INT8 4 bpw (HyperConnection weights in mixed BF16/INT8) + PLE-Ngram4",
+          "kld_vs_bf16": 0.0269,
+          "max_c": 16,
+          "top1_pct": 95.83,
+          "vram_gib": 24.58,
+          "decode_per_user": {
+            "1": 165.6,
+            "16": 17.0,
+            "2": 103.9,
+            "4": 65.1,
+            "8": 35.9
+          },
+          "decode_total": {
+            "1": 165.6,
+            "16": 272.6,
+            "2": 207.9,
+            "4": 260.5,
+            "8": 286.9
+          },
+          "prefill": {
+            "128Ki": 2599.0,
+            "16Ki": 2869.0,
+            "2Ki": 3398.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": 14.42,
+            "2": 1.84,
+            "4": 3.68,
+            "8": 6.93
+          },
+          "in_flight_decode_per_user": {
+            "1": 165.6,
+            "16": 19.0,
+            "2": 112.9,
+            "4": 70.9,
+            "8": 41.5
+          },
+          "serial_queue_detected": false
         }
       ]
     }
   ],
+  "ar_top3_c1": {
+    "gpu_label": "1× R9700",
+    "id": "r9700x1-qwen4-35b-ar-top3-c1",
+    "measured_utc": "2026-12-13T10:03:00Z",
+    "model": "Qwen4-35B-A3B",
+    "protocol": "pp2048->tg1024",
+    "selection_metric": "spec_c1_decode_tps",
+    "gpu_count": 1,
+    "top_k": 3,
+    "public": true,
+    "selected_engines": [
+      "rad",
+      "tensorfold"
+    ],
+    "entries": [
+      {
+        "ar_command": "env -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$RAD_SRC/kernels/rocm:$ROCM_PATH/lib RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 RAD_SUFFIX_SPEC=0 RAD_AUTO_MTP=0 rad serve -m $MODEL_DIR --model-name qwen4-35b-a3b --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 4096 --max-seqs 1 --no-spec",
+        "engine": "rad",
+        "id": "rad",
+        "name": "RAD (EXL3-INT8)",
+        "speculative_mode": "DFlash2",
+        "status": "ok",
+        "ar_c1_tok_s": 49.2,
+        "ar_prefill_tok_s": 2865.0,
+        "prefill_tok_s": 3151.0,
+        "rank": 1,
+        "spec_c1_tok_s": 165.6,
+        "spec_speedup": 3.37
+      },
+      {
+        "ar_command": "env -u HSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=$ROCM_PATH/lib TENSORFOLD_HIP=$ROCM_PATH/lib/libamdhip64.so TENSORFOLD_MEMORY_RESERVE_GIB=0.5 tensorfold-native serve $TENSORFOLD_MODEL_DIR --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 3456 --parallel 1 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --no-drafts",
+        "engine": "tensorfold",
+        "id": "tensorfold",
+        "name": "TensorFold",
+        "speculative_mode": "DFlash2",
+        "status": "ok",
+        "ar_c1_tok_s": 84.4,
+        "ar_prefill_tok_s": 2442.0,
+        "prefill_tok_s": 1745.0,
+        "rank": 2,
+        "spec_c1_tok_s": 118.2,
+        "spec_speedup": 1.4
+      }
+    ]
+  },
   "kv_quant_accuracy": [
     {
       "data_mode": "measured",
@@ -1268,6 +1407,58 @@
           "kv_bytes_per_token": 10880.0,
           "kv_effective_bpw": 8.5,
           "top1_8k_code_pct": 96.49
+        },
+        {
+          "engine": "TensorFold",
+          "engine_id": "tensorfold",
+          "id": "tensorfold__bf16",
+          "kv_format": "bf16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0427,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0122,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 97.83
+        },
+        {
+          "engine": "RAD (EXL3-INT8)",
+          "engine_id": "rad",
+          "id": "rad__f16",
+          "kv_format": "f16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0582,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0165,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 97.31
+        },
+        {
+          "engine": "RAD (EXL3-INT8)",
+          "engine_id": "rad",
+          "id": "rad__tq4",
+          "kv_format": "tq4",
+          "is_uncompressed": false,
+          "core6_kld": 0.06,
+          "delta_kld_vs_uncompressed": 0.0018,
+          "kld_8k_code": 0.0183,
+          "kv_bytes_per_token": 5920.0,
+          "kv_effective_bpw": 4.62,
+          "top1_8k_code_pct": 97.09
+        },
+        {
+          "engine": "RAD (EXL3-INT8)",
+          "engine_id": "rad",
+          "id": "rad__tq3",
+          "kv_format": "tq3",
+          "is_uncompressed": false,
+          "core6_kld": 0.0715,
+          "delta_kld_vs_uncompressed": 0.0075,
+          "kld_8k_code": 0.024,
+          "kv_bytes_per_token": 4640.0,
+          "kv_effective_bpw": 3.62,
+          "top1_8k_code_pct": 96.65
         }
       ]
     }
@@ -1415,6 +1606,28 @@
           "kld": 0.0363,
           "table_gib": 20.27,
           "top1_pct": 95.08
+        },
+        {
+          "engine": "TensorFold",
+          "engine_id": "tensorfold",
+          "id": "tensorfold__fp8",
+          "ple_format": "fp8",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0185,
+          "table_gib": 19.07,
+          "top1_pct": 96.59
+        },
+        {
+          "engine": "RAD (EXL3-INT8)",
+          "engine_id": "rad",
+          "id": "rad__ngram4",
+          "ple_format": "ngram4",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0251,
+          "table_gib": 10.1,
+          "top1_pct": 95.9
         }
       ]
     }

@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
   "default_snapshot_id": "2026-12-13_87def929",
-  "notice": "2026-12-13 · shelf 87def929 · 9 published cards · 4 recommended TP profiles on R9700 · Option B pp2048→tg1024",
+  "notice": "2026-12-13 · shelf 87def929 · 10 published cards · 4 recommended TP profiles on R9700 · Option B pp2048→tg1024",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",

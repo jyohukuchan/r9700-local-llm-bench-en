@@ -67,6 +67,8 @@ ENGINE_ORDER = (
     "strata_gsq_rco",
     "yasakani",
     "hipfire",
+    "tensorfold",
+    "rad",
 )
 
 # Default loopback ports used when running engines locally
@@ -78,6 +80,8 @@ ENGINE_PORTS: dict[str, int] = {
     "strata_gsq_rco": 18197,
     "yasakani": 18194,
     "hipfire": 18196,
+    "tensorfold": 18198,
+    "rad": 18199,
 }
 
 
@@ -233,6 +237,43 @@ ENGINE_SPECS: dict[str, EngineSpec] = {
         ple_baseline_format="q8",
         ple_sweep_formats=("q8",),
         supports_ignore_eos=False,
+    ),
+    "tensorfold": EngineSpec(
+        name="tensorfold",
+        repo_url="https://github.com/ashhart/TensorFold",
+        commit_sha="0037d8f394d305d166925b93281a12d14f0d0d53",
+        quant_format="TFQ v6 (4.05 bpw) + FP8 PLE + DFlash2",
+        hf_repo="TensorFold/Qwen4-35B-A3B-TFQ-4.05",
+        speculative_mode="DFlash2",
+        logits_extraction_method="native_fp32",
+        supports_concurrency=True,
+        max_concurrency=16,
+        default_kv_dtype="bf16",
+        uncompressed_kv_dtype="bf16",
+        kv_sweep_dtypes=("bf16",),
+        kv_bytes_per_token={"bf16": 20480.0},
+        ple_baseline_format="fp8",
+        ple_sweep_formats=("fp8",),
+        supports_ignore_eos=True,
+    ),
+    "rad": EngineSpec(
+        name="rad",
+        repo_url="https://github.com/metaspartan/RAD",
+        commit_sha="cdcd41ee3b0ce550c263ec07daabe88e177f4413",
+        quant_format="EXL3-INT8 4bpw Hybrid HC + PLE-Ngram4",
+        hf_repo="kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+        hf_revision="4bpw",
+        speculative_mode="DFlash2",
+        logits_extraction_method="native_fp32",
+        supports_concurrency=True,
+        max_concurrency=16,
+        default_kv_dtype="tq4",
+        uncompressed_kv_dtype="f16",
+        kv_sweep_dtypes=("f16", "tq4", "tq3"),
+        kv_bytes_per_token={"f16": 20480.0, "tq4": 5920.0, "tq3": 4640.0},
+        ple_baseline_format="ngram4",
+        ple_sweep_formats=("ngram4",),
+        supports_ignore_eos=True,
     ),
 }
 

@@ -10,21 +10,22 @@ This directory (`repro/`) ships a self-contained, host-independent kit containin
 ## 1. Benchmark Protocol Overview
 
 ### 1.1 Speed Benchmark (Option B Unified Coding Workload)
-All 7 benchmark series (6 inference engines) are evaluated with the same OpenAI-compatible `/v1/chat/completions` streaming client ([`repro/speed_bench.py`](./speed_bench.py)):
+All 9 benchmark series (8 inference engines) are evaluated with the same OpenAI-compatible `/v1/chat/completions` streaming client ([`repro/speed_bench.py`](./speed_bench.py)):
 
 - **Concurrency Sweep (`concurrency_sweep`)**: `c = 1, 2, 4, 8, 16`
   - **Prompt / output length**: `pp2048 -> tg1024` (~2,048 prompt tokens, 1,024 max output tokens, `temperature = 0.0`).
-  - **Option B Thinking Budget**: Sends unified `reasoning_effort = "high"` plus each engine's native thinking-budget parameter so every request stays within **`think <= 512` + real code `>= 512`**:
-    - `shelf`: `reserve_answer_tokens: true` (with `max_tokens=1024` -> exact 512 think budget)
+  - **Option B reasoning limit** All configurations except RAD use `reasoning_effort = "high"` with a reasoning budget of up to 512 of the 1,024 output tokens.
+    - `shelf` uses `reasoning_budget_tokens: 512`, `reasoning_close_mode: "hard"`, `answer_reserve_tokens: 512` and `presence_penalty: 0.0`.
     - `llama.cpp`, `radiance`, `strata_balanced`, `strata_gsq_rco`: `reasoning_budget_tokens: 512`
     - `hipfire`: `max_think_tokens: 512`
-    - `yasakani`: `thinking_budget: 512` (`ignore_eos` is strictly kept `false` because enabling it disables `thinking_budget` in `qwen4_runner.py`)
+    - `yasakani`, `tensorfold`: `thinking_budget: 512` (`ignore_eos` is strictly kept `false` for `yasakani`; `presence_penalty` must not be non-zero for `tensorfold`)
+    - RAD v0.77.2 does not support `thinking_budget`. For concurrency and autoregressive (AR) tests, only RAD used `enable_thinking=False`. The other configurations allowed up to 512 reasoning tokens. This difference affects the generated content and limits direct speed comparisons. All long-context tests disabled thinking. `chat_template_kwargs={"enable_thinking": false}`
   - **Prompt diversity**: Rotates across 16 diverse coding + unit-test tasks (Python, C++20, Rust, TypeScript) with unique `request_id` markers to eliminate prefix-cache skew.
   - **Code output verification gate**: Splits streamed output into reasoning (`reasoning_content` or inline `<think>...</think>`) vs final `content` and verifies that non-reasoning output contains real code syntax.
   - **Repeats**: 2 runs at `c = 1, 2`; 1 run at `c = 4, 8, 16` (median reported).
   - **Universal early-stop cutoff (`< 10.0 tok/s/user`)**: Evaluates ascending concurrency levels and stops immediately after any level falls below `10.0 tok/s/user`, marking higher concurrency levels `skipped_low_user_tps: true` ([`repro/cutoff.py`](./cutoff.py)).
   - **`shelf` single-server launch**: Runs `c = 1..16` and `ctx_sweep` on a single unified server (`--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2`) to match production serving configuration.
-  - **Top-3 Speculative `c=1` Engines AR Baseline**: After all 7 engines finish speculative measurements, the top 3 engines by speculative `c=1` decode speed are automatically re-measured in pure non-speculative (AR) mode under identical `pp2048 -> tg1024` conditions and plotted in a dedicated comparison chart.
+  - **Top-3 Speculative `c=1` Engines AR Baseline**: After all 9 series finish speculative measurements, the top 3 engines by speculative `c=1` decode speed are automatically re-measured in pure non-speculative (AR) mode under identical `pp2048 -> tg1024` conditions and plotted in a dedicated comparison chart.
 - **Long-Context Sweep (`ctx_sweep`)**: `2Ki (2048)`, `16Ki (16384)`, `128Ki (131072)` at `c = 1`
   - **Settings**: `tg = 128`, `chat_template_kwargs: {"enable_thinking": false}` (without `reasoning_effort`) to measure pure prefill and long-context decode scaling.
   - **Repeats**: 2 runs at `2Ki` and `16Ki`; 1 run at `128Ki`.
@@ -94,7 +95,7 @@ PYTHONPATH=. python3 -m repro.run_bench kld \
 
 ---
 
-## 4. All 7 Series (6 Engines): Repos, Builds, Models & Launch Commands
+## 4. All 9 Series (8 Engines): Repos, Builds, Models & Launch Commands
 
 See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-readable manifest.
 
@@ -107,6 +108,8 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 | `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `7db50583baa0cb355bcb156cd51651260c771546` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
 | `yasakani` | `https://github.com/yasakani-dev/yasakani` | `0f75029314a60c2d8e2a2bd55ee4f4d336cea1fb` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
 | `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `8dcc09611` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
+| `tensorfold` | `https://github.com/ashhart/TensorFold` | `0037d8f394d305d166925b93281a12d14f0d0d53` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
+| `rad` | `https://github.com/metaspartan/RAD` | `cdcd41ee3b0ce550c263ec07daabe88e177f4413` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
 
 ### 4.1 `shelf`
 Download `--revision 4bpw` (3 quantized base shards, 18.23 GiB) and `--revision ple-ngram4` (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB; `ple-ngram6` / `ple-ngram8` also available) from `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` into the same `$MODEL_DIR`.
@@ -280,6 +283,48 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
   --model "$HIPFIRE_MODEL_HFQ" --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8
 ```
 
+TensorFold and RAD require separate server profiles. Run the concurrency profile with `--contexts none`. Stop the server, restart it with the `ctx_sweep` command from `print-cmd --section speed`, and run the client with `--concurrency none`.
+
+### 4.8 `tensorfold` (TFQ v6 + Zig 0.17.0 Native HIP)
+Use absolute paths for source and work directories. Set `QWEN4_TOK_DIR` to the directory containing the Qwen4 `tokenizer.json` and `chat_template.jinja` files.
+
+Requires Zig 0.17.0 (`HSA_OVERRIDE_GFX_VERSION` must remain unset). Because HIP KV cache is fixed to 16-bit BF16 with per-stream DeltaNet buffers, `concurrency_sweep` (`--context 3456 --parallel 16`, fitting max rendered prompt + 1,024 output tokens within 32 GiB R9700 VRAM alongside DFlash2) and `ctx_sweep` (`--context 131072 --parallel 1`) are launched as two separate server profiles.
+
+```bash
+(cd "$TENSORFOLD_SRC" && unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES="" \
+  zig build -Dgpu=gfx1201 -Dhipcc="$ROCM_PATH/bin/hipcc")
+mkdir -p "$TENSORFOLD_SRC/zig-out/native-hip/share/tensorfold/tokenizers/qwen4-ultra" && cp "$QWEN4_TOK_DIR/tokenizer.json" "$QWEN4_TOK_DIR/chat_template.jinja" "$TENSORFOLD_SRC/zig-out/native-hip/share/tensorfold/tokenizers/qwen4-ultra/"
+(set -eo pipefail; unset HSA_OVERRIDE_GFX_VERSION; export ROCR_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES=""; src=$(mktemp -d); trap 'rm -rf -- "$src"' EXIT; git -C "$TENSORFOLD_SRC" archive HEAD | tar -x -C "$src"; cd "$src"; cp "$REPRO_DIR/tools/tensorfold_hip_dump_logits.zig" zig/tests/flashnext_hip/main.zig; zig build tf-flashnext-hip-test -Dhip=true -Dhip-arch=gfx1201 -Dhipcc="$ROCM_PATH/bin/hipcc" -Doptimize=ReleaseFast; cp zig-out/bin/tf-flashnext-hip-test "$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold_hip_dump_logits")
+
+# Launch speed server (concurrency_sweep: c=1..16, ctx=3456)
+unset HSA_OVERRIDE_GFX_VERSION
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  LD_LIBRARY_PATH="$ROCM_PATH/lib" \
+  TENSORFOLD_HIP="$ROCM_PATH/lib/libamdhip64.so" \
+  TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \
+  "$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native" serve "$TENSORFOLD_MODEL_DIR" \
+  --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 \
+  --context 3456 --parallel 16 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 \
+  --no-update-check --drafter "$DRAFT_QWEN4_DF2"
+```
+
+### 4.9 `rad` (metaspartan/RAD + EXL3-INT8)
+Loads the exact same `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`4bpw` + `ple-ngram4`) checkpoint as `shelf` with zero conversion. Uses `--q8` + `RAD_HC_Q8=1` to preserve HC/PLE projection accuracy and DFlash2 (`--dflash2 "$DRAFT_QWEN4_DF2"`, auto-quantized to `Q8_0` on load) as the primary drafter. Uses two server profiles (`concurrency_sweep`: `--ctx 4096 --max-seqs 16`; `ctx_sweep`: `--ctx 135168 --max-seqs 1`) to fit static per-slot KV in 32 GiB VRAM, with `RAD_PREFIX_CACHE=0`, `RAD_MFLASHKV=0`, and `RAD_SUFFIX_CORPUS_TOKENS=0` to prevent cross-request caching.
+
+```bash
+(cd "$RAD_SRC" && ROCR_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES="" ROCM_PATH="$ROCM_PATH" RAD_ARCH=gfx1201 RAD_JOBS=16 bash kernels/rocm/build.sh)
+(set -eo pipefail; unset HSA_OVERRIDE_GFX_VERSION; export ROCR_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES=""; src=$(mktemp -d); trap 'rm -rf -- "$src"' EXIT; git -C "$RAD_SRC" archive HEAD | tar -x -C "$src"; cd "$src"; cp "$RAD_SRC/kernels/rocm/librad_ops.so" kernels/rocm/; cp "$REPRO_DIR/tools/rad_qwen4_dump_logits.rs" crates/rad-core/examples/; CARGO_TARGET_DIR="$RAD_SRC/target" ROCM_PATH="$ROCM_PATH" RAD_BACKEND=rocm RUSTFLAGS="-C link-arg=-Wl,-rpath,$ROCM_PATH/lib" cargo build --release --locked -p rad-serve --bin rad -p rad-core --example rad_qwen4_dump_logits -j 16)
+unset HSA_OVERRIDE_GFX_VERSION
+
+# Launch speed server (concurrency_sweep: c=1..16, ctx=4096)
+ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
+  LD_LIBRARY_PATH="$RAD_SRC/kernels/rocm:$ROCM_PATH/lib" \
+  RAD_PREFIX_CACHE=0 RAD_MFLASHKV=0 RAD_SUFFIX_CORPUS_TOKENS=0 RAD_HC_Q8=1 \
+  "$RAD_SRC/target/release/rad" serve -m "$MODEL_DIR" --model-name qwen4-35b-a3b \
+  --port 18199 --gpus 0 --no-vision --no-mflashkv --q8 --kv-cache tq4 --ctx 4096 --max-seqs 16 \
+  --dflash2 "$DRAFT_QWEN4_DF2"
+```
+
 ---
 
 ## 5. BF16 Reference Logits Generation & KLD / KV / PLE Accuracy Sweeps
@@ -305,6 +350,22 @@ Inspect exact per-engine logits-dump commands via `PYTHONPATH=. python3 -m repro
 - `strata_gsq_rco`: `--format strata_bin` (KV sweep: `fp16`, `int8`, `fp8`, `k8v4`, `q4_0`)
 - `yasakani`: `--format raw_f32 --dump-manifest "$OUT_DIR/yasakani_dump_manifest.json"` (KV sweep: `bf16`, `rotg4`; PLE sweep: `ple8`, `ple4`; no draft loaded during accuracy evaluation)
 - `hipfire`: `--format raw_f32 --dump-manifest "$OUT_DIR/dump_manifest.json"` (KV sweep: `bf16`, `fp8`, `q8`)
+- `tensorfold`: `--format raw_f32` ([`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig), fixed `bf16` KV)
+- `rad`: `--format raw_f32 --dump-manifest "$OUT_DIR/dump_manifest.json"` ([`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs), `RAD_SCREEN_LM_HEAD=0`, KV sweep: `f16`, `tq4`, `tq3`)
+
+PLE is fixed to `fp8` for TensorFold and `ngram4` for RAD. Generate the TensorFold input TSV as follows.
+
+```bash
+export OUT_DIR="$WORKDIR/tensorfold_logits"
+mkdir -p "$OUT_DIR"
+export CASES_TSV="$OUT_DIR/cases.tsv"
+python3 - "$REPRO_DIR/cases.json" "$OUT_DIR" > "$CASES_TSV" <<'PYTHON'
+import json, sys
+from pathlib import Path
+for case in json.loads(Path(sys.argv[1]).read_text())["cases"]:
+    print(case["id"], Path(sys.argv[2]) / (case["id"] + ".f32"), ",".join(map(str, case["token_ids"])), sep="\t")
+PYTHON
+```
 
 ### 5.1 BF16 Noise Floor Measurement (Model-Agnostic Layer-by-Layer Streaming)
 
@@ -339,7 +400,7 @@ The four published configurations use Qwen4-35B-A3B on one GPU and on two GPUs (
 | Variable | HuggingFace Repository |
 | --- | --- |
 | `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4` in the same directory; `ple-ngram6` / `ple-ngram8` also available) |
-| `$DRAFT_QWEN4_DF2` | Quantize locally from upstream `RadixArk/Qwen4-35B-A3B-Dflash2` after reviewing upstream terms (not redistributed) |
+| `$DRAFT_QWEN4_DF2` | Upstream `RadixArk/Qwen4-35B-A3B-Dflash2` is licensed under `Apache-2.0` (verified on 2026-12-07); not redistributed—obtain from upstream and quantize locally as needed |
 | `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` [5-bit protected] + `--revision ple-ngram4`; evaluated on 4× R9700 TP4 Persistent Megakernel topology) |
 | `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` [5-bit protected] / `--revision engram-ngram4`, separate `--engram-dir`) |
 | `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |

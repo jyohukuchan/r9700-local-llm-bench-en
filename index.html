@@ -41,7 +41,7 @@
       <div class="header-right">
         <a class="icon-btn repro-link" href="./repro/index.html" title="Open reproducibility kit and guide">Repro Kit</a>
 
-        <a class="icon-btn lang-link" href="https://jyohukuchan.github.io/r9700-local-llm-bench/" hreflang="ja" lang="ja" title="View Japanese version">日本語</a>
+        <a class="icon-btn lang-link" href="https://jyohukuchan.github.io/r9700-local-llm-bench/" hreflang="ja" lang="en" title="View Japanese version">Japanese</a>
 
         <button type="button" id="theme-toggle" class="icon-btn" title="Toggle dark / light theme" aria-label="Toggle theme">
           <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
@@ -146,7 +146,7 @@
       <section class="dashboard-section bottom-notes-section" id="methodology-and-weights-section" aria-label="DFlash2 Weight Provenance and BF16 Noise Floor Methodology">
         <aside class="measurement-notes" id="dflash2-weights-notes" aria-labelledby="draft-source-heading">
           <h2 id="draft-source-heading">DFlash2 Benchmark Conditions &amp; Weight Provenance</h2>
-          <p>For shelf 1× and 2× R9700 benchmarks, we locally quantized RadixArk/Qwen4-35B-A3B-Dflash2. As verified on December 7, 2026, neither the upstream model card nor its distributed files specify a license. This site does not redistribute model weights. Users should review the upstream terms, perform quantization themselves, and use it at their own risk. <a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/main">Upstream repository</a></p>
+          <p>We used RadixArk/Qwen4-35B-A3B-Dflash2 for shelf on one and two R9700 GPUs and for TensorFold and RAD. We quantized the draft locally to EXL3-INT8 for shelf. TensorFold and RAD quantized it on load to MLX 4-bit and Q8_0, respectively. RadixArk/Qwen4-35B-A3B-Dflash2 is licensed under Apache-2.0 (verified on 2026-12-07). This site does not redistribute model weights. Please obtain them from the upstream repository. <a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/main">Upstream repository</a></p>
           <p>For YASAKANI v0.6.7 throughput and VRAM measurements, we combined Max-Quality 32 GB v2 and PLE8 from yasakani-dev/Qwen4-35B-A3B-YASAKANI with the Q8 DFlash2 draft redistributed in the same repository (q4_dflash2_q8.yskn). No draft model was loaded during KV and PLE quantization accuracy evaluations. <a href="https://huggingface.co/yasakani-dev/Qwen4-35B-A3B-YASAKANI">YASAKANI repository</a> · <a href="https://github.com/yasakani-dev/yasakani/blob/90707b7f2/src/qwen4/q4_dflash2.hpp">Source reference in code</a></p>
         </aside>
 
