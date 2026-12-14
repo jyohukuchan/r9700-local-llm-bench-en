@@ -1,7 +1,7 @@
 """Common speed benchmark client (Option B code workload: think<=512 + code>=512 on pp2048->tg1024).
 
 Uses Python standard library HTTP streaming (OpenAI-compatible /v1/chat/completions) across all
-9 R9700 benchmark series (shelf, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire, tensorfold, rad).
+10 R9700 benchmark series (shelf, shelf_mcu, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire, tensorfold, rad).
 
 Key protocol rules:
 - ``concurrency_sweep`` (pp2048 -> tg1024): Option B (except RAD v0.77.2, which disables thinking; other engines use ``reasoning_effort="high"``
@@ -414,13 +414,13 @@ def build_engine_request_extra_body(
     """
     if not enable_thinking:
         body: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
-        if engine == "shelf":
+        if engine in ("shelf", "shelf_mcu"):
             body["presence_penalty"] = 0.0
         return body
 
     budget = int(thinking_budget_tokens)
     effort = str(reasoning_effort)
-    if engine == "shelf":
+    if engine in ("shelf", "shelf_mcu"):
         return {
             "reasoning_effort": effort,
             "reasoning_budget_tokens": budget,

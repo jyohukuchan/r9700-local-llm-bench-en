@@ -1,9 +1,9 @@
 {
-  "commit": "826d9b80",
+  "commit": "423ae990",
   "data_mode": "measured",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "schema_version": "1.1",
-  "snapshot_id": "2026-12-10_826d9b80",
+  "snapshot_id": "2026-12-11_423ae990",
   "section_data_modes": {
     "engine_compare": "measured",
     "kv_quant_accuracy": "measured",
@@ -445,7 +445,7 @@
       "data_mode": "measured",
       "gpu_label": "1× R9700",
       "id": "r9700x1-qwen4-35b-engines",
-      "measured_utc": "2026-12-09T23:53:18Z",
+      "measured_utc": "2026-12-10T18:30:29Z",
       "model": "Qwen4-35B-A3B",
       "reference_logits": "Reference BF16",
       "topology": "1× R9700 (32 GiB)",
@@ -471,7 +471,7 @@
       "engines": [
         {
           "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
-          "git_rev": "826d9b801",
+          "git_rev": "423ae990c",
           "id": "shelf",
           "kv_dtype": "rotg4:k4v4",
           "name": "shelf",
@@ -479,50 +479,50 @@
           "offload_summary": "PLE+Embed: RAM (10.3 GiB)",
           "quant": "EXL3-INT8 4bpw",
           "host_rss_gib": 18.62,
-          "kld_vs_bf16": 0.0272,
+          "kld_vs_bf16": 0.0269,
           "kv_available_vram_gib": 9.82,
           "max_c": 16,
           "model_vram_excl_kv_gib": 18.82,
-          "top1_pct": 95.79,
-          "vram_gib": 31.33,
+          "top1_pct": 95.92,
+          "vram_gib": 31.26,
           "decode_per_user": {
-            "1": 180.4,
-            "16": 36.0,
-            "2": 137.9,
-            "4": 95.7,
-            "8": 62.2
+            "1": 189.5,
+            "16": 35.9,
+            "2": 134.4,
+            "4": 95.1,
+            "8": 60.3
           },
           "decode_total": {
-            "1": 180.4,
-            "16": 576.7,
-            "2": 275.8,
-            "4": 382.7,
-            "8": 497.6
+            "1": 189.5,
+            "16": 574.6,
+            "2": 268.9,
+            "4": 380.3,
+            "8": 482.7
           },
           "prefill": {
-            "128Ki": 8157.0,
-            "16Ki": 8702.0,
-            "2Ki": 8859.0
+            "128Ki": 8089.0,
+            "16Ki": 8557.0,
+            "2Ki": 8306.0
           },
           "effective_parallelism": {
             "1": 1.0,
-            "16": 14.34,
-            "2": 1.91,
-            "4": 3.71,
-            "8": 7.31
+            "16": 14.28,
+            "2": 1.9,
+            "4": 3.74,
+            "8": 7.27
           },
           "in_flight_decode_per_user": {
-            "1": 180.4,
-            "16": 40.3,
-            "2": 144.6,
-            "4": 103.4,
-            "8": 68.2
+            "1": 189.5,
+            "16": 40.4,
+            "2": 142.0,
+            "4": 101.6,
+            "8": 66.5
           },
           "serial_queue_detected": false
         },
         {
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
-          "git_rev": "5e01c729d",
+          "git_rev": "03ab4fa02",
           "id": "llama_cpp",
           "kv_dtype": "q8_0",
           "name": "llama.cpp",
@@ -530,50 +530,50 @@
           "offload_summary": "PLE(IQ4_NL): RAM (11.0 GiB)",
           "quant": "UD-Q4_K_XL",
           "host_rss_gib": 23.46,
-          "kld_vs_bf16": 0.0189,
+          "kld_vs_bf16": 0.0187,
           "kv_available_vram_gib": 5.92,
           "max_c": 16,
           "model_vram_excl_kv_gib": 23.76,
-          "top1_pct": 96.51,
-          "vram_gib": 30.46,
+          "top1_pct": 96.64,
+          "vram_gib": 30.42,
           "decode_per_user": {
-            "1": 96.9,
-            "16": 9.3,
-            "2": 71.2,
-            "4": 50.1,
-            "8": 29.1
+            "1": 100.8,
+            "16": 9.4,
+            "2": 60.9,
+            "4": 40.5,
+            "8": 25.0
           },
           "decode_total": {
-            "1": 96.9,
-            "16": 149.2,
-            "2": 142.4,
-            "4": 200.4,
-            "8": 233.0
+            "1": 100.8,
+            "16": 150.0,
+            "2": 121.9,
+            "4": 161.8,
+            "8": 200.3
           },
           "prefill": {
-            "128Ki": 1688.0,
-            "16Ki": 2822.0,
-            "2Ki": 2192.0
+            "128Ki": 1691.0,
+            "16Ki": 2831.0,
+            "2Ki": 2155.0
           },
           "effective_parallelism": {
             "1": 1.0,
-            "16": 13.43,
-            "2": 1.94,
-            "4": 3.71,
-            "8": 7.1
+            "16": 13.71,
+            "2": 1.92,
+            "4": 3.79,
+            "8": 7.01
           },
           "in_flight_decode_per_user": {
-            "1": 96.9,
-            "16": 11.2,
-            "2": 73.6,
-            "4": 54.0,
-            "8": 32.9
+            "1": 100.8,
+            "16": 11.0,
+            "2": 63.6,
+            "4": 42.7,
+            "8": 28.6
           },
           "serial_queue_detected": false
         },
         {
           "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
-          "git_rev": "d6be929d0",
+          "git_rev": "acd909868",
           "id": "radiance",
           "kv_dtype": "i8",
           "name": "Radiance",
@@ -581,50 +581,50 @@
           "offload_summary": "PLE+Embed: RAM (20.0 GiB)",
           "quant": "IQ4R-V4",
           "host_rss_gib": 22.58,
-          "kld_vs_bf16": 0.0211,
+          "kld_vs_bf16": 0.0208,
           "kv_available_vram_gib": 10.8,
           "max_c": 16,
           "model_vram_excl_kv_gib": 18.55,
-          "top1_pct": 96.38,
-          "vram_gib": 31.63,
+          "top1_pct": 96.47,
+          "vram_gib": 31.64,
           "decode_per_user": {
-            "1": 240.4,
-            "16": 47.7,
-            "2": 170.6,
-            "4": 129.5,
-            "8": 78.5
+            "1": 247.7,
+            "16": 47.2,
+            "2": 174.6,
+            "4": 132.1,
+            "8": 78.4
           },
           "decode_total": {
-            "1": 240.4,
-            "16": 763.4,
-            "2": 341.2,
-            "4": 517.9,
-            "8": 627.7
+            "1": 247.7,
+            "16": 755.1,
+            "2": 349.2,
+            "4": 528.3,
+            "8": 627.2
           },
           "prefill": {
-            "128Ki": 9291.0,
-            "16Ki": 9622.0,
-            "2Ki": 11018.0
+            "128Ki": 9025.0,
+            "16Ki": 9339.0,
+            "2Ki": 10644.0
           },
           "effective_parallelism": {
             "1": 1.0,
-            "16": 11.4,
-            "2": 1.84,
+            "16": 11.21,
+            "2": 1.94,
             "4": 3.61,
-            "8": 6.49
+            "8": 6.35
           },
           "in_flight_decode_per_user": {
-            "1": 240.4,
-            "16": 67.0,
-            "2": 185.1,
-            "4": 143.7,
-            "8": 96.8
+            "1": 247.7,
+            "16": 67.6,
+            "2": 180.2,
+            "4": 146.4,
+            "8": 98.8
           },
           "serial_queue_detected": false
         },
         {
           "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
-          "git_rev": "3c18849d1",
+          "git_rev": "7db50583b",
           "id": "strata",
           "kv_dtype": "int8",
           "name": "Strata (Balanced)",
@@ -637,25 +637,25 @@
           "max_c": 4,
           "model_vram_excl_kv_gib": 24.94,
           "top1_pct": 96.04,
-          "vram_gib": 28.63,
+          "vram_gib": 28.57,
           "decode_per_user": {
-            "1": 99.3,
+            "1": 99.2,
             "16": null,
-            "2": 13.4,
-            "4": 9.6,
+            "2": 14.2,
+            "4": 9.4,
             "8": null
           },
           "decode_total": {
-            "1": 99.3,
+            "1": 99.2,
             "16": null,
-            "2": 26.8,
-            "4": 38.4,
+            "2": 28.3,
+            "4": 37.6,
             "8": null
           },
           "prefill": {
-            "128Ki": 1891.0,
-            "16Ki": 1866.0,
-            "2Ki": 1885.0
+            "128Ki": 1863.0,
+            "16Ki": 1834.0,
+            "2Ki": 1860.0
           },
           "effective_parallelism": {
             "1": 1.0,
@@ -665,17 +665,17 @@
             "8": null
           },
           "in_flight_decode_per_user": {
-            "1": 99.3,
+            "1": 99.2,
             "16": null,
-            "2": 13.5,
-            "4": 9.8,
+            "2": 14.3,
+            "4": 9.7,
             "8": null
           },
           "serial_queue_detected": false
         },
         {
           "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
-          "git_rev": "3c18849d1",
+          "git_rev": "7db50583b",
           "id": "strata_gsq_rco",
           "kv_dtype": "int8",
           "name": "Strata (GSQ-RCO)",
@@ -688,39 +688,39 @@
           "max_c": 8,
           "model_vram_excl_kv_gib": 15.32,
           "top1_pct": 94.9,
-          "vram_gib": 29.31,
+          "vram_gib": 29.24,
           "decode_per_user": {
-            "1": 80.3,
+            "1": 80.9,
             "16": null,
-            "2": 50.9,
-            "4": 30.1,
-            "8": 15.7
+            "2": 51.7,
+            "4": 30.8,
+            "8": 15.9
           },
           "decode_total": {
-            "1": 80.3,
+            "1": 80.9,
             "16": null,
-            "2": 101.8,
-            "4": 120.4,
-            "8": 125.5
+            "2": 103.5,
+            "4": 123.1,
+            "8": 127.5
           },
           "prefill": {
-            "128Ki": 2334.0,
-            "16Ki": 2180.0,
-            "2Ki": 1374.0
+            "128Ki": 2319.0,
+            "16Ki": 2174.0,
+            "2Ki": 1377.0
           },
           "effective_parallelism": {
             "1": 1.0,
             "16": null,
             "2": 1.91,
-            "4": 3.69,
-            "8": 7.2
+            "4": 3.67,
+            "8": 7.17
           },
           "in_flight_decode_per_user": {
-            "1": 80.3,
+            "1": 80.9,
             "16": null,
-            "2": 53.3,
-            "4": 32.8,
-            "8": 17.5
+            "2": 54.3,
+            "4": 33.6,
+            "8": 17.9
           },
           "serial_queue_detected": false
         },
@@ -739,7 +739,7 @@
           "max_c": 1,
           "model_vram_excl_kv_gib": 19.63,
           "top1_pct": 92.51,
-          "vram_gib": 23.29,
+          "vram_gib": 23.3,
           "decode_per_user": {
             "1": 203.6,
             "16": null,
@@ -755,9 +755,9 @@
             "8": null
           },
           "prefill": {
-            "128Ki": 8336.0,
-            "16Ki": 7986.0,
-            "2Ki": 5006.0
+            "128Ki": 8366.0,
+            "16Ki": 8047.0,
+            "2Ki": 5128.0
           },
           "effective_parallelism": {
             "1": 1.0,
@@ -777,7 +777,7 @@
         },
         {
           "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
-          "git_rev": "51d80d654",
+          "git_rev": "3b5f26fd9",
           "id": "hipfire",
           "kv_dtype": "fp8",
           "name": "hipfire",
@@ -790,25 +790,25 @@
           "max_c": 8,
           "model_vram_excl_kv_gib": 23.46,
           "top1_pct": 95.11,
-          "vram_gib": 31.85,
+          "vram_gib": 31.81,
           "decode_per_user": {
-            "1": 163.7,
+            "1": 162.9,
             "16": null,
-            "2": 71.3,
-            "4": 36.7,
-            "8": 17.1
+            "2": 71.0,
+            "4": 37.0,
+            "8": 17.0
           },
           "decode_total": {
-            "1": 163.7,
+            "1": 162.9,
             "16": null,
-            "2": 142.5,
-            "4": 147.0,
-            "8": 136.6
+            "2": 142.1,
+            "4": 147.9,
+            "8": 135.9
           },
           "prefill": {
-            "128Ki": 3261.0,
-            "16Ki": 3458.0,
-            "2Ki": 3323.0
+            "128Ki": 3241.0,
+            "16Ki": 3450.0,
+            "2Ki": 3331.0
           },
           "effective_parallelism": {
             "1": 1.0,
@@ -818,11 +818,11 @@
             "8": 0.93
           },
           "in_flight_decode_per_user": {
-            "1": 163.7,
+            "1": 162.9,
             "16": null,
-            "2": 150.1,
-            "4": 158.3,
-            "8": 148.5
+            "2": 149.5,
+            "4": 159.3,
+            "8": 147.4
           },
           "serial_queue_detected": true
         }

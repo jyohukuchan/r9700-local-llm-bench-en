@@ -61,6 +61,7 @@ ALL_CASE_IDS = CORE6_CASE_IDS + LONG8K_CASE_IDS
 
 ENGINE_ORDER = (
     "shelf",
+    "shelf_mcu",
     "llama.cpp",
     "radiance",
     "strata_balanced",
@@ -74,6 +75,7 @@ ENGINE_ORDER = (
 # Default loopback ports used when running engines locally
 ENGINE_PORTS: dict[str, int] = {
     "shelf": 18195,
+    "shelf_mcu": 18200,
     "llama.cpp": 18191,
     "radiance": 18192,
     "strata_balanced": 18193,
@@ -127,6 +129,25 @@ ENGINE_SPECS: dict[str, EngineSpec] = {
         kv_bytes_per_token={"bf16": 20480.0, "fp8": 10400.0, "rotg4:k5v4": 6080.0, "rotg4:k4v4": 5440.0},
         ple_baseline_format="ngram4",
         ple_sweep_formats=("ngram4",),
+        supports_ignore_eos=True,
+    ),
+    "shelf_mcu": EngineSpec(
+        name="shelf_mcu",
+        repo_url="https://github.com/kusuriya-labs/shelf",
+        commit_sha="158af78ec9868efcc27dfa1db8508ce2464b5574",
+        quant_format="EXL3-INT8 4bpw",
+        hf_repo="kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
+        hf_revision="4bpw",
+        speculative_mode="mtp-2",
+        logits_extraction_method="native_fp32",
+        supports_concurrency=True,
+        max_concurrency=16,
+        default_kv_dtype="rotg4:k4v4",
+        uncompressed_kv_dtype="bf16",
+        kv_sweep_dtypes=(),
+        kv_bytes_per_token={"bf16": 20480.0, "fp8": 10400.0, "rotg4:k5v4": 6080.0, "rotg4:k4v4": 5440.0},
+        ple_baseline_format="ngram4",
+        ple_sweep_formats=(),
         supports_ignore_eos=True,
     ),
     "llama.cpp": EngineSpec(
