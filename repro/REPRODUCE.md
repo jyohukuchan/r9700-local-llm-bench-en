@@ -101,15 +101,15 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 
 | Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
 | --- | --- | --- | --- | --- |
-| `shelf` | `https://github.com/kusuriya-labs/shelf` | `71c3d088b` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
-| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `cc063c92c` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `3875044d6` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `5dbb19175` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
 | `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `acd90986892f8c6da16342989a24fc4850191d2a` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
-| `strata_balanced` | `https://github.com/Niko1221/Strata` | `7db50583baa0cb355bcb156cd51651260c771546` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
-| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `7db50583baa0cb355bcb156cd51651260c771546` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
-| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `0f75029314a60c2d8e2a2bd55ee4f4d336cea1fb` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
-| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `8dcc09611` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
-| `tensorfold` | `https://github.com/ashhart/TensorFold` | `0037d8f394d305d166925b93281a12d14f0d0d53` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
-| `rad` | `https://github.com/metaspartan/RAD` | `cdcd41ee3b0ce550c263ec07daabe88e177f4413` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
+| `strata_balanced` | `https://github.com/Niko1221/Strata` | `68d642db5` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
+| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `68d642db5` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
+| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `bd3bec0e9` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
+| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `4d29ebd33` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
+| `tensorfold` | `https://github.com/ashhart/TensorFold` | `4c86d83a8` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
+| `rad` | `https://github.com/metaspartan/RAD` | `a673f512d` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
 
 ### 4.1 `shelf`
 Download `--revision 4bpw` (3 quantized base shards, 18.23 GiB) and `--revision ple-ngram4` (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB; `ple-ngram6` / `ple-ngram8` also available) from `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` into the same `$MODEL_DIR`.
@@ -401,8 +401,8 @@ The four published configurations use Qwen4-35B-A3B on one GPU and on two GPUs (
 | --- | --- |
 | `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4` in the same directory; `ple-ngram6` / `ple-ngram8` also available) |
 | `$DRAFT_QWEN4_DF2` | Upstream `RadixArk/Qwen4-35B-A3B-Dflash2` is licensed under `Apache-2.0` (verified on 2026-12-07); not redistributed—obtain from upstream and quantize locally as needed |
-| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` [5-bit protected] + `--revision ple-ngram4`; evaluated on 4× R9700 TP4 Persistent Megakernel topology) |
-| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` [5-bit protected] / `--revision engram-ngram4`, separate `--engram-dir`) |
+| `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`; evaluated on 4× R9700 TP4 Persistent Megakernel topology) |
+| `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` / `--revision engram-ngram4`, separate `--engram-dir`) |
 | `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |
 
 ### 6.2 `Hy4-Flash` 4× R9700 Placement JSON Generation

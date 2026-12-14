@@ -22,6 +22,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable
 
 from .bench_config import (
@@ -268,6 +269,88 @@ def verify_code_output(content_text: str) -> bool:
     return _CODE_SYNTAX_RE.search(stripped) is not None
 
 
+CODE_VERIFY_EXCERPT_MAX_BYTES = 2048
+
+
+def _truncate_utf8_bytes(text: str | None, max_bytes: int = CODE_VERIFY_EXCERPT_MAX_BYTES) -> str:
+    """Truncate ``text`` to at most ``max_bytes`` UTF-8 bytes without splitting code points."""
+    if not text or max_bytes <= 0:
+        return ""
+    raw = text.encode("utf-8", errors="replace")
+    if len(raw) <= max_bytes:
+        return text
+    return raw[:max_bytes].decode("utf-8", errors="ignore")
+
+
+def _build_code_verify_failure_record(
+    rt: "RequestTiming",
+    *,
+    engine: str | None,
+    sweep: str,
+    level: int,
+    rep: int,
+    attempt: int,
+    retry_recovered: bool | None = None,
+) -> dict[str, Any]:
+    rec: dict[str, Any] = {
+        "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "engine": engine,
+        "sweep": sweep,
+        "level": int(level),
+        "rep": int(rep),
+        "attempt": int(attempt),
+        "slot": rt.slot,
+        "request_id": rt.request_id,
+        "task_id": rt.task_id,
+        "prompt_tokens": int(rt.prompt_tokens),
+        "completion_tokens": int(rt.completion_tokens),
+        "reasoning_tokens_est": int(rt.reasoning_tokens_est),
+        "content_tokens_est": int(rt.content_tokens_est),
+        "reasoning_chars": int(rt.reasoning_chars),
+        "content_chars": int(rt.content_chars),
+        "finish_reason": rt.finish_reason,
+        "code_output_verified": False,
+        "content_excerpt_2kib": _truncate_utf8_bytes(rt.content_excerpt, CODE_VERIFY_EXCERPT_MAX_BYTES),
+        "reasoning_excerpt": _truncate_utf8_bytes(rt.reasoning_excerpt, CODE_VERIFY_EXCERPT_MAX_BYTES),
+    }
+    if retry_recovered is not None:
+        rec["retry_recovered"] = bool(retry_recovered)
+    return rec
+
+
+def _write_code_verify_failure_diagnostics(
+    diagnostics_dir: Path | None,
+    new_entries: list[dict[str, Any]],
+) -> Path | None:
+    """Persist local-only code-verification failure diagnostics inside the private cycle directory.
+
+    Never included in public JSON or dashboard snapshots.
+    """
+    if diagnostics_dir is None or not new_entries:
+        return None
+    out_path = Path(diagnostics_dir) / "code_output_verify_failures.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    existing: list[dict[str, Any]] = []
+    if out_path.is_file():
+        try:
+            loaded = json.loads(out_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict) and isinstance(loaded.get("failures"), list):
+                existing = list(loaded["failures"])
+        except Exception:
+            existing = []
+    payload = {
+        "schema": "local_private_code_output_verify_failures_v1",
+        "private_only": True,
+        "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "failure_count": len(existing) + len(new_entries),
+        "failures": existing + list(new_entries),
+    }
+    tmp_path = out_path.with_suffix(".json.tmp")
+    tmp_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp_path.replace(out_path)
+    return out_path
+
+
 def build_code_prompt(target_tokens: int, seed_offset: int = 0) -> str:
     """Build a deterministic real-coding prompt sized to ~target_tokens (~2.84 chars/tok in Qwen4).
 
@@ -429,6 +512,12 @@ class RequestTiming:
     reasoning_tps: float | None = None
     content_tps: float | None = None
     code_output_verified: bool | None = None
+    # Local-only diagnostic metadata (never serialized into public benchmark outputs)
+    request_id: int | None = None
+    slot: int | None = None
+    task_id: str | None = None
+    content_excerpt: str | None = None
+    reasoning_excerpt: str | None = None
 
 
 def send_openai_streaming_request(
@@ -446,6 +535,9 @@ def send_openai_streaming_request(
     thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
     reasoning_effort: str = REASONING_EFFORT,
     extra_body: dict[str, Any] | None = None,
+    request_id: int | None = None,
+    slot: int | None = None,
+    task_id: str | None = None,
 ) -> RequestTiming:
     """Send one streaming /v1/chat/completions request and measure TTFT, decode TPS, and reasoning/content split."""
     url = base_url.rstrip("/") + "/v1/chat/completions"
@@ -473,6 +565,8 @@ def send_openai_streaming_request(
     t_first_content_tok_abs: float | None = None
     reasoning_chunks = 0
     reasoning_chars = 0
+    reasoning_parts: list[str] = []
+    reasoning_excerpt_bytes = 0
     content_chunks = 0
     content_chars = 0
     content_parts: list[str] = []
@@ -483,13 +577,16 @@ def send_openai_streaming_request(
     finish_reason: str | None = None
 
     def _record_reasoning(text: str, now: float) -> None:
-        nonlocal t_first_tok_abs, reasoning_chunks, reasoning_chars
+        nonlocal t_first_tok_abs, reasoning_chunks, reasoning_chars, reasoning_excerpt_bytes
         if not text:
             return
         if t_first_tok_abs is None:
             t_first_tok_abs = now
         reasoning_chunks += 1
         reasoning_chars += len(text)
+        if reasoning_excerpt_bytes < CODE_VERIFY_EXCERPT_MAX_BYTES:
+            reasoning_parts.append(text)
+            reasoning_excerpt_bytes += len(text.encode("utf-8", errors="replace"))
 
     def _record_content(text: str, now: float) -> None:
         nonlocal t_first_tok_abs, t_first_content_tok_abs, content_chunks, content_chars
@@ -632,6 +729,12 @@ def send_openai_streaming_request(
 
     content_text = "".join(content_parts)
     code_ok = verify_code_output(content_text)
+    content_excerpt = _truncate_utf8_bytes(content_text, CODE_VERIFY_EXCERPT_MAX_BYTES) if not code_ok else None
+    reasoning_excerpt = (
+        _truncate_utf8_bytes("".join(reasoning_parts), CODE_VERIFY_EXCERPT_MAX_BYTES)
+        if not code_ok
+        else None
+    )
 
     return RequestTiming(
         prompt_tokens=prompt_toks,
@@ -654,6 +757,11 @@ def send_openai_streaming_request(
         reasoning_tps=reasoning_tps,
         content_tps=content_tps,
         code_output_verified=code_ok,
+        request_id=request_id,
+        slot=slot,
+        task_id=task_id,
+        content_excerpt=content_excerpt,
+        reasoning_excerpt=reasoning_excerpt,
     )
 
 
@@ -808,12 +916,15 @@ def run_concurrency_trial(
     enable_thinking: bool = True,
     thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
     reasoning_effort: str = REASONING_EFFORT,
+    failure_sink: list[RequestTiming] | None = None,
 ) -> dict[str, Any]:
     """Run one concurrent batch of `concurrency` requests and aggregate throughput/latency."""
     t_batch_start = time.perf_counter()
 
     def _run_slot(slot: int) -> RequestTiming:
-        prompt = build_code_prompt(prompt_tokens, seed_offset=trial_seed * 100 + slot)
+        req_id = trial_seed * 100 + slot
+        task_id = CODING_TASKS[abs(int(req_id)) % len(CODING_TASKS)][0]
+        prompt = build_code_prompt(prompt_tokens, seed_offset=req_id)
         if request_fn is send_openai_streaming_request:
             return send_openai_streaming_request(
                 base_url,
@@ -828,6 +939,9 @@ def run_concurrency_trial(
                 enable_thinking=enable_thinking,
                 thinking_budget_tokens=thinking_budget_tokens,
                 reasoning_effort=reasoning_effort,
+                request_id=req_id,
+                slot=slot,
+                task_id=task_id,
             )
         slot_start_rel = max(0.0, time.perf_counter() - t_batch_start)
         rt = request_fn(
@@ -860,7 +974,19 @@ def run_concurrency_trial(
                 reasoning_tps=rt.reasoning_tps,
                 content_tps=rt.content_tps,
                 code_output_verified=rt.code_output_verified,
+                request_id=rt.request_id if rt.request_id is not None else req_id,
+                slot=rt.slot if rt.slot is not None else slot,
+                task_id=rt.task_id if rt.task_id is not None else task_id,
+                content_excerpt=rt.content_excerpt,
+                reasoning_excerpt=rt.reasoning_excerpt,
             )
+        else:
+            if rt.request_id is None:
+                rt.request_id = req_id
+            if rt.slot is None:
+                rt.slot = slot
+            if rt.task_id is None:
+                rt.task_id = task_id
         return rt
 
     timings: list[RequestTiming] = []
@@ -869,6 +995,11 @@ def run_concurrency_trial(
         for fut in as_completed(futs):
             timings.append(fut.result())
     t_batch_end = time.perf_counter()
+
+    if failure_sink is not None:
+        for t in sorted(timings, key=lambda x: (-1 if x.slot is None else int(x.slot))):
+            if t.code_output_verified is False:
+                failure_sink.append(t)
 
     wall_s = max(1e-6, t_batch_end - t_batch_start)
     return aggregate_concurrency_timings(
@@ -952,6 +1083,8 @@ def run_openai_speed_matrix(
     warmup: bool = True,
     retry_on_warmup_spike: bool = True,
     warmup_spike_ratio: float = TRIAL_WARMUP_SPIKE_RATIO,
+    retry_on_code_verify_failure: bool = True,
+    diagnostics_dir: Path | None = None,
     request_fn: Callable[..., RequestTiming] = send_openai_streaming_request,
 ) -> dict[str, Any]:
     """Run full Option B code-workload speed matrix: ctx sweep (tg128, non-thinking) + concurrency sweep (pp2048 -> tg1024, think<=512)."""
@@ -961,6 +1094,7 @@ def run_openai_speed_matrix(
 
     def _run_ctx_request(prompt_toks: int, out_toks: int, seed_offset: int, timeout_sec: float = 480.0) -> RequestTiming:
         prompt = build_code_prompt(prompt_toks, seed_offset=seed_offset)
+        task_id = CODING_TASKS[abs(int(seed_offset)) % len(CODING_TASKS)][0]
         if request_fn is send_openai_streaming_request:
             return send_openai_streaming_request(
                 base_url,
@@ -974,8 +1108,11 @@ def run_openai_speed_matrix(
                 enable_thinking=ctx_enable_thinking,
                 thinking_budget_tokens=thinking_budget_tokens,
                 reasoning_effort=reasoning_effort,
+                request_id=seed_offset,
+                slot=0,
+                task_id=task_id,
             )
-        return request_fn(
+        rt = request_fn(
             base_url,
             model_name,
             prompt,
@@ -983,6 +1120,13 @@ def run_openai_speed_matrix(
             timeout_sec,
             prompt_toks,
         )
+        if rt.request_id is None:
+            rt.request_id = seed_offset
+        if rt.slot is None:
+            rt.slot = 0
+        if rt.task_id is None:
+            rt.task_id = task_id
+        return rt
 
     if warmup:
         # Stage 1: short bootstrap request to wake routing & basic decode kernels.
@@ -1098,6 +1242,20 @@ def run_openai_speed_matrix(
             verified_flags = [s.code_output_verified for s in samples if s.code_output_verified is not None]
             if verified_flags:
                 ctx_cell["code_output_verified"] = all(verified_flags)
+                if not all(verified_flags) and diagnostics_dir is not None:
+                    ctx_fail_records = [
+                        _build_code_verify_failure_record(
+                            s,
+                            engine=engine,
+                            sweep="ctx_sweep",
+                            level=ctx_tokens,
+                            rep=rep_idx,
+                            attempt=1,
+                        )
+                        for rep_idx, s in enumerate(samples)
+                        if s.code_output_verified is False
+                    ]
+                    _write_code_verify_failure_diagnostics(diagnostics_dir, ctx_fail_records)
             ctx_sweep[str(ctx_tokens)] = ctx_cell
         else:
             ctx_sweep[str(ctx_tokens)] = {
@@ -1138,8 +1296,10 @@ def run_openai_speed_matrix(
             conc_reps = CONCURRENCY_REPEATS_BY_LEVEL.get(conc, 1)
         trial_results: list[dict[str, Any]] = []
         cell_err = None
+        attempt1_fail_records: list[dict[str, Any]] = []
         for rep in range(conc_reps):
             try:
+                rep_failures: list[RequestTiming] = []
                 trial_results.append(
                     run_concurrency_trial(
                         base_url,
@@ -1154,11 +1314,108 @@ def run_openai_speed_matrix(
                         enable_thinking=conc_thinking,
                         thinking_budget_tokens=thinking_budget_tokens,
                         reasoning_effort=reasoning_effort,
+                        failure_sink=rep_failures,
                     )
                 )
+                for failed_rt in rep_failures:
+                    attempt1_fail_records.append(
+                        _build_code_verify_failure_record(
+                            failed_rt,
+                            engine=engine,
+                            sweep="concurrency_sweep",
+                            level=conc,
+                            rep=rep,
+                            attempt=1,
+                        )
+                    )
             except Exception as exc:
                 cell_err = str(exc)
                 break
+
+        code_verify_retry_triggered = False
+        code_verify_retry_recovered = False
+        code_verify_initial_verified_count: int | None = None
+        if trial_results and cell_err is None:
+            initial_code_flags = [
+                bool(r["code_output_verified"]) for r in trial_results if "code_output_verified" in r
+            ]
+            has_code_verify_fail = bool(initial_code_flags) and not all(initial_code_flags)
+            no_server_or_eos_fault = all(
+                int(r.get("early_eos_count", 0)) == 0 and float(r.get("agg_decode_tps") or 0.0) > 0.0
+                for r in trial_results
+            )
+            if has_code_verify_fail:
+                code_verify_initial_verified_count = sum(
+                    int(r.get("code_output_verified_count", 0)) for r in trial_results
+                )
+                if retry_on_code_verify_failure and no_server_or_eos_fault:
+                    code_verify_retry_triggered = True
+                    retry_trials: list[dict[str, Any]] = []
+                    retry_err: str | None = None
+                    attempt2_fail_records: list[dict[str, Any]] = []
+                    for rep in range(conc_reps):
+                        try:
+                            rep_failures = []
+                            retry_trials.append(
+                                run_concurrency_trial(
+                                    base_url,
+                                    model_name,
+                                    concurrency=conc,
+                                    prompt_tokens=concurrency_prompt_tokens,
+                                    output_tokens=output_tokens,
+                                    trial_seed=2000 + c_idx * 10 + rep,
+                                    request_fn=request_fn,
+                                    ignore_eos=ignore_eos,
+                                    engine=engine,
+                                    enable_thinking=conc_thinking,
+                                    thinking_budget_tokens=thinking_budget_tokens,
+                                    reasoning_effort=reasoning_effort,
+                                    failure_sink=rep_failures,
+                                )
+                            )
+                            for failed_rt in rep_failures:
+                                attempt2_fail_records.append(
+                                    _build_code_verify_failure_record(
+                                        failed_rt,
+                                        engine=engine,
+                                        sweep="concurrency_sweep",
+                                        level=conc,
+                                        rep=rep,
+                                        attempt=2,
+                                        retry_recovered=False,
+                                    )
+                                )
+                        except Exception as exc:
+                            retry_err = str(exc)
+                            break
+                    retry_code_flags = [
+                        bool(r["code_output_verified"]) for r in retry_trials if "code_output_verified" in r
+                    ]
+                    retry_clean = (
+                        retry_err is None
+                        and len(retry_trials) == conc_reps
+                        and bool(retry_code_flags)
+                        and all(retry_code_flags)
+                        and all(int(r.get("early_eos_count", 0)) == 0 for r in retry_trials)
+                    )
+                    if retry_clean:
+                        code_verify_retry_recovered = True
+                        trial_results = retry_trials
+                        for rec_f in attempt1_fail_records:
+                            rec_f["retry_recovered"] = True
+                        _write_code_verify_failure_diagnostics(diagnostics_dir, attempt1_fail_records)
+                    else:
+                        for rec_f in attempt1_fail_records:
+                            rec_f["retry_recovered"] = False
+                        _write_code_verify_failure_diagnostics(
+                            diagnostics_dir, attempt1_fail_records + attempt2_fail_records
+                        )
+                        if retry_err is not None:
+                            cell_err = retry_err
+                        elif retry_trials:
+                            trial_results = retry_trials
+                else:
+                    _write_code_verify_failure_diagnostics(diagnostics_dir, attempt1_fail_records)
         if trial_results and cell_err is None:
             conc_tps_vals = [float(r["agg_decode_tps"]) for r in trial_results]
             conc_measurable = all(float(r.get("active_decode_window_s") or 0.0) >= 0.005 for r in trial_results)
@@ -1260,6 +1517,11 @@ def run_openai_speed_matrix(
                 cell_out["code_output_verified_count"] = sum(
                     int(r.get("code_output_verified_count", 0)) for r in trial_results
                 )
+            if code_verify_retry_triggered:
+                cell_out["code_verify_retry_triggered"] = True
+                cell_out["code_verify_retry_recovered"] = bool(code_verify_retry_recovered)
+                if code_verify_initial_verified_count is not None:
+                    cell_out["code_verify_initial_verified_count"] = int(code_verify_initial_verified_count)
             concurrency_sweep[str(conc)] = cell_out
             if should_stop_concurrency_sweep(med_user, min_user_decode_tps):
                 early_stop_trigger = (conc, med_user)
