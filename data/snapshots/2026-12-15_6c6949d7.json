@@ -1,9 +1,9 @@
 {
-  "commit": "b1affd55",
+  "commit": "6c6949d7",
   "data_mode": "measured",
   "date": "2026-12-15",
   "schema_version": "1.1",
-  "snapshot_id": "2026-12-15_b1affd55",
+  "snapshot_id": "2026-12-15_6c6949d7",
   "section_data_modes": {
     "engine_compare": "measured",
     "kv_quant_accuracy": "measured",
@@ -535,7 +535,7 @@
       "data_mode": "measured",
       "gpu_label": "1× R9700",
       "id": "r9700x1-qwen4-35b-engines",
-      "measured_utc": "2026-12-15T03:40:53Z",
+      "measured_utc": "2026-12-15T11:23:38Z",
       "model": "Qwen4-35B-A3B",
       "reference_logits": "Reference BF16",
       "topology": "1× R9700 (32 GiB)",
@@ -561,7 +561,7 @@
       "engines": [
         {
           "command": "python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
-          "git_rev": "b1affd557",
+          "git_rev": "6c6949d77",
           "id": "shelf",
           "kv_dtype": "rotg4:k4v4",
           "name": "shelf",
@@ -574,45 +574,45 @@
           "max_c": 16,
           "model_vram_excl_kv_gib": 18.82,
           "top1_pct": 95.91,
-          "vram_gib": 31.28,
+          "vram_gib": 31.5,
           "decode_per_user": {
-            "1": 199.0,
-            "16": 40.6,
-            "2": 150.6,
-            "4": 102.4,
-            "8": 63.7
+            "1": 222.9,
+            "16": 43.0,
+            "2": 162.8,
+            "4": 111.2,
+            "8": 68.5
           },
           "decode_total": {
-            "1": 199.0,
-            "16": 649.3,
-            "2": 301.2,
-            "4": 409.6,
-            "8": 509.4
+            "1": 222.9,
+            "16": 687.4,
+            "2": 325.5,
+            "4": 444.6,
+            "8": 547.9
           },
           "prefill": {
-            "128Ki": 8024.0,
-            "16Ki": 8387.0,
-            "2Ki": 8547.0
+            "128Ki": 8012.0,
+            "16Ki": 8360.0,
+            "2Ki": 8516.0
           },
           "effective_parallelism": {
             "1": 1.0,
-            "16": 14.25,
-            "2": 1.94,
-            "4": 3.74,
-            "8": 7.27
+            "16": 14.2,
+            "2": 1.98,
+            "4": 3.79,
+            "8": 7.21
           },
           "in_flight_decode_per_user": {
-            "1": 199.0,
-            "16": 45.7,
-            "2": 155.3,
-            "4": 109.6,
-            "8": 70.2
+            "1": 222.9,
+            "16": 48.6,
+            "2": 164.8,
+            "4": 117.4,
+            "8": 76.1
           },
           "serial_queue_detected": false
         },
         {
           "command": "SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1 python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18200 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
-          "git_rev": "b1affd557",
+          "git_rev": "6c6949d77",
           "id": "shelf_mcu",
           "kv_dtype": "rotg4:k4v4",
           "name": "shelf (GPU-MCU, Opt-in)",
@@ -621,39 +621,39 @@
           "kld_vs_bf16": 0.0269,
           "max_c": 16,
           "top1_pct": 95.91,
-          "vram_gib": 31.3,
+          "vram_gib": 31.5,
           "decode_per_user": {
-            "1": 214.8,
-            "16": 42.7,
-            "2": 150.6,
-            "4": 107.9,
-            "8": 69.7
+            "1": 224.0,
+            "16": 42.5,
+            "2": 161.6,
+            "4": 110.0,
+            "8": 69.6
           },
           "decode_total": {
-            "1": 214.8,
-            "16": 682.9,
-            "2": 301.2,
-            "4": 431.6,
-            "8": 557.7
+            "1": 224.0,
+            "16": 679.2,
+            "2": 323.3,
+            "4": 440.1,
+            "8": 556.8
           },
           "prefill": {
-            "128Ki": 8011.0,
-            "16Ki": 8363.0,
-            "2Ki": 8475.0
+            "128Ki": 8006.0,
+            "16Ki": 8356.0,
+            "2Ki": 8492.0
           },
           "effective_parallelism": {
             "1": 1.0,
-            "16": 14.16,
-            "2": 1.91,
-            "4": 3.76,
-            "8": 7.32
+            "16": 14.03,
+            "2": 1.97,
+            "4": 3.79,
+            "8": 7.33
           },
           "in_flight_decode_per_user": {
-            "1": 214.8,
-            "16": 48.4,
-            "2": 157.6,
-            "4": 114.9,
-            "8": 76.2
+            "1": 224.0,
+            "16": 48.5,
+            "2": 164.4,
+            "4": 116.2,
+            "8": 76.1
           },
           "serial_queue_detected": false
         },
@@ -1063,7 +1063,7 @@
   "ar_top3_c1": {
     "gpu_label": "1× R9700",
     "id": "r9700x1-qwen4-35b-ar-top3-c1",
-    "measured_utc": "2026-12-15T03:40:53Z",
+    "measured_utc": "2026-12-15T11:23:38Z",
     "model": "Qwen4-35B-A3B",
     "protocol": "pp2048->tg1024",
     "selection_metric": "spec_c1_decode_tps",
@@ -1073,7 +1073,7 @@
     "selected_engines": [
       "radiance",
       "shelf_mcu",
-      "yasakani"
+      "shelf"
     ],
     "entries": [
       {
@@ -1097,26 +1097,26 @@
         "name": "shelf (GPU-MCU, Opt-in)",
         "speculative_mode": "mtp-2",
         "status": "ok",
-        "ar_c1_tok_s": 132.3,
-        "ar_prefill_tok_s": 7641.0,
-        "prefill_tok_s": 7453.0,
+        "ar_c1_tok_s": 133.1,
+        "ar_prefill_tok_s": 7594.0,
+        "prefill_tok_s": 7492.0,
         "rank": 2,
-        "spec_c1_tok_s": 214.8,
-        "spec_speedup": 1.62
+        "spec_c1_tok_s": 224.0,
+        "spec_speedup": 1.68
       },
       {
-        "ar_command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --draft off --no-draft --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
-        "engine": "yasakani",
-        "id": "yasakani",
-        "name": "YASAKANI",
-        "speculative_mode": "DFlash2",
+        "ar_command": "python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --no-mtp",
+        "engine": "shelf",
+        "id": "shelf",
+        "name": "shelf",
+        "speculative_mode": "mtp-2",
         "status": "ok",
-        "ar_c1_tok_s": 140.2,
-        "ar_prefill_tok_s": 4963.0,
-        "prefill_tok_s": 3666.0,
+        "ar_c1_tok_s": 132.8,
+        "ar_prefill_tok_s": 7625.0,
+        "prefill_tok_s": 7470.0,
         "rank": 3,
-        "spec_c1_tok_s": 203.0,
-        "spec_speedup": 1.45
+        "spec_c1_tok_s": 222.9,
+        "spec_speedup": 1.68
       }
     ]
   },
