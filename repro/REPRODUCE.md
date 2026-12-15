@@ -101,7 +101,7 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 
 | Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
 | --- | --- | --- | --- | --- |
-| `shelf` | `https://github.com/kusuriya-labs/shelf` | `51c11795b` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `b1affd557` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
 | `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `e0c489147` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
 | `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `acd90986892f8c6da16342989a24fc4850191d2a` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
 | `strata_balanced` | `https://github.com/Niko1221/Strata` | `53f58154d` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
