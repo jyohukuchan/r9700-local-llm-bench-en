@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
-  "default_snapshot_id": "2026-12-15_af8ba94b",
-  "notice": "2026-12-15 · shelf af8ba94b · 10 published cards · 4 recommended TP profiles on R9700 · Option B pp2048→tg1024",
+  "default_snapshot_id": "2026-12-15_51c11795",
+  "notice": "2026-12-15 · shelf 51c11795 · 10 published cards · 4 recommended TP profiles on R9700 · Option B pp2048→tg1024",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -20,10 +20,10 @@
   ],
   "snapshots": [
     {
-      "commit": "af8ba94b",
+      "commit": "51c11795",
       "date": "2026-12-15",
-      "file": "data/snapshots/2026-12-15_af8ba94b.json",
-      "id": "2026-12-15_af8ba94b",
+      "file": "data/snapshots/2026-12-15_51c11795.json",
+      "id": "2026-12-15_51c11795",
       "label": "Latest (2026-12-15)",
       "note": "Daily measurements for ten series on one R9700. Other configurations retain their previous measurements.",
       "role": "latest",

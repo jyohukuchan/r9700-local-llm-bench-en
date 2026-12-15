@@ -265,7 +265,7 @@
     ttNoiseFloorLine: (minS, maxS, fp32) => `BF16 Noise Floor: ${minS}–${maxS} nats (FP32 vs BF16: ${fp32})`,
     radThinkingNote: "RAD v0.77.2 does not support thinking_budget. For concurrency and autoregressive (AR) tests, only RAD used enable_thinking=False. The other configurations allowed up to 512 reasoning tokens. This difference affects the generated content and limits direct speed comparisons. All long-context tests disabled thinking.",
     shelfMcuName: "shelf (GPU-MCU, Opt-in)",
-    shelfMcuNote: "shelf (GPU-MCU, Opt-in) reuses the exact same shelf binary and model with opt-in environment variables (SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1), while default shelf keeps GPU-MCU OFF. GPU-MCU batch decode runs for single-GPU pure decode at c=1..4 and automatically falls back to standard HIP / HIP Graph for prefill, MTP verify, and c≥5.",
+    shelfMcuNote: "shelf (GPU-MCU, Opt-in) reuses the exact same shelf binary and model with opt-in environment variables (SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1), while default shelf keeps GPU-MCU OFF. On single GPU, c=1 MTP uses the autonomous GPU-MCU path and c=2..16 pure decode (such as AR) uses the shared-WGP 64-CU GPU-MCU batch path, automatically falling back to standard HIP / HIP Graph for prefill and c≥2 MTP verify.",
     arTop3Title: "Autoregressive vs. speculative decoding",
     arTop3Sub: (proto) =>
       `Each engine was measured with and without speculation (${proto}). Ranks reflect speculative decode speed among the engines in this table.`,
