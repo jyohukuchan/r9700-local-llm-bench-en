@@ -43,9 +43,8 @@
   --ax-l2: #38bdf8;
   --ax-l3: #e879f9;
 
-  /* Cross-Engine comparison palette (10 distinct series, colorblind-friendly) */
+  /* Cross-Engine comparison palette (9 distinct series, colorblind-friendly) */
   --eng-shelf: #38bdf8;
-  --eng-shelf-mcu: #60a5fa;
   --eng-llama: #fbbf24;
   --eng-radiance: #34d399;
   --eng-strata: #e879f9;
@@ -125,7 +124,6 @@ html[data-theme="light"] {
 
   /* Cross-Engine comparison palette */
   --eng-shelf: #0284c7;
-  --eng-shelf-mcu: #2563eb;
   --eng-llama: #d97706;
   --eng-radiance: #059669;
   --eng-strata: #c026d3;
@@ -1749,12 +1747,6 @@ body {
   border-radius: 50%;
 }
 
-.eng-swatch.shape-ring {
-  border-radius: 50%;
-  background: transparent !important;
-  border: 2.5px solid var(--eng-shelf-mcu);
-  box-sizing: border-box;
-}
 
 .eng-swatch.shape-square {
   border-radius: 2px;
@@ -3069,6 +3061,21 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+#sampling-protocol-notes {
+  scroll-margin-top: 136px;
+}
+.sampling-status-line {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.sampling-pill {
+  text-decoration: none;
+  cursor: pointer;
+}
+.sampling-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .methodology-disclosure {
   scroll-margin-top: 136px;

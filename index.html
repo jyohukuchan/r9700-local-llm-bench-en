@@ -143,7 +143,16 @@
 
       <section id="multi-turn-agent-section" class="dashboard-section kv-tiering-section multi-turn-agent-section" aria-label="Multi-turn agent workload (12 sessions × 8 turns)" hidden></section>
 
-      <section class="dashboard-section bottom-notes-section" id="methodology-and-weights-section" aria-label="DFlash2 Weight Provenance and BF16 Noise Floor Methodology">
+      <section class="dashboard-section bottom-notes-section" id="methodology-and-weights-section" aria-label="Sampling Protocol History, DFlash2 Weight Provenance, and BF16 Noise Floor Methodology">
+        <aside class="measurement-notes" id="sampling-protocol-notes" aria-labelledby="sampling-protocol-heading">
+          <h2 id="sampling-protocol-heading">Measurement Protocol &amp; Sampling Change History</h2>
+          <p id="sampling-protocol-status" class="sampling-status-line">The active sampling configuration for the selected snapshot is detected automatically from snapshot metadata (Greedy through 2026-12-16; HF Official Recommended Sampling from 2026-12-17 onward).</p>
+          <ul class="methodology-list">
+            <li><strong>From the 2026-12-17 cycle onward (HuggingFace Official Recommended Sampling)</strong>: To accurately reflect real-world speculative decoding performance, the 1× R9700 engine comparison (Section 1 and AR vs. Speculative) switched from Greedy (<code>temperature=0.0</code>) to the HuggingFace <code>Qwen/Qwen4-35B-A3B</code> official recommended sampling settings. Thinking Mode (concurrency sweep, <code>enable_thinking=True</code>): <code>temperature=1.0, top_p=0.95, top_k=20, min_p=0.0, presence_penalty=0.0, repetition_penalty=1.0</code> / Non-thinking Mode (long-context sweep and RAD, <code>enable_thinking=False</code>): <code>temperature=0.7, top_p=0.80, top_k=20, min_p=0.0, presence_penalty=1.5, repetition_penalty=1.0</code> (safely mapped per engine API capabilities with deterministic request seeds).</li>
+            <li><strong>2026-12-16 and earlier cycles (Greedy)</strong>: Measured with Greedy decoding (<code>temperature=0.0</code>). Please note this sampling protocol difference when comparing snapshots across the 2026-12-16 / 2026-12-17 boundary. Full-vocabulary FP64 KLD / Top-1 quantization accuracy evaluations use teacher-forced logits and remain unchanged.</li>
+          </ul>
+        </aside>
+
         <aside class="measurement-notes" id="dflash2-weights-notes" aria-labelledby="draft-source-heading">
           <h2 id="draft-source-heading">DFlash2 Benchmark Conditions &amp; Weight Provenance</h2>
           <p>We used RadixArk/Qwen4-35B-A3B-Dflash2 for shelf on one and two R9700 GPUs and for TensorFold and RAD. We quantized the draft locally to EXL3-INT8 for shelf. TensorFold and RAD quantized it on load to MLX 4-bit and Q8_0, respectively. RadixArk/Qwen4-35B-A3B-Dflash2 is licensed under Apache-2.0 (verified on 2026-12-07). This site does not redistribute model weights. Please obtain them from the upstream repository. <a href="https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2/tree/main">Upstream repository</a></p>

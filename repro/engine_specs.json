@@ -39,6 +39,26 @@
       ],
       "ctx_output_tokens": 128,
       "ctx_sweep_enable_thinking": false,
+      "sampling_mode": "hf_recommended",
+      "sampling_policy_effective_date": "2026-12-17",
+      "sampling_params": {
+        "thinking": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 20,
+          "min_p": 0.0,
+          "presence_penalty": 0.0,
+          "repetition_penalty": 1.0
+        },
+        "non_thinking": {
+          "temperature": 0.7,
+          "top_p": 0.8,
+          "top_k": 20,
+          "min_p": 0.0,
+          "presence_penalty": 1.5,
+          "repetition_penalty": 1.0
+        }
+      },
       "ctx_repeats": {
         "2048": 2,
         "16384": 2,
@@ -126,60 +146,6 @@
         "ngram4"
       ],
       "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 SHELF_QWEN4_35B_MEGAKERNEL=1 \"$SHELF_BUILD/shelf-bench\" quality --model-dir \"$MODEL_DIR\" --tokens-file \"$CASE_PSKTOK\" --context \"$CONTEXT\" --positions 1 --prefill-chunk 512 --arena-gib auto --device 0 --kv-cache-dtype \"$KV_DTYPE\" --dump \"$OUT_DIR/$CASE_ID.psqual\" --dump-prefill",
-      "hf_commit": "050b7b1e9d59"
-    },
-    "shelf_mcu": {
-      "display_name": "shelf (GPU-MCU, Opt-in)",
-      "repo_url": "https://github.com/kusuriya-labs/shelf",
-      "branch": "main",
-      "commit_sha": "6c6949d77",
-      "commit_short": "6c6949d77",
-      "quant_format": "EXL3-INT8 4bpw",
-      "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
-      "hf_revision": "4bpw",
-      "aux_hf_repos": [
-        {
-          "role": "PLE-Ngram4 table (shared with shelf inside the same $MODEL_DIR)",
-          "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
-          "hf_revision": "ple-ngram4",
-          "hf_commit": "1aa74eeb07a6",
-          "files": [
-            "SHA256SUMS.ngram4.txt",
-            "ngram_manifest.json",
-            "table_0000.safetensors..table_0015.safetensors"
-          ]
-        }
-      ],
-      "patches": [],
-      "configs": [],
-      "logits_tool": "Built-in shelf-bench quality --dump-prefill (with SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1)",
-      "build_commands": [
-        "# Reuses the exact same shelf binary built above (no additional build required)."
-      ],
-      "speed_server_commands": {
-        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18200 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2"
-      },
-      "option_b_payload": {
-        "reasoning_effort": "high",
-        "reasoning_budget_tokens": 512,
-        "reasoning_close_mode": "hard",
-        "answer_reserve_tokens": 512,
-        "presence_penalty": 0.0,
-        "ignore_eos": true
-      },
-      "default_kv_dtype": "rotg4:k4v4",
-      "uncompressed_kv_dtype": "bf16",
-      "uncompressed_kv_bits": 16,
-      "kv_sweep_dtypes": [],
-      "kv_bytes_per_token": {
-        "bf16": 20480.0,
-        "fp8": 10400.0,
-        "rotg4:k5v4": 6080.0,
-        "rotg4:k4v4": 5440.0
-      },
-      "ple_baseline_format": "ngram4",
-      "ple_sweep_formats": [],
-      "kld_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 SHELF_QWEN4_35B_MEGAKERNEL=1 SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1 \"$SHELF_BUILD/shelf-bench\" quality --model-dir \"$MODEL_DIR\" --tokens-file \"$CASE_PSKTOK\" --context \"$CONTEXT\" --positions 1 --prefill-chunk 512 --arena-gib auto --device 0 --kv-cache-dtype \"$KV_DTYPE\" --dump \"$OUT_DIR/$CASE_ID.psqual\" --dump-prefill",
       "hf_commit": "050b7b1e9d59"
     },
     "llama.cpp": {
@@ -542,8 +508,8 @@
         "(set -eo pipefail; unset HSA_OVERRIDE_GFX_VERSION; export ROCR_VISIBLE_DEVICES=\"\" HIP_VISIBLE_DEVICES=\"\"; src=$(mktemp -d); trap 'rm -rf -- \"$src\"' EXIT; git -C \"$TENSORFOLD_SRC\" archive HEAD | tar -x -C \"$src\"; cd \"$src\"; cp \"$REPRO_DIR/tools/tensorfold_hip_dump_logits.zig\" zig/tests/flashnext_hip/main.zig; zig build tf-flashnext-hip-test -Dhip=true -Dhip-arch=gfx1201 -Dhipcc=\"$ROCM_PATH/bin/hipcc\" -Doptimize=ReleaseFast; cp zig-out/bin/tf-flashnext-hip-test \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold_hip_dump_logits\")"
       ],
       "speed_server_commands": {
-        "concurrency_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native\" serve \"$TENSORFOLD_MODEL_DIR\" --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 3456 --parallel 16 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter \"$DRAFT_QWEN4_DF2\"",
-        "ctx_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native\" serve \"$TENSORFOLD_MODEL_DIR\" --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 131072 --parallel 1 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter \"$DRAFT_QWEN4_DF2\""
+        "concurrency_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native\" serve \"$TENSORFOLD_MODEL_DIR\" --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 3456 --parallel 16 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter \"$DRAFT_QWEN4_DF2\"",
+        "ctx_sweep": "unset HSA_OVERRIDE_GFX_VERSION && ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$ROCM_PATH/lib\" TENSORFOLD_HIP=\"$ROCM_PATH/lib/libamdhip64.so\" TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \"$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native\" serve \"$TENSORFOLD_MODEL_DIR\" --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 --context 131072 --parallel 1 --prompt-cache-gib 0 --checkpoint-slots 0 --no-update-check --drafter \"$DRAFT_QWEN4_DF2\""
       },
       "option_b_payload": {
         "reasoning_effort": "high",

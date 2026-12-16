@@ -1,7 +1,7 @@
 """Common speed benchmark client (Option B code workload: think<=512 + code>=512 on pp2048->tg1024).
 
 Uses Python standard library HTTP streaming (OpenAI-compatible /v1/chat/completions) across all
-10 R9700 benchmark series (shelf, shelf_mcu, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire, tensorfold, rad).
+9 R9700 benchmark series (shelf, llama.cpp, radiance, strata_balanced, strata_gsq_rco, yasakani, hipfire, tensorfold, rad).
 
 Key protocol rules:
 - ``concurrency_sweep`` (pp2048 -> tg1024): Option B (except RAD v0.77.2, which disables thinking; other engines use ``reasoning_effort="high"``
@@ -36,6 +36,10 @@ from .bench_config import (
     CTX_SWEEP_REPEATS_BY_LENGTH,
     MIN_USER_DECODE_TPS,
     REASONING_EFFORT,
+    SAMPLING_MODE,
+    SAMPLING_PARAMS,
+    SAMPLING_PARAMS_NON_THINKING,
+    SAMPLING_PARAMS_THINKING,
     THINKING_BUDGET_TOKENS,
     TRIAL_WARMUP_SPIKE_RATIO,
     WARMUP_STAGE2_MAX_OUTPUT_TOKENS,
@@ -388,6 +392,83 @@ def build_code_prompt(target_tokens: int, seed_offset: int = 0) -> str:
     return "".join(parts)
 
 
+def resolve_hf_sampling_params(*, enable_thinking: bool = True) -> dict[str, int | float]:
+    """Return a copy of the official HF Qwen/Qwen4-35B-A3B recommended sampling parameters."""
+    src = SAMPLING_PARAMS_THINKING if enable_thinking else SAMPLING_PARAMS_NON_THINKING
+    return dict(src)
+
+
+def build_engine_sampling_params(
+    engine: str | None,
+    *,
+    enable_thinking: bool = True,
+    seed: int | None = None,
+    sampling_mode: str = SAMPLING_MODE,
+) -> dict[str, Any]:
+    """Return engine-safe OpenAI /v1/chat/completions sampling parameters.
+
+    Maps the official HF Qwen/Qwen4-35B-A3B recommended sampling sets (Thinking vs
+    Non-thinking) to each engine's accepted OpenAI request schema so no engine
+    returns HTTP 400/422 on unsupported keys or backend capability limits:
+    - ``shelf``: sends ``temperature``, ``top_p``, ``top_k``, ``min_p``,
+      ``presence_penalty``, ``seed``; omits ``repetition_penalty`` (strict allowlist rejects it).
+    - ``llama.cpp`` / ``radiance`` / ``strata_balanced`` / ``strata_gsq_rco`` / generic ``None``:
+      sends ``temperature``, ``top_p``, ``top_k``, ``min_p``, ``presence_penalty``,
+      ``repetition_penalty``, ``seed``.
+    - ``hipfire``: sends ``temperature``, ``top_p``, ``top_k``, ``min_p``, ``presence_penalty``,
+      ``repeat_penalty`` (gateway forwards ``repeat_penalty``), ``seed``.
+    - ``rad``: always uses Non-thinking sampling (``enable_thinking=False``); sends
+      ``temperature``, ``top_p``, ``top_k``, ``min_p``, ``presence_penalty``, ``seed`` and omits
+      ``repetition_penalty`` so RAD applies its presence_penalty emulation rather than forcing 1.0.
+    - ``tensorfold``: sends ``temperature``, ``top_p``, ``top_k``, ``min_p``, ``seed``; omits
+      ``presence_penalty`` (HIP Qwen4 backend rejects non-zero presence_penalty with HTTP 400)
+      and omits ``repetition_penalty``.
+    - ``yasakani``: sends ``temperature``, ``top_p``, ``top_k``, ``min_p``, ``seed``; omits
+      unsupported ``presence_penalty`` / ``repetition_penalty``.
+    """
+    if sampling_mode == "greedy":
+        out: dict[str, Any] = {"temperature": 0.0}
+        if engine == "shelf":
+            out["presence_penalty"] = 0.0
+        if seed is not None:
+            seed_int = int(seed)
+            out["seed"] = seed_int if seed_int > 0 else (abs(seed_int) + 1)
+        return out
+    if sampling_mode != "hf_recommended":
+        raise ValueError(f"Unsupported sampling_mode: {sampling_mode!r}")
+
+    effective_thinking = bool(enable_thinking) and engine != "rad"
+    base = resolve_hf_sampling_params(enable_thinking=effective_thinking)
+    params: dict[str, Any] = {
+        "temperature": float(base["temperature"]),
+        "top_p": float(base["top_p"]),
+        "top_k": int(base["top_k"]),
+        "min_p": float(base["min_p"]),
+    }
+
+    if engine == "shelf":
+        params["presence_penalty"] = float(base["presence_penalty"])
+    elif engine in (None, "llama.cpp", "radiance", "strata_balanced", "strata_gsq_rco"):
+        params["presence_penalty"] = float(base["presence_penalty"])
+        params["repetition_penalty"] = float(base["repetition_penalty"])
+    elif engine == "hipfire":
+        params["presence_penalty"] = float(base["presence_penalty"])
+        params["repeat_penalty"] = float(base["repetition_penalty"])
+    elif engine == "rad":
+        params["presence_penalty"] = float(base["presence_penalty"])
+    elif engine in ("tensorfold", "yasakani"):
+        pass
+    else:
+        raise ValueError(f"Unknown engine for sampling parameters: {engine!r}")
+
+    if seed is not None:
+        seed_int = int(seed)
+        # Strata treats seed <= 0 as unset; normalize non-positive seeds deterministically to >= 1.
+        params["seed"] = seed_int if seed_int > 0 else (abs(seed_int) + 1)
+
+    return params
+
+
 def build_engine_request_extra_body(
     engine: str | None,
     *,
@@ -400,11 +481,10 @@ def build_engine_request_extra_body(
     - ``enable_thinking=False`` (``ctx_sweep``, tg=128):
       ``{"chat_template_kwargs": {"enable_thinking": False}}`` (no ``reasoning_effort``
       because ``shelf`` rejects combining ``reasoning_effort`` with ``enable_thinking=false``).
-      For ``shelf``, also sets ``presence_penalty=0.0`` to override Qwen4's server default (``1.0``).
     - ``enable_thinking=True`` (Option B, ``concurrency_sweep``, pp2048 -> tg1024):
       Unified ``reasoning_effort="high"`` + 512-token thinking budget via each engine's native key:
       * ``shelf``: ``reasoning_budget_tokens=512``, ``reasoning_close_mode="hard"``,
-        ``answer_reserve_tokens=512``, ``presence_penalty=0.0``
+        ``answer_reserve_tokens=512``
         (with ``max_tokens=1024`` -> ``resolve_thinking_budget`` yields 511 think + 1 ``</think>`` + 512 answer)
       * ``llama.cpp``, ``radiance``, ``strata_balanced``, ``strata_gsq_rco``: ``reasoning_budget_tokens=512``
       * ``hipfire``: ``max_think_tokens=512``
@@ -413,20 +493,16 @@ def build_engine_request_extra_body(
         to ensure real code output within 1,024 tokens rather than unbounded ``<think>`` truncation.
     """
     if not enable_thinking:
-        body: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
-        if engine in ("shelf", "shelf_mcu"):
-            body["presence_penalty"] = 0.0
-        return body
+        return {"chat_template_kwargs": {"enable_thinking": False}}
 
     budget = int(thinking_budget_tokens)
     effort = str(reasoning_effort)
-    if engine in ("shelf", "shelf_mcu"):
+    if engine == "shelf":
         return {
             "reasoning_effort": effort,
             "reasoning_budget_tokens": budget,
             "reasoning_close_mode": "hard",
             "answer_reserve_tokens": budget,
-            "presence_penalty": 0.0,
         }
     if engine in (None, "llama.cpp", "radiance", "strata_balanced", "strata_gsq_rco"):
         return {
@@ -460,6 +536,8 @@ def build_openai_chat_payload(
     enable_thinking: bool = True,
     thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
     reasoning_effort: str = REASONING_EFFORT,
+    seed: int | None = None,
+    sampling_mode: str = SAMPLING_MODE,
     extra_body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble the complete JSON request payload for /v1/chat/completions."""
@@ -467,10 +545,17 @@ def build_openai_chat_payload(
         "model": model_name,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": int(max_tokens),
-        "temperature": 0.0,
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    payload.update(
+        build_engine_sampling_params(
+            engine,
+            enable_thinking=enable_thinking,
+            seed=seed,
+            sampling_mode=sampling_mode,
+        )
+    )
     # Safety guard: yasakani's qwen4_runner.py:2257 disables thinking_budget whenever ignore_eos=True.
     effective_ignore_eos = bool(ignore_eos) and not (engine == "yasakani" and enable_thinking)
     if effective_ignore_eos:
@@ -534,6 +619,8 @@ def send_openai_streaming_request(
     enable_thinking: bool = True,
     thinking_budget_tokens: int = THINKING_BUDGET_TOKENS,
     reasoning_effort: str = REASONING_EFFORT,
+    seed: int | None = None,
+    sampling_mode: str = SAMPLING_MODE,
     extra_body: dict[str, Any] | None = None,
     request_id: int | None = None,
     slot: int | None = None,
@@ -541,6 +628,7 @@ def send_openai_streaming_request(
 ) -> RequestTiming:
     """Send one streaming /v1/chat/completions request and measure TTFT, decode TPS, and reasoning/content split."""
     url = base_url.rstrip("/") + "/v1/chat/completions"
+    effective_seed = seed if seed is not None else request_id
     payload = build_openai_chat_payload(
         model_name,
         prompt,
@@ -550,6 +638,8 @@ def send_openai_streaming_request(
         enable_thinking=enable_thinking,
         thinking_budget_tokens=thinking_budget_tokens,
         reasoning_effort=reasoning_effort,
+        seed=effective_seed,
+        sampling_mode=sampling_mode,
         extra_body=extra_body,
     )
     body = json.dumps(payload).encode("utf-8")
@@ -1141,6 +1231,7 @@ def run_openai_speed_matrix(
                 ignore_eos=ignore_eos,
                 engine=engine,
                 enable_thinking=False,
+                request_id=999,
             )
         else:
             request_fn(
@@ -1543,6 +1634,11 @@ def run_openai_speed_matrix(
         "thinking_budget_tokens": thinking_budget_tokens if conc_thinking else None,
         "reasoning_effort": reasoning_effort if conc_thinking else None,
         "ctx_sweep_enable_thinking": bool(ctx_enable_thinking),
+        "sampling_mode": SAMPLING_MODE,
+        "sampling_params": {
+            "thinking": dict(SAMPLING_PARAMS_THINKING),
+            "non_thinking": dict(SAMPLING_PARAMS_NON_THINKING),
+        },
         "min_user_decode_tps": min_user_decode_tps,
         "ignore_eos": bool(ignore_eos),
         "ctx_sweep": ctx_sweep,

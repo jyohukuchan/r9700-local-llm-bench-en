@@ -13,7 +13,10 @@ This directory (`repro/`) ships a self-contained, host-independent kit containin
 All 9 benchmark series (8 inference engines) are evaluated with the same OpenAI-compatible `/v1/chat/completions` streaming client ([`repro/speed_bench.py`](./speed_bench.py)):
 
 - **Concurrency Sweep (`concurrency_sweep`)**: `c = 1, 2, 4, 8, 16`
-  - **Prompt / output length**: `pp2048 -> tg1024` (~2,048 prompt tokens, 1,024 max output tokens, `temperature = 0.0`).
+  - **Prompt / output length & sampling**: `pp2048 -> tg1024` (~2,048 prompt tokens, 1,024 max output tokens). Starting from the 2026-12-17 cycle, the benchmark uses the official HuggingFace `Qwen/Qwen4-35B-A3B` recommended sampling settings to accurately reflect real-world speculative decoding performance (2026-12-16 and earlier cycles used Greedy `temperature = 0.0`).
+    - Thinking Mode (`enable_thinking=True`): `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0.0`, `presence_penalty=0.0`, `repetition_penalty=1.0` (with deterministic per-request seeds)
+    - Non-thinking Mode (`ctx_sweep` and RAD, `enable_thinking=False`): `temperature=0.7`, `top_p=0.80`, `top_k=20`, `min_p=0.0`, `presence_penalty=1.5`, `repetition_penalty=1.0` (with deterministic per-request seeds)
+    - Engine API compatibility mapping: `shelf` omits `repetition_penalty` (strict allowlist); `hipfire` sends `repeat_penalty=1.0`; `tensorfold` (HIP Qwen4 rejects non-zero `presence_penalty`) and `yasakani` omit unsupported penalty keys; `rad` omits `repetition_penalty` so `presence_penalty` takes effect cleanly.
   - **Option B reasoning limit** All configurations except RAD use `reasoning_effort = "high"` with a reasoning budget of up to 512 of the 1,024 output tokens.
     - `shelf` uses `reasoning_budget_tokens: 512`, `reasoning_close_mode: "hard"`, `answer_reserve_tokens: 512` and `presence_penalty: 0.0`.
     - `llama.cpp`, `radiance`, `strata_balanced`, `strata_gsq_rco`: `reasoning_budget_tokens: 512`
@@ -27,7 +30,7 @@ All 9 benchmark series (8 inference engines) are evaluated with the same OpenAI-
   - **`shelf` single-server launch**: Runs `c = 1..16` and `ctx_sweep` on a single unified server (`--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2`) to match production serving configuration.
   - **Top-3 Speculative `c=1` Engines AR Baseline**: After all 9 series finish speculative measurements, the top 3 engines by speculative `c=1` decode speed are automatically re-measured in pure non-speculative (AR) mode under identical `pp2048 -> tg1024` conditions and plotted in a dedicated comparison chart.
 - **Long-Context Sweep (`ctx_sweep`)**: `2Ki (2048)`, `16Ki (16384)`, `128Ki (131072)` at `c = 1`
-  - **Settings**: `tg = 128`, `chat_template_kwargs: {"enable_thinking": false}` (without `reasoning_effort`) to measure pure prefill and long-context decode scaling.
+  - **Settings**: `tg = 128`, `chat_template_kwargs: {"enable_thinking": false}` (without `reasoning_effort`), and Non-thinking Mode official recommended sampling (`temperature=0.7, top_p=0.80, top_k=20, min_p=0.0, presence_penalty=1.5, repetition_penalty=1.0`, safely omitting unsupported penalty keys per engine) to measure pure prefill and long-context decode scaling.
   - **Repeats**: 2 runs at `2Ki` and `16Ki`; 1 run at `128Ki`.
 
 ### 1.2 Quantization Accuracy (Full-Vocab FP64 KLD & Top-1, Strictly No PPL)
@@ -304,7 +307,7 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 \
   TENSORFOLD_MEMORY_RESERVE_GIB=0.5 \
   "$TENSORFOLD_SRC/zig-out/native-hip/bin/tensorfold-native" serve "$TENSORFOLD_MODEL_DIR" \
   --host 127.0.0.1 --port 18198 --name qwen4-35b-a3b --device 0 \
-  --context 3456 --parallel 16 --temperature 0 --prompt-cache-gib 0 --checkpoint-slots 0 \
+  --context 3456 --parallel 16 --prompt-cache-gib 0 --checkpoint-slots 0 \
   --no-update-check --drafter "$DRAFT_QWEN4_DF2"
 ```
 

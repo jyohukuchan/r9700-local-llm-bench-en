@@ -611,53 +611,6 @@
           "serial_queue_detected": false
         },
         {
-          "command": "SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1 python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18200 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
-          "git_rev": "6c6949d77",
-          "id": "shelf_mcu",
-          "kv_dtype": "rotg4:k4v4",
-          "name": "shelf (GPU-MCU, Opt-in)",
-          "note": "Measured concurrency: 1, 2, 4, 8, 16",
-          "quant": "EXL3-INT8 4bpw",
-          "kld_vs_bf16": 0.0269,
-          "max_c": 16,
-          "top1_pct": 95.91,
-          "vram_gib": 31.5,
-          "decode_per_user": {
-            "1": 224.0,
-            "16": 42.5,
-            "2": 161.6,
-            "4": 110.0,
-            "8": 69.6
-          },
-          "decode_total": {
-            "1": 224.0,
-            "16": 679.2,
-            "2": 323.3,
-            "4": 440.1,
-            "8": 556.8
-          },
-          "prefill": {
-            "128Ki": 8006.0,
-            "16Ki": 8356.0,
-            "2Ki": 8492.0
-          },
-          "effective_parallelism": {
-            "1": 1.0,
-            "16": 14.03,
-            "2": 1.97,
-            "4": 3.79,
-            "8": 7.33
-          },
-          "in_flight_decode_per_user": {
-            "1": 224.0,
-            "16": 48.5,
-            "2": 164.4,
-            "4": 116.2,
-            "8": 76.1
-          },
-          "serial_queue_detected": false
-        },
-        {
           "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
           "git_rev": "e0c489147",
           "id": "llama_cpp",
@@ -1072,7 +1025,6 @@
     "public": true,
     "selected_engines": [
       "radiance",
-      "shelf_mcu",
       "shelf"
     ],
     "entries": [
@@ -1091,20 +1043,6 @@
         "spec_speedup": 1.59
       },
       {
-        "ar_command": "SHELF_MCU_MTP=2 SHELF_MCU_BATCH_DECODE=1 SHELF_MCU_SHARED_WGP=1 python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18200 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --no-mtp",
-        "engine": "shelf_mcu",
-        "id": "shelf_mcu",
-        "name": "shelf (GPU-MCU, Opt-in)",
-        "speculative_mode": "mtp-2",
-        "status": "ok",
-        "ar_c1_tok_s": 133.1,
-        "ar_prefill_tok_s": 7594.0,
-        "prefill_tok_s": 7492.0,
-        "rank": 2,
-        "spec_c1_tok_s": 224.0,
-        "spec_speedup": 1.68
-      },
-      {
         "ar_command": "python3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --no-mtp",
         "engine": "shelf",
         "id": "shelf",
@@ -1114,7 +1052,7 @@
         "ar_c1_tok_s": 132.8,
         "ar_prefill_tok_s": 7625.0,
         "prefill_tok_s": 7470.0,
-        "rank": 3,
+        "rank": 2,
         "spec_c1_tok_s": 222.9,
         "spec_speedup": 1.68
       }

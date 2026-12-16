@@ -25,7 +25,7 @@
       "file": "data/snapshots/2026-12-15_6c6949d7.json",
       "id": "2026-12-15_6c6949d7",
       "label": "Latest (2026-12-15)",
-      "note": "Daily measurements for ten series on one R9700. Other configurations retain their previous measurements.",
+      "note": "Daily measurements for nine series on one R9700. Other configurations retain their previous measurements.",
       "role": "latest",
       "short_label": "Latest"
     },
