@@ -50,6 +50,9 @@ from .cutoff import (
     should_stop_concurrency_sweep,
 )
 
+CTX_CODE_VERIFY_RETRY_SEED_SHIFT = 500
+CONC_CODE_VERIFY_RETRY_SEED_SHIFT = 500
+
 # 16 diverse real coding tasks derived from Track B (prepare_prompts.py),
 # spanning Python, C++20, Rust, and TypeScript (full implementations + comprehensive unit tests).
 CODING_TASKS: tuple[tuple[str, str, str], ...] = (
@@ -1282,6 +1285,97 @@ def run_openai_speed_matrix(
             except Exception as exc:
                 cell_err = str(exc)
                 break
+        ctx_code_verify_retry_triggered = False
+        ctx_code_verify_retry_recovered = False
+        ctx_code_verify_initial_verified_count: int | None = None
+        ctx_code_verify_diag_written = False
+        if samples and cell_err is None:
+            initial_ctx_flags = [bool(s.code_output_verified) for s in samples if s.code_output_verified is not None]
+            has_ctx_code_fail = bool(initial_ctx_flags) and not all(initial_ctx_flags)
+            no_ctx_server_or_eos_fault = all(
+                int(s.completion_tokens) >= effective_ctx_output_tokens and float(s.decode_tps) > 0.0
+                for s in samples
+            )
+            if has_ctx_code_fail:
+                ctx_code_verify_initial_verified_count = sum(1 for f in initial_ctx_flags if f)
+                attempt1_ctx_fail_records = [
+                    _build_code_verify_failure_record(
+                        s,
+                        engine=engine,
+                        sweep="ctx_sweep",
+                        level=ctx_tokens,
+                        rep=rep_idx,
+                        attempt=1,
+                    )
+                    for rep_idx, s in enumerate(samples)
+                    if s.code_output_verified is False
+                ]
+                if retry_on_code_verify_failure and no_ctx_server_or_eos_fault:
+                    ctx_code_verify_retry_triggered = True
+                    retry_samples: list[RequestTiming] = []
+                    retry_err: str | None = None
+                    for rep in range(cell_repeats):
+                        try:
+                            retry_samples.append(
+                                _run_ctx_request(
+                                    prompt_toks,
+                                    effective_ctx_output_tokens,
+                                    seed_offset=1000 + ctx_idx * 10 + rep + CTX_CODE_VERIFY_RETRY_SEED_SHIFT,
+                                )
+                            )
+                        except Exception as exc:
+                            retry_err = str(exc)
+                            break
+                    attempt2_ctx_fail_records = [
+                        _build_code_verify_failure_record(
+                            s,
+                            engine=engine,
+                            sweep="ctx_sweep",
+                            level=ctx_tokens,
+                            rep=rep_idx,
+                            attempt=2,
+                            retry_recovered=False,
+                        )
+                        for rep_idx, s in enumerate(retry_samples)
+                        if s.code_output_verified is False
+                    ]
+                    retry_ctx_flags = [
+                        bool(s.code_output_verified)
+                        for s in retry_samples
+                        if s.code_output_verified is not None
+                    ]
+                    retry_ctx_clean = (
+                        retry_err is None
+                        and len(retry_samples) == cell_repeats
+                        and bool(retry_ctx_flags)
+                        and all(retry_ctx_flags)
+                        and all(
+                            int(s.completion_tokens) >= effective_ctx_output_tokens
+                            and float(s.decode_tps) > 0.0
+                            for s in retry_samples
+                        )
+                    )
+                    if retry_ctx_clean:
+                        ctx_code_verify_retry_recovered = True
+                        samples = retry_samples
+                        for rec_f in attempt1_ctx_fail_records:
+                            rec_f["retry_recovered"] = True
+                        _write_code_verify_failure_diagnostics(diagnostics_dir, attempt1_ctx_fail_records)
+                        ctx_code_verify_diag_written = True
+                    else:
+                        for rec_f in attempt1_ctx_fail_records:
+                            rec_f["retry_recovered"] = False
+                        _write_code_verify_failure_diagnostics(
+                            diagnostics_dir, attempt1_ctx_fail_records + attempt2_ctx_fail_records
+                        )
+                        ctx_code_verify_diag_written = True
+                        if retry_err is not None:
+                            cell_err = retry_err
+                        elif retry_samples:
+                            samples = retry_samples
+                else:
+                    _write_code_verify_failure_diagnostics(diagnostics_dir, attempt1_ctx_fail_records)
+                    ctx_code_verify_diag_written = True
         if samples and cell_err is None:
             tps_vals = [float(s.decode_tps) for s in samples]
             measurable = _has_measurable_decode_window(samples)
@@ -1296,7 +1390,10 @@ def run_openai_speed_matrix(
                     confirm_sample = _run_ctx_request(
                         prompt_toks,
                         effective_ctx_output_tokens,
-                        seed_offset=1000 + ctx_idx * 10 + cell_repeats,
+                        seed_offset=1000
+                        + ctx_idx * 10
+                        + cell_repeats
+                        + (CTX_CODE_VERIFY_RETRY_SEED_SHIFT if ctx_code_verify_retry_recovered else 0),
                     )
                     samples.append(confirm_sample)
                     tps_vals = [float(s.decode_tps) for s in samples]
@@ -1333,7 +1430,8 @@ def run_openai_speed_matrix(
             verified_flags = [s.code_output_verified for s in samples if s.code_output_verified is not None]
             if verified_flags:
                 ctx_cell["code_output_verified"] = all(verified_flags)
-                if not all(verified_flags) and diagnostics_dir is not None:
+                ctx_cell["code_output_verified_count"] = sum(1 for f in verified_flags if f)
+                if not all(verified_flags) and diagnostics_dir is not None and not ctx_code_verify_diag_written:
                     ctx_fail_records = [
                         _build_code_verify_failure_record(
                             s,
@@ -1347,6 +1445,11 @@ def run_openai_speed_matrix(
                         if s.code_output_verified is False
                     ]
                     _write_code_verify_failure_diagnostics(diagnostics_dir, ctx_fail_records)
+            if ctx_code_verify_retry_triggered:
+                ctx_cell["code_verify_retry_triggered"] = True
+                ctx_cell["code_verify_retry_recovered"] = bool(ctx_code_verify_retry_recovered)
+                if ctx_code_verify_initial_verified_count is not None:
+                    ctx_cell["code_verify_initial_verified_count"] = int(ctx_code_verify_initial_verified_count)
             ctx_sweep[str(ctx_tokens)] = ctx_cell
         else:
             ctx_sweep[str(ctx_tokens)] = {
@@ -1454,7 +1557,7 @@ def run_openai_speed_matrix(
                                     concurrency=conc,
                                     prompt_tokens=concurrency_prompt_tokens,
                                     output_tokens=output_tokens,
-                                    trial_seed=2000 + c_idx * 10 + rep,
+                                    trial_seed=2000 + c_idx * 10 + rep + CONC_CODE_VERIFY_RETRY_SEED_SHIFT,
                                     request_fn=request_fn,
                                     ignore_eos=ignore_eos,
                                     engine=engine,
