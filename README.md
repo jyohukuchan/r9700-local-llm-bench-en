@@ -9,7 +9,7 @@ Static benchmark dashboard comparing local LLM inference engines and evaluating 
 ## Contents
 
 1. **Inference Engine Comparison & Quantization Accuracy (1× R9700)**: Throughput, model VRAM vs KV headroom, and KV cache / PLE quantization accuracy (KLD and Top-1 agreement against BF16 reference logits) across local inference engines.
-2. **4-Config Throughput (R9700 1× / 2× / 4×)**: Continuous batching (`c = 1..16`), speculative decoding (MTP / DFlash2 · DFly2), and long-context (2Ki / 16Ki / 128Ki) performance with `shelf`.
+2. **Throughput by Configuration (R9700 1× / 2× / 4×)**: Continuous batching (`c = 1..16`), speculative decoding (MTP / DFlash2 · DFly2), and long-context (2Ki / 16Ki / 128Ki) performance with `shelf`.
 3. **KV Cache Tiering (VRAM / RAM / NVMe SSD)**: TTFT reduction, restore bandwidth, and output parity on 16Ki / 128Ki shared-prefix reuse.
 4. **Multi-Turn Agent Workload (12 sessions × 8 turns)**: Throughput, P90 interactivity, TTFT, and tiered cache hit-rate comparison under a synthetic high-KV-reuse workload.
 

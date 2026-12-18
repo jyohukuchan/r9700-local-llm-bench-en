@@ -86,8 +86,8 @@
       "display_name": "shelf",
       "repo_url": "https://github.com/kusuriya-labs/shelf",
       "branch": "main",
-      "commit_sha": "dc6701402",
-      "commit_short": "dc6701402",
+      "commit_sha": "139f73e2b",
+      "commit_short": "139f73e2b",
       "quant_format": "EXL3-INT8 4bpw",
       "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
       "hf_revision": "4bpw",
@@ -116,7 +116,7 @@
         "cmake --build \"$SHELF_BUILD\" --target shelf-compute shelf-bench shelf-server-stage -j 16"
       ],
       "speed_server_commands": {
-        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2"
+        "default": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH=\"$SHELF_BUILD:$ROCM_PATH/lib\" python3 \"$SHELF_BUILD/shelf-server\" --model-dir \"$MODEL_DIR\" --compute \"$SHELF_BUILD/shelf-compute\" --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4"
       },
       "option_b_payload": {
         "reasoning_effort": "high",
@@ -319,8 +319,8 @@
       "display_name": "Strata (GSQ-RCO IQ3_S)",
       "repo_url": "https://github.com/Niko1221/Strata",
       "branch": "main",
-      "commit_sha": "4f07a6b18",
-      "commit_short": "4f07a6b18",
+      "commit_sha": "eb6613fa6",
+      "commit_short": "eb6613fa6",
       "quant_format": "GSQ-RCO IQ3_S",
       "hf_repo": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
       "hf_revision": "e16ce2d2a5dd",
@@ -380,8 +380,8 @@
       "display_name": "YASAKANI v0.6.7",
       "repo_url": "https://github.com/yasakani-dev/yasakani",
       "branch": "main",
-      "commit_sha": "bd3bec0e9",
-      "commit_short": "bd3bec0e9",
+      "commit_sha": "f599f2b14",
+      "commit_short": "f599f2b14",
       "quant_format": "max-quality-32gb-v2.yskn",
       "hf_repo": "https://huggingface.co/yasakani-dev/Qwen4-35B-A3B-YASAKANI",
       "hf_revision": "20fc66ac7e7f",
@@ -431,8 +431,8 @@
       "display_name": "hipfire",
       "repo_url": "https://github.com/warpfront/hipfire",
       "branch": "beta",
-      "commit_sha": "00406f082",
-      "commit_short": "00406f082",
+      "commit_sha": "99dcfee78",
+      "commit_short": "99dcfee78",
       "quant_format": "MQ4-XTS-RTN-SYM",
       "hf_repo": "https://huggingface.co/hipfire-models/qwen4-35b-a3b",
       "hf_revision": "93a9708c2e11",
@@ -481,8 +481,8 @@
       "display_name": "TensorFold (TFQ v6)",
       "repo_url": "https://github.com/ashhart/TensorFold",
       "branch": "main",
-      "commit_sha": "53e8b5149",
-      "commit_short": "53e8b5149",
+      "commit_sha": "9afb95819",
+      "commit_short": "9afb95819",
       "quant_format": "TFQ v6 (4.05bpw)",
       "hf_repo": "https://huggingface.co/TensorFold/Qwen4-35B-A3B-TFQ-4.05",
       "hf_revision": "00db803b63c0",
@@ -535,8 +535,8 @@
       "display_name": "RAD (EXL3-INT8)",
       "repo_url": "https://github.com/metaspartan/RAD",
       "branch": "main",
-      "commit_sha": "e1ae05f22",
-      "commit_short": "e1ae05f22",
+      "commit_sha": "d2cbc6e74",
+      "commit_short": "d2cbc6e74",
       "quant_format": "EXL3-INT8 4bpw",
       "hf_repo": "https://huggingface.co/kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8",
       "hf_revision": "4bpw",
@@ -589,6 +589,8 @@
     "profile_ids": [
       "r9700x1-qwen4-35b",
       "r9700x2-tp2-qwen4-35b",
+      "r9700x2-tp2-mistral5-nano-exl3",
+      "r9700x2-tp2-mistral5-nano-mxfp4",
       "r9700x4-tp4-qwen38-flash-next",
       "r9700x4-tp4-ep1-hy4-flash"
     ],
@@ -607,6 +609,21 @@
         "upstream": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2",
         "license": "Apache-2.0",
         "note": "Upstream RadixArk/Qwen4-35B-A3B-Dflash2 is licensed under Apache-2.0 (verified on 2026-12-07). Not redistributed; obtain from upstream and quantize locally."
+      },
+      "MODEL_MISTRAL5_NANO_EXL3": {
+        "base": "https://huggingface.co/kusuriya-labs/NemoChonk-Nano-95B-A7B-Preview-EXL3-INT8",
+        "base_revision": "3.25bpw",
+        "quant_note": "EXL3-INT8 3.25bpw; evaluated on 2x R9700 TP=2 DCP (c=1, FP8 KV+DSA, BAR1 P2P + HIP Graph, native MTP K=3 + Dyn-K default)",
+        "upstream": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "license": "Mistral 5 Ecosystem Open-Weight License",
+        "attribution": "2026 - Mistral"
+      },
+      "MODEL_MISTRAL5_NANO_MXFP4": {
+        "base": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "base_revision": "main",
+        "quant_note": "MXFP4+BF16 (Native); evaluated on 2x R9700 TP=2 DCP (c=1, FP8 KV+DSA, BAR1 P2P + HIP Graph, native MTP K=3 + Dyn-K default)",
+        "license": "Mistral 5 Ecosystem Open-Weight License",
+        "attribution": "2026 - Mistral"
       },
       "MODEL_QWEN38_FLASH_NEXT": {
         "base": "https://huggingface.co/kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8",
@@ -648,7 +665,7 @@
     ],
     "kv_tier_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$SHELF_BUILD/shelf-bench\" kv-tier --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out \"$WORKDIR/kv_tier.json\" --contexts 16384,131072 --suffix-tokens 128 --max-new 16 --kv-cache-dtype rotg4:k4v4:s0 --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 --l3-dir \"$WORKDIR/kv_tier_l3\" --device 0",
     "multi_turn_command_template": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 \"$SHELF_BUILD/shelf-bench\" multi-turn --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out \"$WORKDIR/multi_turn.json\" --mode all --sessions 12 --turns 8 --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 --max-conc 4 --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric --l3-dir \"$WORKDIR/kv_tier_l3\" --device 0",
-    "multi_turn_mtp_auto_flags": "--mtp --mtp-drafts 2 (auto-enabled when supported by shelf-bench multi-turn --help)",
+    "multi_turn_mtp_auto_flags": "--mtp (auto-enabled when supported by shelf-bench multi-turn --help; draft depth delegated to model default)",
     "multi_turn_workload": {
       "sessions": 12,
       "turns_per_session": 8,

@@ -9,5 +9,5 @@ models:
     kv-cache-dtype: i8
     max-model-len: 131072
     max-num-seqs: 16
-    num-speculative-tokens: 2
+    num-speculative-tokens: auto
     no-prefix-cache: true

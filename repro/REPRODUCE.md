@@ -27,7 +27,7 @@ All 9 benchmark series (8 inference engines) are evaluated with the same OpenAI-
   - **Code output verification gate**: Splits streamed output into reasoning (`reasoning_content` or inline `<think>...</think>`) vs final `content` and verifies that non-reasoning output contains real code syntax.
   - **Repeats**: 2 runs at `c = 1, 2`; 1 run at `c = 4, 8, 16` (median reported).
   - **Universal early-stop cutoff (`< 10.0 tok/s/user`)**: Evaluates ascending concurrency levels and stops immediately after any level falls below `10.0 tok/s/user`, marking higher concurrency levels `skipped_low_user_tps: true` ([`repro/cutoff.py`](./cutoff.py)).
-  - **`shelf` single-server launch**: Runs `c = 1..16` and `ctx_sweep` on a single unified server (`--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2`) to match production serving configuration.
+  - **`shelf` single-server launch**: Runs `c = 1..16` and `ctx_sweep` on a single unified server in clean default launch mode (`--max-concurrent-requests 16 --prefill-chunk 2048 --max-num-batched-tokens 2048 --kv-cache-dtype rotg4:k4v4`, delegating built-in MTP enablement and draft depth to `shelf-server` defaults) to match production serving configuration.
   - **Top-3 Speculative `c=1` Engines AR Baseline**: After all 9 series finish speculative measurements, the top 3 engines by speculative `c=1` decode speed are automatically re-measured in pure non-speculative (AR) mode under identical `pp2048 -> tg1024` conditions and plotted in a dedicated comparison chart.
 - **Long-Context Sweep (`ctx_sweep`)**: `2Ki (2048)`, `16Ki (16384)`, `128Ki (131072)` at `c = 1`
   - **Settings**: `tg = 128`, `chat_template_kwargs: {"enable_thinking": false}` (without `reasoning_effort`), and Non-thinking Mode official recommended sampling (`temperature=0.7, top_p=0.80, top_k=20, min_p=0.0, presence_penalty=1.5, repetition_penalty=1.0`, safely omitting unsupported penalty keys per engine) to measure pure prefill and long-context decode scaling.
@@ -104,15 +104,15 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 
 | Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
 | --- | --- | --- | --- | --- |
-| `shelf` | `https://github.com/kusuriya-labs/shelf` | `dc6701402` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `139f73e2b` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
 | `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `ce045362e` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
 | `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `666dc2024` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
 | `strata_balanced` | `https://github.com/Niko1221/Strata` | `4f07a6b18` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
-| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `4f07a6b18` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
-| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `bd3bec0e9` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
-| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `00406f082` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
-| `tensorfold` | `https://github.com/ashhart/TensorFold` | `53e8b5149` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
-| `rad` | `https://github.com/metaspartan/RAD` | `e1ae05f22` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
+| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `eb6613fa6` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
+| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `f599f2b14` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
+| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `99dcfee78` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
+| `tensorfold` | `https://github.com/ashhart/TensorFold` | `9afb95819` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
+| `rad` | `https://github.com/metaspartan/RAD` | `d2cbc6e74` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
 
 ### 4.1 `shelf`
 Download `--revision 4bpw` (3 quantized base shards, 18.23 GiB) and `--revision ple-ngram4` (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB; `ple-ngram6` / `ple-ngram8` also available) from `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` into the same `$MODEL_DIR`.
@@ -131,7 +131,7 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0 LD_LIBRARY_PATH="$SHELF_B
   python3 "$SHELF_BUILD/shelf-server" --model-dir "$MODEL_DIR" --compute "$SHELF_BUILD/shelf-compute" \
   --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 \
   --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 \
-  --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2
+  --prefix-cache 0 --kv-cache-dtype rotg4:k4v4
 # In another terminal:
 PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url http://127.0.0.1:18195 \
   --concurrency 1,2,4,8,16 --contexts 2048,16384,131072 --max-concurrency 16 --out "$WORKDIR/shelf_speed.json"
@@ -397,13 +397,15 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0   python3 repro/measure_b
 
 ## 6. Section 2 (`shelf` Config Throughput: 1× / 2× / 4× R9700)
 
-The four published configurations use Qwen4-35B-A3B on one GPU and on two GPUs (TP=2), Qwen3.8-Flash-Next on four GPUs (TP=4), and Hy4-Flash on four GPUs (TP=4). All use EP=1.
+The six published configurations use Qwen4-35B-A3B on one GPU and two GPUs (TP=2), Mistral 5 Nano / NemoChonk-Nano-95B-A7B-Preview on two GPUs (TP=2 DCP, EXL3-INT8 3.25bpw and Native MXFP4+BF16), Qwen3.8-Flash-Next on four GPUs (TP=4), and Hy4-Flash on four GPUs (TP=4). All use EP=1.
 
 ### 6.1 Public HuggingFace Model Mapping
 | Variable | HuggingFace Repository |
 | --- | --- |
 | `$MODEL_QWEN4_35B` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4` in the same directory; `ple-ngram6` / `ple-ngram8` also available) |
 | `$DRAFT_QWEN4_DF2` | Upstream `RadixArk/Qwen4-35B-A3B-Dflash2` is licensed under `Apache-2.0` (verified on 2026-12-07); not redistributed—obtain from upstream and quantize locally as needed |
+| `$MODEL_MISTRAL5_NANO_EXL3` | `kusuriya-labs/NemoChonk-Nano-95B-A7B-Preview-EXL3-INT8` (`--revision 3.25bpw`; attribution: `2026 - Mistral`, Mistral 5 Ecosystem Open-Weight License) |
+| `$MODEL_MISTRAL5_NANO_MXFP4` | `mistralai/NemoChonk-Nano-95B-A7B-Preview` (official MXFP4+BF16 weights; attribution: `2026 - Mistral`, Mistral 5 Ecosystem Open-Weight License) |
 | `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`; evaluated on 4× R9700 TP4 Persistent Megakernel topology) |
 | `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` / `--revision engram-ngram4`, separate `--engram-dir`) |
 | `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |
@@ -420,7 +422,7 @@ python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
 ```
 
 ### 6.3 `--serve-stdio` JSONL Protocol & OpenAI HTTP Reproduction
-- `shelf-compute --serve-stdio` accepts one JSON request per line on stdin (e.g., `{"id": 1, "prompt_tokens": [...], "max_tokens": 512, "temperature": 0.0}`) and streams JSONL responses on stdout.
+- `shelf-compute --serve-stdio` (and `shelf-compute mistral5 serve`) accepts one JSON request per line on stdin and streams JSONL responses on stdout. For Mistral 5 Nano, `shelf-compute mistral5 serve` enables built-in MTP (K=3 + Unified Dyn-K), DCP, and FP8 KV+DSA by default (AR comparison passes `--mtp-drafts 0`; single-request `c=1` only).
 - To reproduce over HTTP, pass the same engine flags through `shelf-server --compute ./build/shelf-compute ...` and run `PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url ...`.
 
 ---
@@ -437,7 +439,7 @@ python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
 Synchronous fallback requires a `kv-tier` build that can perform synchronous reads and writes without creating a ring.
 
 - **Section 3 (KV Tiering: `shelf-bench kv-tier`)**: Shared `16Ki` / `128Ki` prefix + 128 new suffix tokens comparing Cold (recompute), L1 VRAM, L2 RAM, and L3 NVMe SSD on TTFT, effective prefill, restore bandwidth, and output parity.
-- **Section 4 (Multi-Turn Agent Workload: `shelf-bench multi-turn`)**: Synthetic `12 sessions × 8 turns` workload with a distinct `16Ki` initial prefix per session, 128 input / 128 output tokens per turn, `c = 4` concurrency, `--prefix-cache-policy geometric`, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`). When `shelf-bench multi-turn --help` exposes `--mtp`, the harness automatically passes `--mtp --mtp-drafts 2`, falling back to AR on older binaries.
+- **Section 4 (Multi-Turn Agent Workload: `shelf-bench multi-turn`)**: Synthetic `12 sessions × 8 turns` workload with a distinct `16Ki` initial prefix per session, 128 input / 128 output tokens per turn, `c = 4` concurrency, `--prefix-cache-policy geometric`, 4 L1 checkpoint slots, 2048 MiB L2 RAM, and 8192 MiB L3 SSD across 4 modes (`cache_off`, `l1_only`, `l1_l2_ram`, `l1_l2_l3_ssd`). When `shelf-bench multi-turn --help` exposes `--mtp`, the harness automatically passes `--mtp` (delegating draft depth to the model default), falling back to AR on older binaries.
 
 ```bash
 # Section 3: KV Cache Tiering
