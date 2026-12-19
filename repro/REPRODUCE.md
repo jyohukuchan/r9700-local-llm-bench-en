@@ -104,15 +104,15 @@ See [`repro/engine_specs.json`](./engine_specs.json) for the complete machine-re
 
 | Series ID | Public Repository | Commit SHA | Public Model (HuggingFace) | Bundled Configs / Patches / Logits Tools |
 | --- | --- | --- | --- | --- |
-| `shelf` | `https://github.com/kusuriya-labs/shelf` | `139f73e2b` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
-| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `ce045362e` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
-| `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `666dc2024` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
-| `strata_balanced` | `https://github.com/Niko1221/Strata` | `4f07a6b18` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
-| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `eb6613fa6` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
-| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `f599f2b14` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
-| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `99dcfee78` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
-| `tensorfold` | `https://github.com/ashhart/TensorFold` | `9afb95819` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
-| `rad` | `https://github.com/metaspartan/RAD` | `d2cbc6e74` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
+| `shelf` | `https://github.com/kusuriya-labs/shelf` | `c4d04e82f` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw`: `050b7b1e9d59` + `--revision ple-ngram4`: `1aa74eeb07a6`; `ple-ngram6` / `ple-ngram8` also available) | No patches / built-in `shelf-bench quality --dump-prefill` |
+| `llama.cpp` | `https://github.com/ggml-org/llama.cpp` | `055a5ff6d` | `unsloth/Qwen4-35B-A3B-GGUF` (`85a51187d937`) | [`tools/llama_dump_logits.cpp`](./tools/llama_dump_logits.cpp) |
+| `radiance` | `https://codeberg.org/StillDeadcode/radiance` | `127f16478` | `davetha/Qwen4-35B-A3B-Radiance-IQ4R-V4` (`f661a8896662`) | [`configs/radiance_bench.yaml`](./configs/radiance_bench.yaml), [`configs/radiance_kld.yaml`](./configs/radiance_kld.yaml), [`tools/radiance_kld_convert.py`](./tools/radiance_kld_convert.py) |
+| `strata_balanced` | `https://github.com/Niko1221/Strata` | `1503ce9f3` | `strata-engine/Qwen4-35B-A3B-Strata` (`e41f36377985`) | [`configs/strata_q4lite_bench.json`](./configs/strata_q4lite_bench.json), [`configs/strata_q4lite_component.json`](./configs/strata_q4lite_component.json), [`tools/strata_q4lite_dump_logits.cpp`](./tools/strata_q4lite_dump_logits.cpp) |
+| `strata_gsq_rco` | `https://github.com/Niko1221/Strata` | `1503ce9f3` | `ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF` (`e16ce2d2a5dd`) + 3 local CPU conversion steps | [`patches/strata_q4lite_iq2s_and_spec_logits.patch`](./patches/strata_q4lite_iq2s_and_spec_logits.patch), [`configs/strata_gsq_rco_bench.json`](./configs/strata_gsq_rco_bench.json) |
+| `yasakani` | `https://github.com/yasakani-dev/yasakani` | `7b9bbee21` | `yasakani-dev/Qwen4-35B-A3B-YASAKANI` (`20fc66ac7e7f`) | [`tools/yasakani_dump_logits.py`](./tools/yasakani_dump_logits.py) |
+| `hipfire` | `https://github.com/warpfront/hipfire` (`beta`) | `de2a5eeef` | `hipfire-models/qwen4-35b-a3b` (`93a9708c2e11`) or local quantize via official recipe | [`tools/hipfire_qwen4_dump_logits.rs`](./tools/hipfire_qwen4_dump_logits.rs) |
+| `tensorfold` | `https://github.com/ashhart/TensorFold` | `7a1019d38` | `TensorFold/Qwen4-35B-A3B-TFQ-4.05` (`00db803b63c0`) + `RadixArk/Qwen4-35B-A3B-Dflash2` (Apache-2.0) | [`tools/tensorfold_hip_dump_logits.zig`](./tools/tensorfold_hip_dump_logits.zig) |
+| `rad` | `https://github.com/metaspartan/RAD` | `127aac0a4` | `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`, identical weights to `shelf`) | [`tools/rad_qwen4_dump_logits.rs`](./tools/rad_qwen4_dump_logits.rs) |
 
 ### 4.1 `shelf`
 Download `--revision 4bpw` (3 quantized base shards, 18.23 GiB) and `--revision ple-ngram4` (`ngram_manifest.json` + `table_0000..0015.safetensors`, 10.10 GiB; `ple-ngram6` / `ple-ngram8` also available) from `kusuriya-labs/Qwen4-35B-A3B-EXL3-INT8` into the same `$MODEL_DIR`.
@@ -397,7 +397,7 @@ ROCR_VISIBLE_DEVICES="$R9700_DEVICE" HSA_ENABLE_SDMA=0   python3 repro/measure_b
 
 ## 6. Section 2 (`shelf` Config Throughput: 1× / 2× / 4× R9700)
 
-The six published configurations use Qwen4-35B-A3B on one GPU and two GPUs (TP=2), Mistral 5 Nano / NemoChonk-Nano-95B-A7B-Preview on two GPUs (TP=2 DCP, EXL3-INT8 3.25bpw and Native MXFP4+BF16), Qwen3.8-Flash-Next on four GPUs (TP=4), and Hy4-Flash on four GPUs (TP=4). All use EP=1.
+Current profiles cover Qwen4-35B-A3B (one and two GPUs), Mistral 5 Nano (two GPUs) and Qwen3.8-Flash-Next (four GPUs). Mistral 5 uses TP=2 DCP with shelf and 1:1 layer splitting with llama.cpp.
 
 ### 6.1 Public HuggingFace Model Mapping
 | Variable | HuggingFace Repository |
@@ -407,10 +407,16 @@ The six published configurations use Qwen4-35B-A3B on one GPU and two GPUs (TP=2
 | `$MODEL_MISTRAL5_NANO_EXL3` | `kusuriya-labs/NemoChonk-Nano-95B-A7B-Preview-EXL3-INT8` (`--revision 3.25bpw`; attribution: `2026 - Mistral`, Mistral 5 Ecosystem Open-Weight License) |
 | `$MODEL_MISTRAL5_NANO_MXFP4` | `mistralai/NemoChonk-Nano-95B-A7B-Preview` (official MXFP4+BF16 weights; attribution: `2026 - Mistral`, Mistral 5 Ecosystem Open-Weight License) |
 | `$MODEL_QWEN38_FLASH_NEXT` | `kusuriya-labs/Qwen3.8-Flash-Next-EXL3-INT8` (`--revision 4bpw` + `--revision ple-ngram4`; evaluated on 4× R9700 TP4 Persistent Megakernel topology) |
+| `$MODEL_MISTRAL5_NANO_GGUF` | llama.cpp `b4db4ebf88` · `convert_hf_to_gguf.py --mistral-format --outtype q8_0` · MXFP4 + Q8_0 + MTP |
+
+### 6.2 Historical Hy4-Flash configurations through 2026-12-19
+
+| Variable | Source |
+| --- | --- |
 | `$MODEL_HY4_FLASH` / `$ENGRAM_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision 4bpw` / `--revision engram-ngram4`, separate `--engram-dir`) |
 | `$DFLY2_HY4` | `kusuriya-labs/Hy4-flash-EXL3-INT8` (`--revision dfly-4bpw`, separate `--dfly-dir`) |
 
-### 6.2 `Hy4-Flash` 4× R9700 Placement JSON Generation
+#### `Hy4-Flash` 4× R9700 Placement JSON Generation
 Generate `owners-tp4.json` with `tools/hy4_flash/placement.py` from `kusuriya-labs/shelf`:
 
 ```bash
@@ -422,7 +428,7 @@ python3 "$SHELF_SRC/tools/hy4_flash/placement.py" \
 ```
 
 ### 6.3 `--serve-stdio` JSONL Protocol & OpenAI HTTP Reproduction
-- `shelf-compute --serve-stdio` (and `shelf-compute mistral5 serve`) accepts one JSON request per line on stdin and streams JSONL responses on stdout. For Mistral 5 Nano, `shelf-compute mistral5 serve` enables built-in MTP (K=3 + Unified Dyn-K), DCP, and FP8 KV+DSA by default (AR comparison passes `--mtp-drafts 0`; single-request `c=1` only).
+- `shelf-compute --serve-stdio` (and `shelf-compute mistral5 serve`) accepts one JSON request per line on stdin and streams JSONL responses on stdout. For Mistral 5 Nano, `shelf-compute mistral5 serve` enables built-in MTP (K=3 + Unified Dyn-K), DCP, and FP8 KV+DSA by default (AR comparison passes `--mtp-drafts 0`).
 - To reproduce over HTTP, pass the same engine flags through `shelf-server --compute ./build/shelf-compute ...` and run `PYTHONPATH=. python3 -m repro.run_bench speed --engine shelf --base-url ...`.
 
 ---

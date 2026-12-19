@@ -236,8 +236,9 @@
     engSummaryOpenFiltered: (sel, tot) => `Hide engine summary table (${sel} / ${tot} configs)`,
     ttPrefillBadge: (ctx) => `Prefill · ${ctx}`,
     ttPrefillAllCtxTitle: "Prefill by Context Length (tok/s)",
+    archiveLabel: "View data for",
     snapshotRuleNote:
-      "Shows 1 representative snapshot each for 1, 2, 4, and 6 days before Latest (uses the newest run when multiple exist on the same day)",
+      "Shows 1 representative snapshot each for 1, 2, 4, and 6 days before the selected date (uses the newest run when multiple exist on the same day)",
     engSpeedKldTitle: "c=1 Decode Speed vs KLD vs Official BF16 (Speed & Accuracy Pareto)",
     engSpeedKldSub: (n, chain) =>
       `Lower-right means faster c=1 decode and higher accuracy (lower KLD). Dashed line connects the ${n} Pareto-optimal configurations (${chain}).`,
@@ -985,12 +986,14 @@
     "r9700x2-tp2-qwen4-35b",
     "r9700x2-tp2-mistral5-nano-exl3",
     "r9700x2-tp2-mistral5-nano-mxfp4",
+    "r9700x2-layer-mistral5-nano-llama-cpp",
     "r9700x4-tp4-qwen38-flash-next",
-    "r9700x4-tp4-ep1-hy4-flash",
   ];
   function getActiveProfiles(snap) {
     const raw = Array.isArray(snap?.profiles) ? snap.profiles : [];
-    return RECOMMENDED_PROFILE_ORDER.map((id) =>
+    const order = (snap?.date || "") <= "2026-12-19"
+      ? [...RECOMMENDED_PROFILE_ORDER, "r9700x4-tp4-ep1-hy4-flash"] : RECOMMENDED_PROFILE_ORDER;
+    return order.map((id) =>
       raw.find((p) => p?.id === id && (p.public === undefined || p.public === true))
     ).filter(Boolean);
   }
@@ -1089,6 +1092,15 @@
 
     parts.push(`<div class="snapshot-rule-note" data-snapshot-rule-note="true">${escapeHtml(I18N.snapshotRuleNote)}</div>`);
 
+    if (manifest.snapshots.some((s) => s.date > "2026-12-19")) {
+      const links = manifest.snapshots.filter((s) => s.id !== state.baseSnapshotId &&
+        (s.date <= "2026-12-19" || s.id === manifest.default_snapshot_id))
+        .sort((a, b) => b.date.localeCompare(a.date));
+      if (links.length) {
+        parts.push(`<div class="snapshot-rule-note">${escapeHtml(I18N.archiveLabel)} ${links.map((s) =>
+          `<a href="?snapshot=${encodeURIComponent(s.id)}">${escapeHtml(s.date)}</a>`).join(" · ")}</div>`);
+      }
+    }
     dom.snapshotSelector.innerHTML = parts.join("");
   }
 
@@ -6314,7 +6326,10 @@
       }
       const manifest = await manifestResp.json();
       state.manifest = manifest;
-      state.baseSnapshotId = manifest.default_snapshot_id || manifest.snapshots[0]?.id;
+      if (Array.isArray(manifest.archive)) manifest.snapshots.push(...manifest.archive);
+      const requested = window.location?.search && new URLSearchParams(window.location.search).get("snapshot");
+      state.baseSnapshotId = manifest.snapshots.find((s) => s.id === requested)?.id
+        || manifest.default_snapshot_id || manifest.snapshots[0]?.id;
 
       const { orderedHistoryIds } = resolveCompareSlots();
       const activeIds = new Set([state.baseSnapshotId, ...orderedHistoryIds].filter(Boolean));

@@ -1279,7 +1279,7 @@
       "eval_suite": "Evaluated on 2 long-code + 6 core tasks",
       "gpu_label": "1× R9700",
       "id": "r9700x1-qwen4-35b-kv-quant-acc",
-      "measured_utc": "2026-12-13T07:50:56Z",
+      "measured_utc": "2026-12-19T22:29:36Z",
       "model": "Qwen4-35B-A3B",
       "reference_logits": "Reference BF16 Logits",
       "gpu_count": 1,
@@ -1291,12 +1291,12 @@
           "id": "shelf__bf16",
           "kv_format": "bf16",
           "is_uncompressed": true,
-          "core6_kld": 0.0572,
+          "core6_kld": 0.0576,
           "delta_kld_vs_uncompressed": 0.0,
-          "kld_8k_code": 0.0169,
+          "kld_8k_code": 0.0167,
           "kv_bytes_per_token": 20480.0,
           "kv_effective_bpw": 16.0,
-          "top1_8k_code_pct": 97.47
+          "top1_8k_code_pct": 97.31
         },
         {
           "engine": "shelf",
@@ -1304,12 +1304,12 @@
           "id": "shelf__fp8",
           "kv_format": "fp8",
           "is_uncompressed": false,
-          "core6_kld": 0.0571,
-          "delta_kld_vs_uncompressed": 0.0006,
-          "kld_8k_code": 0.0175,
+          "core6_kld": 0.0558,
+          "delta_kld_vs_uncompressed": 0.0001,
+          "kld_8k_code": 0.0167,
           "kv_bytes_per_token": 10400.0,
           "kv_effective_bpw": 8.12,
-          "top1_8k_code_pct": 97.3
+          "top1_8k_code_pct": 97.31
         },
         {
           "engine": "shelf",
@@ -1317,12 +1317,12 @@
           "id": "shelf__rotg4:k5v4",
           "kv_format": "rotg4:k5v4",
           "is_uncompressed": false,
-          "core6_kld": 0.0582,
-          "delta_kld_vs_uncompressed": 0.0008,
-          "kld_8k_code": 0.0178,
+          "core6_kld": 0.0575,
+          "delta_kld_vs_uncompressed": 0.0009,
+          "kld_8k_code": 0.0175,
           "kv_bytes_per_token": 6080.0,
           "kv_effective_bpw": 4.75,
-          "top1_8k_code_pct": 97.15
+          "top1_8k_code_pct": 97.23
         },
         {
           "engine": "shelf",
@@ -1330,12 +1330,12 @@
           "id": "shelf__rotg4:k4v4",
           "kv_format": "rotg4:k4v4",
           "is_uncompressed": false,
-          "core6_kld": 0.0582,
-          "delta_kld_vs_uncompressed": 0.0017,
-          "kld_8k_code": 0.0186,
+          "core6_kld": 0.062,
+          "delta_kld_vs_uncompressed": 0.0011,
+          "kld_8k_code": 0.0178,
           "kv_bytes_per_token": 5440.0,
           "kv_effective_bpw": 4.25,
-          "top1_8k_code_pct": 97.17
+          "top1_8k_code_pct": 97.19
         },
         {
           "engine": "llama.cpp",
@@ -1382,12 +1382,12 @@
           "id": "llama_cpp__iq4_nl",
           "kv_format": "iq4_nl",
           "is_uncompressed": false,
-          "core6_kld": 0.046,
-          "delta_kld_vs_uncompressed": 0.0017,
-          "kld_8k_code": 0.0136,
+          "core6_kld": 0.0456,
+          "delta_kld_vs_uncompressed": 0.002,
+          "kld_8k_code": 0.0138,
           "kv_bytes_per_token": 5760.0,
           "kv_effective_bpw": 4.5,
-          "top1_8k_code_pct": 97.51
+          "top1_8k_code_pct": 97.46
         },
         {
           "engine": "Radiance",
@@ -1395,12 +1395,12 @@
           "id": "radiance__bf16",
           "kv_format": "bf16",
           "is_uncompressed": true,
-          "core6_kld": 0.0483,
+          "core6_kld": 0.0486,
           "delta_kld_vs_uncompressed": 0.0,
-          "kld_8k_code": 0.0132,
+          "kld_8k_code": 0.0131,
           "kv_bytes_per_token": 20480.0,
           "kv_effective_bpw": 16.0,
-          "top1_8k_code_pct": 97.73
+          "top1_8k_code_pct": 97.63
         },
         {
           "engine": "Radiance",
@@ -1408,12 +1408,12 @@
           "id": "radiance__i8",
           "kv_format": "i8",
           "is_uncompressed": false,
-          "core6_kld": 0.0487,
-          "delta_kld_vs_uncompressed": 0.0002,
-          "kld_8k_code": 0.0135,
+          "core6_kld": 0.0485,
+          "delta_kld_vs_uncompressed": 0.0007,
+          "kld_8k_code": 0.0138,
           "kv_bytes_per_token": 10320.0,
           "kv_effective_bpw": 8.06,
-          "top1_8k_code_pct": 97.65
+          "top1_8k_code_pct": 97.66
         },
         {
           "engine": "Radiance",
@@ -1422,7 +1422,7 @@
           "kv_format": "i6r",
           "is_uncompressed": false,
           "core6_kld": 0.0491,
-          "delta_kld_vs_uncompressed": 0.0004,
+          "delta_kld_vs_uncompressed": 0.0005,
           "kld_8k_code": 0.0136,
           "kv_bytes_per_token": 7760.0,
           "kv_effective_bpw": 6.06,
@@ -1435,7 +1435,7 @@
           "kv_format": "i4r",
           "is_uncompressed": false,
           "core6_kld": 0.0536,
-          "delta_kld_vs_uncompressed": 0.0032,
+          "delta_kld_vs_uncompressed": 0.0034,
           "kld_8k_code": 0.0165,
           "kv_bytes_per_token": 5200.0,
           "kv_effective_bpw": 4.06,
@@ -1642,12 +1642,12 @@
           "id": "rad__f16",
           "kv_format": "f16",
           "is_uncompressed": true,
-          "core6_kld": 0.0582,
+          "core6_kld": 0.0596,
           "delta_kld_vs_uncompressed": 0.0,
-          "kld_8k_code": 0.0165,
+          "kld_8k_code": 0.0168,
           "kv_bytes_per_token": 20480.0,
           "kv_effective_bpw": 16.0,
-          "top1_8k_code_pct": 97.31
+          "top1_8k_code_pct": 97.35
         },
         {
           "engine": "RAD (EXL3-INT8)",
@@ -1655,12 +1655,12 @@
           "id": "rad__tq4",
           "kv_format": "tq4",
           "is_uncompressed": false,
-          "core6_kld": 0.06,
-          "delta_kld_vs_uncompressed": 0.0018,
+          "core6_kld": 0.0587,
+          "delta_kld_vs_uncompressed": 0.0015,
           "kld_8k_code": 0.0183,
           "kv_bytes_per_token": 5920.0,
           "kv_effective_bpw": 4.62,
-          "top1_8k_code_pct": 97.09
+          "top1_8k_code_pct": 97.12
         },
         {
           "engine": "RAD (EXL3-INT8)",
@@ -1668,12 +1668,12 @@
           "id": "rad__tq3",
           "kv_format": "tq3",
           "is_uncompressed": false,
-          "core6_kld": 0.0715,
-          "delta_kld_vs_uncompressed": 0.0075,
-          "kld_8k_code": 0.024,
+          "core6_kld": 0.0726,
+          "delta_kld_vs_uncompressed": 0.0071,
+          "kld_8k_code": 0.0239,
           "kv_bytes_per_token": 4640.0,
           "kv_effective_bpw": 3.62,
-          "top1_8k_code_pct": 96.65
+          "top1_8k_code_pct": 96.61
         }
       ]
     }
@@ -1684,7 +1684,7 @@
       "eval_suite": "PLE / N-gram Logits Comparison (PPL excluded · measured)",
       "gpu_label": "1× R9700",
       "id": "r9700x1-qwen4-35b-ple-quant-acc",
-      "measured_utc": "2026-12-13T07:50:56Z",
+      "measured_utc": "2026-12-19T22:29:36Z",
       "model": "Qwen4-35B-A3B",
       "reference_logits": "Reference BF16 Logits",
       "gpu_count": 1,
@@ -1697,9 +1697,9 @@
           "ple_format": "ngram4",
           "is_baseline": true,
           "delta_kld_vs_baseline": 0.0,
-          "kld": 0.0253,
+          "kld": 0.0252,
           "table_gib": 10.1,
-          "top1_pct": 96.12
+          "top1_pct": 95.95
         },
         {
           "engine": "llama.cpp",
@@ -1754,7 +1754,7 @@
           "delta_kld_vs_baseline": 0.0,
           "kld": 0.0205,
           "table_gib": 19.07,
-          "top1_pct": 96.53
+          "top1_pct": 96.43
         },
         {
           "engine": "Strata (Balanced)",
@@ -1840,9 +1840,9 @@
           "ple_format": "ngram4",
           "is_baseline": true,
           "delta_kld_vs_baseline": 0.0,
-          "kld": 0.0251,
+          "kld": 0.0257,
           "table_gib": 10.1,
-          "top1_pct": 95.9
+          "top1_pct": 96.01
         }
       ]
     }

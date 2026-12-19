@@ -1,0 +1,1418 @@
+{
+  "commit": "71c3d088",
+  "data_mode": "measured",
+  "date": "2026-12-12",
+  "schema_version": "1.1",
+  "snapshot_id": "2026-12-12_71c3d088",
+  "section_data_modes": {
+    "engine_compare": "measured",
+    "kv_quant_accuracy": "measured",
+    "kv_tiering": "measured",
+    "multi_turn_agent": "measured",
+    "ple_quant_accuracy": "measured",
+    "profiles": "measured"
+  },
+  "environment": {
+    "gpu_model": "AMD Radeon AI PRO R9700 (32 GiB, gfx1201)",
+    "kernel": "Linux 7.0 (4× R9700) / Linux 6.17 (1× R9700)",
+    "os": "Linux (24.04.5 LTS)",
+    "rocm": "10.2",
+    "suite": "Inference Performance & Engine Comparison"
+  },
+  "profiles": [
+    {
+      "benchmark": "code (pp2048→tg1024)",
+      "gpu_label": "1× R9700",
+      "id": "r9700x1-qwen4-35b",
+      "kv_dtype": "rotg4:k4v4",
+      "model": "Qwen4-35B-A3B",
+      "note": "Measured on 2026-12-12 (shelf 71c3d088 · Option B pp2048→tg1024 [think≤512 + code≥512] · mean of 2 runs at c=1,2 and 1 run at c=4,8,16 · <10 tok/s/user cutoff applied, all concurrency levels passed). Long-context 2Ki/16Ki/128Ki measured in AR c=1 non-thinking tg128.",
+      "quant": "EXL3-INT8 4bpw",
+      "topology": "Single-GPU",
+      "gpu_count": 1,
+      "output_tokens_concurrency": 1024,
+      "prompt_tokens_concurrency": 2048,
+      "vram_gib": 31.3,
+      "series": [
+        {
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0 --tensor-parallel 1 --expert-parallel 1 --max-seq-len 131200 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "group": "ar",
+          "id": "ar",
+          "label": "Non-speculative (AR)",
+          "public": true,
+          "decode_per_user": {
+            "1": 130.2,
+            "16": 32.0,
+            "2": 100.8,
+            "4": 69.3,
+            "8": 50.8
+          },
+          "decode_total": {
+            "1": 130.2,
+            "16": 511.6,
+            "2": 201.6,
+            "4": 277.2,
+            "8": 406.1
+          }
+        },
+        {
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0 --tensor-parallel 1 --expert-parallel 1 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0 --mtp --mtp-drafts 2",
+          "group": "mtp",
+          "id": "mtp",
+          "label": "MTP K=2",
+          "public": true,
+          "decode_per_user": {
+            "1": 183.8,
+            "16": 33.7,
+            "2": 133.2,
+            "4": 90.5,
+            "8": 58.2
+          },
+          "decode_total": {
+            "1": 183.8,
+            "16": 539.9,
+            "2": 266.4,
+            "4": 362.1,
+            "8": 465.9
+          },
+          "mean_accept": 1.64
+        },
+        {
+          "command": "# c=1\n./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --dflash2-model-dir \"$DRAFT_QWEN4_DF2\" --dflash2-drafts 7 --dflash2-max-sessions 1 --serve-stdio --device 0 --tensor-parallel 1 --expert-parallel 1 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 1 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0\n# c=2,4,8,16\n./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --dflash2-model-dir \"$DRAFT_QWEN4_DF2\" --dflash2-drafts 7 --dflash2-adaptive --dflash2-max-sessions 16 --working-set-reserve-gib 2 --serve-stdio --device 0 --tensor-parallel 1 --expert-parallel 1 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "group": "dflash_dfly",
+          "id": "dflash2",
+          "label": "DFlash2",
+          "public": true,
+          "decode_per_user": {
+            "1": 149.0,
+            "16": 20.7,
+            "2": 100.8,
+            "4": 65.3,
+            "8": 40.1
+          },
+          "decode_total": {
+            "1": 149.0,
+            "16": 331.3,
+            "2": 201.6,
+            "4": 261.3,
+            "8": 320.5
+          },
+          "mean_accept": 1.87
+        }
+      ],
+      "prefill_summary": {
+        "prompt_tokens": 2048,
+        "c1": {
+          "tok_s": 9045,
+          "ttft_ms": 234
+        },
+        "c16": {
+          "tok_s": 7123,
+          "ttft_ms": 4600
+        }
+      },
+      "long_context": [
+        {
+          "ctx": "2Ki",
+          "ctx_tokens": 2048,
+          "decode_tok_s": 128.7,
+          "prefill_tok_s": 8938
+        },
+        {
+          "ctx": "16Ki",
+          "ctx_tokens": 16384,
+          "decode_tok_s": 127.9,
+          "prefill_tok_s": 7831
+        },
+        {
+          "ctx": "128Ki",
+          "ctx_tokens": 131072,
+          "decode_tok_s": 126.9,
+          "prefill_tok_s": 7342
+        }
+      ]
+    },
+    {
+      "benchmark": "code (pp2048→tg1024)",
+      "gpu_label": "2× R9700",
+      "id": "r9700x2-tp2-qwen4-35b",
+      "kv_dtype": "rotg4:k4v4",
+      "model": "Qwen4-35B-A3B",
+      "note": "Measured on 2026-12-12 (shelf 71c3d088 · Option B pp2048→tg1024 [think≤512 + code≥512] · mean of 2 runs at c=1,2 and 1 run at c=4,8,16 · <10 tok/s/user cutoff applied, all concurrency levels passed). Long-context 2Ki/16Ki/128Ki measured in AR c=1 non-thinking tg128.",
+      "quant": "EXL3-INT8 4bpw",
+      "topology": "TP=2",
+      "gpu_count": 2,
+      "output_tokens_concurrency": 1024,
+      "prompt_tokens_concurrency": 2048,
+      "vram_gib": 31.3,
+      "series": [
+        {
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 131200 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "group": "ar",
+          "id": "ar",
+          "label": "Non-speculative (AR)",
+          "public": true,
+          "decode_per_user": {
+            "1": 144.1,
+            "16": 43.3,
+            "2": 112.2,
+            "4": 85.4,
+            "8": 66.4
+          },
+          "decode_total": {
+            "1": 144.1,
+            "16": 692.7,
+            "2": 224.4,
+            "4": 341.8,
+            "8": 531.1
+          }
+        },
+        {
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0 --mtp --mtp-drafts 2",
+          "group": "mtp",
+          "id": "mtp",
+          "label": "MTP K=2",
+          "public": true,
+          "decode_per_user": {
+            "1": 204.7,
+            "16": 45.6,
+            "2": 156.2,
+            "4": 115.5,
+            "8": 77.3
+          },
+          "decode_total": {
+            "1": 204.7,
+            "16": 729.6,
+            "2": 312.5,
+            "4": 462.0,
+            "8": 618.5
+          },
+          "mean_accept": 1.5
+        },
+        {
+          "command": "./build/shelf-compute --model-dir \"$MODEL_QWEN4_35B\" --dflash2-model-dir \"$DRAFT_QWEN4_DF2\" --dflash2-drafts 7 --dflash2-adaptive --dflash2-max-sessions 16 --working-set-reserve-gib 2 --serve-stdio --device 0,1 --tensor-parallel 2 --max-seq-len 4096 --max-num-batched-tokens 2048 --prefill-chunk 2048 --max-concurrent-requests 16 --kv-cache-dtype rotg4:k4v4 --prefix-cache 0",
+          "group": "dflash_dfly",
+          "id": "dflash2",
+          "label": "DFlash2",
+          "public": true,
+          "decode_per_user": {
+            "1": 123.6,
+            "16": 30.2,
+            "2": 75.4,
+            "4": 61.6,
+            "8": 44.1
+          },
+          "decode_total": {
+            "1": 123.6,
+            "16": 483.6,
+            "2": 150.8,
+            "4": 246.2,
+            "8": 353.1
+          },
+          "mean_accept": 1.83
+        }
+      ],
+      "prefill_summary": {
+        "prompt_tokens": 2048,
+        "c1": {
+          "tok_s": 10073,
+          "ttft_ms": 210
+        },
+        "c16": {
+          "tok_s": 7879,
+          "ttft_ms": 4159
+        }
+      },
+      "long_context": [
+        {
+          "ctx": "2Ki",
+          "ctx_tokens": 2048,
+          "decode_tok_s": 141.5,
+          "prefill_tok_s": 10020
+        },
+        {
+          "ctx": "16Ki",
+          "ctx_tokens": 16384,
+          "decode_tok_s": 140.8,
+          "prefill_tok_s": 9061
+        },
+        {
+          "ctx": "128Ki",
+          "ctx_tokens": 131072,
+          "decode_tok_s": 138.7,
+          "prefill_tok_s": 8454
+        }
+      ]
+    },
+    {
+      "benchmark": "code (pp2048→tg1024)",
+      "gpu_label": "4× R9700",
+      "id": "r9700x4-tp4-ep1-hy4-flash",
+      "kv_dtype": "DSA+SWA BF16",
+      "model": "Hy4-Flash",
+      "note": "Measured on 2026-12-12 (shelf 71c3d088 · Option B pp2048→tg1024 [thinking ON; reasoning_budget cap unsupported on hy4 serve] · mean of 2 runs at c=1,2 and 1 run at c=4,8,16 · <10 tok/s/user cutoff applied, all concurrency levels passed). Verified 100% residency across all 4 FP8 Engram layers under a 64 GiB memory limit. DFly2 uses CLI defaults (fixed K=4 · TP4 default 6-bit LM head); long-context 2Ki/16Ki/128Ki measured in AR c=1 non-thinking tg128.",
+      "quant": "EXL3-INT8 4bpw",
+      "topology": "TP=4, EP=1",
+      "gpu_count": 4,
+      "output_tokens_concurrency": 1024,
+      "prompt_tokens_concurrency": 2048,
+      "vram_gib": 29.2,
+      "series": [
+        {
+          "command": "./build/shelf-compute hy4 serve --model-dir \"$MODEL_HY4_FLASH\" --engram-dir \"$ENGRAM_HY4\" --placement owners-tp4.json --tensor-parallel 4 --expert-parallel 1 --max-seq-len 131200 --max-concurrent-requests 16 --chunk 2048 --prefix-cache 0",
+          "group": "ar",
+          "id": "ar",
+          "label": "Non-speculative (AR)",
+          "public": true,
+          "decode_per_user": {
+            "1": 42.8,
+            "16": 17.4,
+            "2": 39.3,
+            "4": 32.8,
+            "8": 24.5
+          },
+          "decode_total": {
+            "1": 42.8,
+            "16": 277.8,
+            "2": 78.6,
+            "4": 131.0,
+            "8": 195.7
+          }
+        },
+        {
+          "command": "./build/shelf-compute hy4 serve --model-dir \"$MODEL_HY4_FLASH\" --engram-dir \"$ENGRAM_HY4\" --dfly-dir \"$DFLY2_HY4\" --placement owners-tp4.json --tensor-parallel 4 --expert-parallel 1 --max-seq-len 4096 --max-concurrent-requests 16 --chunk 2048 --prefix-cache 0",
+          "group": "dflash_dfly",
+          "id": "dfly2",
+          "label": "DFly2",
+          "public": true,
+          "decode_per_user": {
+            "1": 73.1,
+            "16": 18.3,
+            "2": 54.7,
+            "4": 38.5,
+            "8": 27.9
+          },
+          "decode_total": {
+            "1": 73.1,
+            "16": 292.6,
+            "2": 109.4,
+            "4": 154.1,
+            "8": 223.0
+          },
+          "mean_accept": 1.38
+        }
+      ],
+      "prefill_summary": {
+        "prompt_tokens": 2048,
+        "c1": {
+          "tok_s": 3746,
+          "ttft_ms": 570
+        },
+        "c16": {
+          "tok_s": 3287,
+          "ttft_ms": 9970
+        }
+      },
+      "long_context": [
+        {
+          "ctx": "2Ki",
+          "ctx_tokens": 2048,
+          "decode_tok_s": 42.2,
+          "prefill_tok_s": 3815
+        },
+        {
+          "ctx": "16Ki",
+          "ctx_tokens": 16384,
+          "decode_tok_s": 41.4,
+          "prefill_tok_s": 3141
+        },
+        {
+          "ctx": "128Ki",
+          "ctx_tokens": 131072,
+          "decode_tok_s": 37.5,
+          "prefill_tok_s": 2838
+        }
+      ]
+    }
+  ],
+  "kv_tiering": [
+    {
+      "benchmark": "prefix-reuse",
+      "command": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 ./build/shelf-bench kv-tier --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out kv_tier.json --contexts 16384,131072 --suffix-tokens 128 --max-new 16 --kv-cache-dtype rotg4:k4v4:s0 --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 --l3-dir \"$WORKDIR/kv_tier_l3\" --device 0",
+      "gpu_label": "1× R9700",
+      "id": "r9700x1-qwen4-35b-kv-tier",
+      "kv_dtype": "rotg4:k4v4:s0",
+      "model": "Qwen4-35B-A3B",
+      "note": "Measured on 2026-12-12 (shelf 71c3d088 · rotg4:k4v4:s0 · L2 RAM 2048 MiB / L3 SSD 8192 MiB). L3 NVMe measured on Samsung SSD 990 PRO 4TB using io_uring async direct I/O. Exact parity with Cold across all tiers (0 CRC errors).",
+      "quant": "EXL3-INT8 4bpw",
+      "topology": "TP=1, EP=1",
+      "gpu_count": 1,
+      "suffix_tokens": 128,
+      "public": true,
+      "contexts": [
+        {
+          "ctx": "16Ki",
+          "prefix_tokens": 16384,
+          "suffix_tokens": 128,
+          "tiers": [
+            {
+              "id": "cold",
+              "label": "Cold (Recompute)",
+              "effective_prefill_tps": 8951,
+              "restore_gb_s": null,
+              "speedup_vs_cold": 1.0,
+              "ttft_ms": 1844.6,
+              "parity_exact": true
+            },
+            {
+              "id": "l1_vram",
+              "label": "L1 VRAM",
+              "effective_prefill_tps": 176118,
+              "restore_gb_s": 32.4,
+              "speedup_vs_cold": 19.7,
+              "ttft_ms": 93.8,
+              "parity_exact": true
+            },
+            {
+              "id": "l2_ram",
+              "label": "L2 Host RAM",
+              "effective_prefill_tps": 41977,
+              "restore_gb_s": 1.8,
+              "speedup_vs_cold": 4.7,
+              "ttft_ms": 393.4,
+              "parity_exact": true
+            },
+            {
+              "id": "l3_ssd",
+              "label": "L3 NVMe SSD",
+              "effective_prefill_tps": 33027,
+              "restore_gb_s": 0.9,
+              "speedup_vs_cold": 3.7,
+              "ttft_ms": 500.0,
+              "parity_exact": true
+            }
+          ]
+        },
+        {
+          "ctx": "128Ki",
+          "prefix_tokens": 131072,
+          "suffix_tokens": 128,
+          "tiers": [
+            {
+              "id": "cold",
+              "label": "Cold (Recompute)",
+              "effective_prefill_tps": 8689,
+              "restore_gb_s": null,
+              "speedup_vs_cold": 1.0,
+              "ttft_ms": 15099.8,
+              "parity_exact": true
+            },
+            {
+              "id": "l1_vram",
+              "label": "L1 VRAM",
+              "effective_prefill_tps": 1256178,
+              "restore_gb_s": 6319.4,
+              "speedup_vs_cold": 144.6,
+              "ttft_ms": 104.4,
+              "parity_exact": true
+            },
+            {
+              "id": "l2_ram",
+              "label": "L2 Host RAM",
+              "effective_prefill_tps": 97328,
+              "restore_gb_s": 1.1,
+              "speedup_vs_cold": 11.2,
+              "ttft_ms": 1348.0,
+              "parity_exact": true
+            },
+            {
+              "id": "l3_ssd",
+              "label": "L3 NVMe SSD",
+              "effective_prefill_tps": 84168,
+              "restore_gb_s": 0.8,
+              "speedup_vs_cold": 9.7,
+              "ttft_ms": 1558.8,
+              "parity_exact": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "engine_compare": [
+    {
+      "benchmark": "code (think<=512 + code>=512, pp2048->tg1024, cutoff<10tps/user)",
+      "data_mode": "measured",
+      "gpu_label": "1× R9700",
+      "id": "r9700x1-qwen4-35b-engines",
+      "measured_utc": "2026-12-11T18:30:29Z",
+      "model": "Qwen4-35B-A3B",
+      "reference_logits": "Reference BF16",
+      "topology": "1× R9700 (32 GiB)",
+      "gpu_count": 1,
+      "public": true,
+      "kld_noise_floor": {
+        "band_max": 0.01306,
+        "band_min": 0.00963,
+        "corpus_positions": 20841,
+        "impl_chunk256_vs_full": 0.01061,
+        "impl_rocm_delta": 0.01086,
+        "impl_sdpa_vs_eager": 0.00963,
+        "macro_fp32_vs_bf16": 0.02333,
+        "macro_impl_max": 0.02043,
+        "macro_impl_min": 0.01794,
+        "primary_fp32_vs_bf16": 0.01253,
+        "primary_fp32_vs_saved_ref": 0.01306,
+        "router_flip_rate_mean_pct": 49.9,
+        "top1_fp32_vs_bf16_pct": 97.1,
+        "top1_impl_pct": 97.48,
+        "method": "layer-streaming FP32(allow_tf32=False) vs BF16 + BF16 full-eager vs chunk256/SDPA"
+      },
+      "engines": [
+        {
+          "command": "# c=1..4, ctx 2Ki..128Ki\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 4 --max-seq-len 131072 --max-num-batched-tokens 4096 --prefill-chunk 4096 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2\n# c=8,16\npython3 ./build/shelf-server --model-dir $MODEL_DIR --compute ./build/shelf-compute --model qwen4-35b-a3b --host 127.0.0.1 --port 18195 --device 0 --max-concurrent-requests 16 --max-seq-len 131072 --max-num-batched-tokens 2048 --prefill-chunk 2048 --prefix-cache 0 --kv-cache-dtype rotg4:k4v4 --mtp --mtp-drafts 2",
+          "git_rev": "71c3d088b",
+          "id": "shelf",
+          "kv_dtype": "rotg4:k4v4",
+          "name": "shelf",
+          "note": "Measured concurrency: 1, 2, 4, 8, 16",
+          "offload_summary": "PLE+Embed: RAM (10.3 GiB)",
+          "quant": "EXL3-INT8 4bpw",
+          "host_rss_gib": 18.62,
+          "kld_vs_bf16": 0.0269,
+          "kv_available_vram_gib": 9.82,
+          "max_c": 16,
+          "model_vram_excl_kv_gib": 18.82,
+          "top1_pct": 95.92,
+          "vram_gib": 31.26,
+          "decode_per_user": {
+            "1": 188.1,
+            "16": 35.9,
+            "2": 133.6,
+            "4": 98.0,
+            "8": 62.2
+          },
+          "decode_total": {
+            "1": 188.1,
+            "16": 574.7,
+            "2": 267.3,
+            "4": 392.0,
+            "8": 497.7
+          },
+          "prefill": {
+            "128Ki": 8070.0,
+            "16Ki": 8552.0,
+            "2Ki": 8300.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": 14.31,
+            "2": 1.89,
+            "4": 3.76,
+            "8": 7.4
+          },
+          "in_flight_decode_per_user": {
+            "1": 188.1,
+            "16": 40.3,
+            "2": 141.3,
+            "4": 104.4,
+            "8": 67.4
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "llama-server --model $BENCH_MODEL/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU --spec-type draft-mtp --spec-draft-n-max 2 -fa on -ngl 99 -ctk q8_0 -ctv q8_0 -c 131072 -np 16 -kvu --host 127.0.0.1 --port 18191",
+          "git_rev": "cc063c92c",
+          "id": "llama_cpp",
+          "kv_dtype": "q8_0",
+          "name": "llama.cpp",
+          "note": "Measured concurrency: 1, 2, 4, 8, 16",
+          "offload_summary": "PLE(IQ4_NL): RAM (11.0 GiB)",
+          "quant": "UD-Q4_K_XL",
+          "host_rss_gib": 23.46,
+          "kld_vs_bf16": 0.0187,
+          "kv_available_vram_gib": 5.92,
+          "max_c": 16,
+          "model_vram_excl_kv_gib": 23.76,
+          "top1_pct": 96.64,
+          "vram_gib": 30.42,
+          "decode_per_user": {
+            "1": 100.4,
+            "16": 9.0,
+            "2": 61.0,
+            "4": 40.5,
+            "8": 25.1
+          },
+          "decode_total": {
+            "1": 100.4,
+            "16": 144.3,
+            "2": 122.0,
+            "4": 162.2,
+            "8": 200.9
+          },
+          "prefill": {
+            "128Ki": 1689.0,
+            "16Ki": 2846.0,
+            "2Ki": 2195.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": 13.41,
+            "2": 1.93,
+            "4": 3.79,
+            "8": 7.01
+          },
+          "in_flight_decode_per_user": {
+            "1": 100.4,
+            "16": 10.8,
+            "2": 63.4,
+            "4": 42.8,
+            "8": 28.7
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "radiance --config $BENCH_CONFIG/radiance_bench.yaml",
+          "git_rev": "acd909868",
+          "id": "radiance",
+          "kv_dtype": "i8",
+          "name": "Radiance",
+          "note": "Measured concurrency: 1, 2, 4, 8, 16",
+          "offload_summary": "PLE+Embed: RAM (20.0 GiB)",
+          "quant": "IQ4R-V4",
+          "host_rss_gib": 22.58,
+          "kld_vs_bf16": 0.0208,
+          "kv_available_vram_gib": 10.8,
+          "max_c": 16,
+          "model_vram_excl_kv_gib": 18.55,
+          "top1_pct": 96.47,
+          "vram_gib": 31.64,
+          "decode_per_user": {
+            "1": 247.8,
+            "16": 47.1,
+            "2": 177.0,
+            "4": 129.8,
+            "8": 79.1
+          },
+          "decode_total": {
+            "1": 247.8,
+            "16": 754.0,
+            "2": 353.9,
+            "4": 519.3,
+            "8": 632.6
+          },
+          "prefill": {
+            "128Ki": 9033.0,
+            "16Ki": 9353.0,
+            "2Ki": 10671.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": 11.27,
+            "2": 1.89,
+            "4": 3.52,
+            "8": 6.42
+          },
+          "in_flight_decode_per_user": {
+            "1": 247.8,
+            "16": 67.1,
+            "2": 187.1,
+            "4": 147.7,
+            "8": 98.6
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "STRATA_COMPONENTS_DIR=$BENCH_CONFIG/strata_components python3 server.py --engine strata --config $BENCH_CONFIG/strata_q4lite_bench.json --host 127.0.0.1 --port 18193",
+          "git_rev": "7db50583b",
+          "id": "strata",
+          "kv_dtype": "int8",
+          "name": "Strata (Balanced)",
+          "note": "Measured concurrency: 1, 2, 4",
+          "offload_summary": "PLE(Q8_0): Drive/RAM (20.3 GiB)",
+          "quant": "Balanced.strata",
+          "host_rss_gib": 20.61,
+          "kld_vs_bf16": 0.0231,
+          "kv_available_vram_gib": 6.42,
+          "max_c": 4,
+          "model_vram_excl_kv_gib": 24.94,
+          "top1_pct": 96.04,
+          "vram_gib": 28.57,
+          "decode_per_user": {
+            "1": 99.3,
+            "16": null,
+            "2": 14.0,
+            "4": 9.6,
+            "8": null
+          },
+          "decode_total": {
+            "1": 99.3,
+            "16": null,
+            "2": 28.0,
+            "4": 38.2,
+            "8": null
+          },
+          "prefill": {
+            "128Ki": 1868.0,
+            "16Ki": 1835.0,
+            "2Ki": 1870.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": null,
+            "2": 1.98,
+            "4": 3.9,
+            "8": null
+          },
+          "in_flight_decode_per_user": {
+            "1": 99.3,
+            "16": null,
+            "2": 14.2,
+            "4": 9.8,
+            "8": null
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "STRATA_NO_ARENA_THP=1 python3 server.py --engine strata --config $BENCH_CONFIG/strata_gsq_rco_bench.json --host 127.0.0.1 --port 18197",
+          "git_rev": "7db50583b",
+          "id": "strata_gsq_rco",
+          "kv_dtype": "int8",
+          "name": "Strata (GSQ-RCO)",
+          "note": "Measured concurrency: 1, 2, 4, 8",
+          "offload_summary": "PLE(BF16)+Embed: RAM (39.1 GiB)",
+          "quant": "GSQ-RCO IQ3_S",
+          "host_rss_gib": 52.47,
+          "kld_vs_bf16": 0.0395,
+          "kv_available_vram_gib": 14.79,
+          "max_c": 8,
+          "model_vram_excl_kv_gib": 15.32,
+          "top1_pct": 94.9,
+          "vram_gib": 29.24,
+          "decode_per_user": {
+            "1": 78.1,
+            "16": null,
+            "2": 48.8,
+            "4": 28.7,
+            "8": 15.1
+          },
+          "decode_total": {
+            "1": 78.1,
+            "16": null,
+            "2": 97.6,
+            "4": 114.9,
+            "8": 120.8
+          },
+          "prefill": {
+            "128Ki": 2319.0,
+            "16Ki": 2168.0,
+            "2Ki": 1308.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": null,
+            "2": 1.91,
+            "4": 3.7,
+            "8": 7.22
+          },
+          "in_flight_decode_per_user": {
+            "1": 78.1,
+            "16": null,
+            "2": 51.1,
+            "4": 31.2,
+            "8": 16.8
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "python3 -m yasakani serve --model-dir $BENCH_MODEL --dll ./libyskn_qwen4.so --dflash2 $BENCH_MODEL/q4_dflash2_q8.yskn --draft on --kv-mode rotg4 --ple-mode fp8_pinned --max-ctx 131072 --prefix-cache-mb 0 --host 127.0.0.1 --port 18194",
+          "git_rev": "0f7502931",
+          "id": "yasakani",
+          "kv_dtype": "rotg4",
+          "name": "YASAKANI",
+          "note": "Measured concurrency: 1",
+          "offload_summary": "PLE(FP8): Pinned RAM (19.1 GiB)",
+          "quant": "max-quality-32gb-v2.yskn",
+          "host_rss_gib": 38.13,
+          "kld_vs_bf16": 0.0459,
+          "kv_available_vram_gib": 12.12,
+          "max_c": 1,
+          "model_vram_excl_kv_gib": 19.63,
+          "top1_pct": 92.51,
+          "vram_gib": 23.3,
+          "decode_per_user": {
+            "1": 204.0,
+            "16": null,
+            "2": null,
+            "4": null,
+            "8": null
+          },
+          "decode_total": {
+            "1": 204.0,
+            "16": null,
+            "2": null,
+            "4": null,
+            "8": null
+          },
+          "prefill": {
+            "128Ki": 8367.0,
+            "16Ki": 8033.0,
+            "2Ki": 5110.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": null,
+            "2": null,
+            "4": null,
+            "8": null
+          },
+          "in_flight_decode_per_user": {
+            "1": 204.0,
+            "16": null,
+            "2": null,
+            "4": null,
+            "8": null
+          },
+          "serial_queue_detected": false
+        },
+        {
+          "command": "HIPFIRE_KV_MODE=fp8 HIPFIRE_REPLAY_BACKEND=hip HIPFIRE_SERVE_VMM_BATCH=1 HIPFIRE_QWEN4_VERIFY_TAPE_ROWS=off hipfire serve 127.0.0.1:18196 --model $BENCH_MODEL/qwen4-35b-a3b.mq4-xts-rtn-sym --kv-mode fp8 --max-seq 131072 --spec auto --continuous-batch-size 8",
+          "git_rev": "8dcc09611",
+          "id": "hipfire",
+          "kv_dtype": "fp8",
+          "name": "hipfire",
+          "note": "Measured concurrency: 1, 2, 4, 8",
+          "offload_summary": "PLE(Q8): File/RAM (20.3 GiB)",
+          "quant": "MQ4-XTS-RTN-SYM",
+          "host_rss_gib": 4.21,
+          "kld_vs_bf16": 0.0371,
+          "kv_available_vram_gib": 5.48,
+          "max_c": 8,
+          "model_vram_excl_kv_gib": 23.46,
+          "top1_pct": 95.11,
+          "vram_gib": 31.84,
+          "decode_per_user": {
+            "1": 164.3,
+            "16": null,
+            "2": 70.9,
+            "4": 36.6,
+            "8": 16.9
+          },
+          "decode_total": {
+            "1": 164.3,
+            "16": null,
+            "2": 141.8,
+            "4": 146.5,
+            "8": 135.6
+          },
+          "prefill": {
+            "128Ki": 3108.0,
+            "16Ki": 3294.0,
+            "2Ki": 3157.0
+          },
+          "effective_parallelism": {
+            "1": 1.0,
+            "16": null,
+            "2": 0.95,
+            "4": 0.93,
+            "8": 0.92
+          },
+          "in_flight_decode_per_user": {
+            "1": 164.3,
+            "16": null,
+            "2": 149.6,
+            "4": 158.6,
+            "8": 147.9
+          },
+          "serial_queue_detected": true
+        }
+      ]
+    }
+  ],
+  "kv_quant_accuracy": [
+    {
+      "data_mode": "measured",
+      "eval_suite": "Evaluated on 2 long-code + 6 core tasks",
+      "gpu_label": "1× R9700",
+      "id": "r9700x1-qwen4-35b-kv-quant-acc",
+      "measured_utc": "2026-12-09T06:43:40Z",
+      "model": "Qwen4-35B-A3B",
+      "reference_logits": "Reference BF16 Logits",
+      "gpu_count": 1,
+      "public": true,
+      "rows": [
+        {
+          "engine": "shelf",
+          "engine_id": "shelf",
+          "id": "shelf__bf16",
+          "kv_format": "bf16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0579,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0168,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 97.26
+        },
+        {
+          "engine": "shelf",
+          "engine_id": "shelf",
+          "id": "shelf__fp8",
+          "kv_format": "fp8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0571,
+          "delta_kld_vs_uncompressed": 0.0003,
+          "kld_8k_code": 0.0171,
+          "kv_bytes_per_token": 10400.0,
+          "kv_effective_bpw": 8.12,
+          "top1_8k_code_pct": 97.37
+        },
+        {
+          "engine": "shelf",
+          "engine_id": "shelf",
+          "id": "shelf__rotg4:k5v4",
+          "kv_format": "rotg4:k5v4",
+          "is_uncompressed": false,
+          "core6_kld": 0.0602,
+          "delta_kld_vs_uncompressed": 0.0012,
+          "kld_8k_code": 0.018,
+          "kv_bytes_per_token": 6080.0,
+          "kv_effective_bpw": 4.75,
+          "top1_8k_code_pct": 97.34
+        },
+        {
+          "engine": "shelf",
+          "engine_id": "shelf",
+          "id": "shelf__rotg4:k4v4",
+          "kv_format": "rotg4:k4v4",
+          "is_uncompressed": false,
+          "core6_kld": 0.0588,
+          "delta_kld_vs_uncompressed": 0.0022,
+          "kld_8k_code": 0.019,
+          "kv_bytes_per_token": 5440.0,
+          "kv_effective_bpw": 4.25,
+          "top1_8k_code_pct": 97.09
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__f16",
+          "kv_format": "f16",
+          "is_uncompressed": true,
+          "core6_kld": 0.044,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0122,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 97.69
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__q8_0",
+          "kv_format": "q8_0",
+          "is_uncompressed": false,
+          "core6_kld": 0.0449,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0122,
+          "kv_bytes_per_token": 10880.0,
+          "kv_effective_bpw": 8.5,
+          "top1_8k_code_pct": 97.72
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__q4_0",
+          "kv_format": "q4_0",
+          "is_uncompressed": false,
+          "core6_kld": 0.0448,
+          "delta_kld_vs_uncompressed": 0.0023,
+          "kld_8k_code": 0.0145,
+          "kv_bytes_per_token": 5760.0,
+          "kv_effective_bpw": 4.5,
+          "top1_8k_code_pct": 97.25
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__iq4_nl",
+          "kv_format": "iq4_nl",
+          "is_uncompressed": false,
+          "core6_kld": 0.0471,
+          "delta_kld_vs_uncompressed": 0.0013,
+          "kld_8k_code": 0.0135,
+          "kv_bytes_per_token": 5760.0,
+          "kv_effective_bpw": 4.5,
+          "top1_8k_code_pct": 97.57
+        },
+        {
+          "engine": "Radiance",
+          "engine_id": "radiance",
+          "id": "radiance__bf16",
+          "kv_format": "bf16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0479,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0135,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 97.49
+        },
+        {
+          "engine": "Radiance",
+          "engine_id": "radiance",
+          "id": "radiance__i8",
+          "kv_format": "i8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0495,
+          "delta_kld_vs_uncompressed": 0.0001,
+          "kld_8k_code": 0.0136,
+          "kv_bytes_per_token": 10320.0,
+          "kv_effective_bpw": 8.06,
+          "top1_8k_code_pct": 97.49
+        },
+        {
+          "engine": "Radiance",
+          "engine_id": "radiance",
+          "id": "radiance__i6r",
+          "kv_format": "i6r",
+          "is_uncompressed": false,
+          "core6_kld": 0.0484,
+          "delta_kld_vs_uncompressed": 0.0008,
+          "kld_8k_code": 0.0143,
+          "kv_bytes_per_token": 7760.0,
+          "kv_effective_bpw": 6.06,
+          "top1_8k_code_pct": 97.47
+        },
+        {
+          "engine": "Radiance",
+          "engine_id": "radiance",
+          "id": "radiance__i4r",
+          "kv_format": "i4r",
+          "is_uncompressed": false,
+          "core6_kld": 0.0516,
+          "delta_kld_vs_uncompressed": 0.0032,
+          "kld_8k_code": 0.0167,
+          "kv_bytes_per_token": 5200.0,
+          "kv_effective_bpw": 4.06,
+          "top1_8k_code_pct": 97.35
+        },
+        {
+          "engine": "Strata (Balanced)",
+          "engine_id": "strata",
+          "id": "strata__fp16",
+          "kv_format": "fp16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0478,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0164,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 97.34
+        },
+        {
+          "engine": "Strata (Balanced)",
+          "engine_id": "strata",
+          "id": "strata__int8",
+          "kv_format": "int8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0497,
+          "delta_kld_vs_uncompressed": -0.0002,
+          "kld_8k_code": 0.0162,
+          "kv_bytes_per_token": 10560.0,
+          "kv_effective_bpw": 8.25,
+          "top1_8k_code_pct": 97.34
+        },
+        {
+          "engine": "Strata (Balanced)",
+          "engine_id": "strata",
+          "id": "strata__k8v4",
+          "kv_format": "k8v4",
+          "is_uncompressed": false,
+          "core6_kld": 0.0517,
+          "delta_kld_vs_uncompressed": 0.0006,
+          "kld_8k_code": 0.017,
+          "kv_bytes_per_token": 8160.0,
+          "kv_effective_bpw": 6.38,
+          "top1_8k_code_pct": 97.38
+        },
+        {
+          "engine": "Strata (Balanced)",
+          "engine_id": "strata",
+          "id": "strata__q4_0",
+          "kv_format": "q4_0",
+          "is_uncompressed": false,
+          "core6_kld": 0.0493,
+          "delta_kld_vs_uncompressed": 0.0022,
+          "kld_8k_code": 0.0186,
+          "kv_bytes_per_token": 5760.0,
+          "kv_effective_bpw": 4.5,
+          "top1_8k_code_pct": 97.28
+        },
+        {
+          "engine": "Strata (GSQ-RCO)",
+          "engine_id": "strata_gsq_rco",
+          "id": "strata_gsq_rco__fp16",
+          "kv_format": "fp16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0895,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0262,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 96.62
+        },
+        {
+          "engine": "Strata (GSQ-RCO)",
+          "engine_id": "strata_gsq_rco",
+          "id": "strata_gsq_rco__int8",
+          "kv_format": "int8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0889,
+          "delta_kld_vs_uncompressed": 0.0004,
+          "kld_8k_code": 0.0266,
+          "kv_bytes_per_token": 10560.0,
+          "kv_effective_bpw": 8.25,
+          "top1_8k_code_pct": 96.55
+        },
+        {
+          "engine": "Strata (GSQ-RCO)",
+          "engine_id": "strata_gsq_rco",
+          "id": "strata_gsq_rco__fp8",
+          "kv_format": "fp8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0918,
+          "delta_kld_vs_uncompressed": 0.0004,
+          "kld_8k_code": 0.0266,
+          "kv_bytes_per_token": 10560.0,
+          "kv_effective_bpw": 8.25,
+          "top1_8k_code_pct": 96.52
+        },
+        {
+          "engine": "Strata (GSQ-RCO)",
+          "engine_id": "strata_gsq_rco",
+          "id": "strata_gsq_rco__k8v4",
+          "kv_format": "k8v4",
+          "is_uncompressed": false,
+          "core6_kld": 0.0912,
+          "delta_kld_vs_uncompressed": 0.0007,
+          "kld_8k_code": 0.0269,
+          "kv_bytes_per_token": 8160.0,
+          "kv_effective_bpw": 6.38,
+          "top1_8k_code_pct": 96.55
+        },
+        {
+          "engine": "Strata (GSQ-RCO)",
+          "engine_id": "strata_gsq_rco",
+          "id": "strata_gsq_rco__q4_0",
+          "kv_format": "q4_0",
+          "is_uncompressed": false,
+          "core6_kld": 0.0946,
+          "delta_kld_vs_uncompressed": 0.0024,
+          "kld_8k_code": 0.0286,
+          "kv_bytes_per_token": 5760.0,
+          "kv_effective_bpw": 4.5,
+          "top1_8k_code_pct": 96.58
+        },
+        {
+          "engine": "YASAKANI",
+          "engine_id": "yasakani",
+          "id": "yasakani__bf16",
+          "kv_format": "bf16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0502,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0177,
+          "kv_bytes_per_token": 20480.0,
+          "kv_effective_bpw": 16.0,
+          "top1_8k_code_pct": 96.39
+        },
+        {
+          "engine": "YASAKANI",
+          "engine_id": "yasakani",
+          "id": "yasakani__rotg4",
+          "kv_format": "rotg4",
+          "is_uncompressed": false,
+          "core6_kld": 0.0528,
+          "delta_kld_vs_uncompressed": 0.0022,
+          "kld_8k_code": 0.0199,
+          "kv_bytes_per_token": 5440.0,
+          "kv_effective_bpw": 4.25,
+          "top1_8k_code_pct": 96.78
+        },
+        {
+          "engine": "hipfire",
+          "engine_id": "hipfire",
+          "id": "hipfire__bf16",
+          "kv_format": "bf16",
+          "is_uncompressed": true,
+          "core6_kld": 0.0934,
+          "delta_kld_vs_uncompressed": 0.0,
+          "kld_8k_code": 0.0269,
+          "kv_bytes_per_token": 40960.0,
+          "kv_effective_bpw": 32.0,
+          "top1_8k_code_pct": 96.37
+        },
+        {
+          "engine": "hipfire",
+          "engine_id": "hipfire",
+          "id": "hipfire__fp8",
+          "kv_format": "fp8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0982,
+          "delta_kld_vs_uncompressed": 0.0011,
+          "kld_8k_code": 0.028,
+          "kv_bytes_per_token": 10320.0,
+          "kv_effective_bpw": 8.06,
+          "top1_8k_code_pct": 96.4
+        },
+        {
+          "engine": "hipfire",
+          "engine_id": "hipfire",
+          "id": "hipfire__q8",
+          "kv_format": "q8",
+          "is_uncompressed": false,
+          "core6_kld": 0.0943,
+          "delta_kld_vs_uncompressed": 0.0005,
+          "kld_8k_code": 0.0274,
+          "kv_bytes_per_token": 10880.0,
+          "kv_effective_bpw": 8.5,
+          "top1_8k_code_pct": 96.49
+        }
+      ]
+    }
+  ],
+  "ple_quant_accuracy": [
+    {
+      "data_mode": "measured",
+      "eval_suite": "PLE / N-gram Logits Comparison (PPL excluded · measured)",
+      "gpu_label": "1× R9700",
+      "id": "r9700x1-qwen4-35b-ple-quant-acc",
+      "measured_utc": "2026-12-09T06:43:40Z",
+      "model": "Qwen4-35B-A3B",
+      "reference_logits": "Reference BF16 Logits",
+      "gpu_count": 1,
+      "public": true,
+      "rows": [
+        {
+          "engine": "shelf",
+          "engine_id": "shelf",
+          "id": "shelf__ngram4",
+          "ple_format": "ngram4",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0253,
+          "table_gib": 10.1,
+          "top1_pct": 95.94
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__bf16",
+          "ple_format": "bf16",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0188,
+          "table_gib": 38.15,
+          "top1_pct": 96.51
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__q8_0",
+          "ple_format": "q8_0",
+          "is_baseline": false,
+          "delta_kld_vs_baseline": -0.0004,
+          "kld": 0.0184,
+          "table_gib": 20.27,
+          "top1_pct": 96.48
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__q5_1",
+          "ple_format": "q5_1",
+          "is_baseline": false,
+          "delta_kld_vs_baseline": -0.0003,
+          "kld": 0.0185,
+          "table_gib": 14.31,
+          "top1_pct": 96.49
+        },
+        {
+          "engine": "llama.cpp",
+          "engine_id": "llama_cpp",
+          "id": "llama_cpp__iq4_nl",
+          "ple_format": "iq4_nl",
+          "is_baseline": false,
+          "delta_kld_vs_baseline": -0.0002,
+          "kld": 0.0186,
+          "table_gib": 10.73,
+          "top1_pct": 96.41
+        },
+        {
+          "engine": "Radiance",
+          "engine_id": "radiance",
+          "id": "radiance__fp8_e4m3",
+          "ple_format": "fp8_e4m3",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0207,
+          "table_gib": 19.07,
+          "top1_pct": 96.32
+        },
+        {
+          "engine": "Strata (Balanced)",
+          "engine_id": "strata",
+          "id": "strata__q8_0",
+          "ple_format": "q8_0",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0229,
+          "table_gib": 20.27,
+          "top1_pct": 96.1
+        },
+        {
+          "engine": "Strata (Balanced)",
+          "engine_id": "strata",
+          "id": "strata__q4",
+          "ple_format": "q4",
+          "is_baseline": false,
+          "delta_kld_vs_baseline": 0.0005,
+          "kld": 0.0234,
+          "table_gib": 10.73,
+          "top1_pct": 96.15
+        },
+        {
+          "engine": "Strata (GSQ-RCO)",
+          "engine_id": "strata_gsq_rco",
+          "id": "strata_gsq_rco__bf16",
+          "ple_format": "bf16",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0393,
+          "table_gib": 38.15,
+          "top1_pct": 94.94
+        },
+        {
+          "engine": "YASAKANI",
+          "engine_id": "yasakani",
+          "id": "yasakani__ple8",
+          "ple_format": "ple8",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.044,
+          "table_gib": 19.07,
+          "top1_pct": 92.43
+        },
+        {
+          "engine": "YASAKANI",
+          "engine_id": "yasakani",
+          "id": "yasakani__ple4",
+          "ple_format": "ple4",
+          "is_baseline": false,
+          "delta_kld_vs_baseline": 0.0015,
+          "kld": 0.0455,
+          "table_gib": 9.83,
+          "top1_pct": 92.26
+        },
+        {
+          "engine": "hipfire",
+          "engine_id": "hipfire",
+          "id": "hipfire__q8",
+          "ple_format": "q8",
+          "is_baseline": true,
+          "delta_kld_vs_baseline": 0.0,
+          "kld": 0.0407,
+          "table_gib": 20.27,
+          "top1_pct": 94.64
+        }
+      ]
+    }
+  ],
+  "multi_turn_agent": [
+    {
+      "benchmark": "multi-turn-agent",
+      "gpu_label": "1× R9700",
+      "id": "r9700x1-qwen4-35b-multi-turn-agent",
+      "kv_dtype": "rotg4:k4v4:s0",
+      "model": "Qwen4-35B-A3B",
+      "quant": "EXL3-INT8 4bpw",
+      "topology": "TP=1, EP=1",
+      "gpu_count": 1,
+      "public": true,
+      "workload": {
+        "l2_ram_budget_mib": 2048,
+        "l3_ssd_budget_mib": 8192,
+        "overflow_ratio": 3.0,
+        "sessions": 12,
+        "think_time_s": 0.0,
+        "turns_per_session": 8,
+        "vram_kv_budget_gib": 0.6,
+        "working_set_gib": 1.79,
+        "hardware_note": "1× R9700 32 GiB · shelf 71c3d088 (2026-12-12) · c=4 concurrent · 12 sessions × 8 turns (16Ki initial prefix per session, 128 input / 128 output tok per turn) · 4 GPU cache slots · Samsung SSD 990 PRO 4TB (io_uring async direct I/O)"
+      },
+      "modes": [
+        {
+          "command": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 ./build/shelf-bench multi-turn --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out multi_turn_cache_off.json --mode cache_off --sessions 12 --turns 8 --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 --max-conc 4 --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric --device 0",
+          "id": "cache_off",
+          "label": "Cache OFF",
+          "short_label": "OFF",
+          "hit_rate_l1_pct": 0.0,
+          "hit_rate_l2_pct": 0.0,
+          "hit_rate_l3_pct": 0.0,
+          "hit_rate_total_pct": 0.0,
+          "p50_ttft_ms": 5031.3,
+          "p90_interactivity_tps": 13.1,
+          "p90_ttft_ms": 7940.7,
+          "recompute_avoided_pct": 0.0,
+          "total_throughput_tps": 53.9
+        },
+        {
+          "command": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 ./build/shelf-bench multi-turn --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out multi_turn_l1_only.json --mode l1_only --sessions 12 --turns 8 --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 --max-conc 4 --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric --l1-checkpoints 4 --device 0",
+          "id": "l1_only",
+          "label": "L1 VRAM only",
+          "short_label": "L1",
+          "hit_rate_l1_pct": 47.9,
+          "hit_rate_l2_pct": 0.0,
+          "hit_rate_l3_pct": 0.0,
+          "hit_rate_total_pct": 47.9,
+          "p50_ttft_ms": 2144.0,
+          "p90_interactivity_tps": 13.3,
+          "p90_ttft_ms": 6547.0,
+          "recompute_avoided_pct": 47.6,
+          "total_throughput_tps": 85.6
+        },
+        {
+          "command": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 ./build/shelf-bench multi-turn --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out multi_turn_l1_l2_ram.json --mode l1_l2_ram --sessions 12 --turns 8 --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 --max-conc 4 --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric --l1-checkpoints 4 --l2-mib 2048 --device 0",
+          "id": "l1_l2_ram",
+          "label": "L1 + L2 RAM",
+          "short_label": "L1+L2",
+          "hit_rate_l1_pct": 38.5,
+          "hit_rate_l2_pct": 18.8,
+          "hit_rate_l3_pct": 0.0,
+          "hit_rate_total_pct": 57.3,
+          "p50_ttft_ms": 2152.7,
+          "p90_interactivity_tps": 13.0,
+          "p90_ttft_ms": 6668.4,
+          "recompute_avoided_pct": 56.6,
+          "total_throughput_tps": 91.1
+        },
+        {
+          "command": "ROCR_VISIBLE_DEVICES=\"$R9700_DEVICE\" HSA_ENABLE_SDMA=0 ./build/shelf-bench multi-turn --model-dir \"$MODEL_QWEN4_35B\" --prompt-corpus \"$PROMPT_CORPUS\" --suffix-corpus \"$SUFFIX_CORPUS\" --out multi_turn_l1_l2_l3_ssd.json --mode l1_l2_l3_ssd --sessions 12 --turns 8 --prefix-tokens 16384 --turn-prompt-tokens 128 --turn-gen-tokens 128 --max-conc 4 --kv-cache-dtype rotg4:k4v4:s0 --prefix-cache-policy geometric --l1-checkpoints 4 --l2-mib 2048 --l3-mib 8192 --l3-dir \"$WORKDIR/kv_tier_l3\" --device 0",
+          "id": "l1_l2_l3_ssd",
+          "label": "L1 + L2 RAM + L3 SSD",
+          "short_label": "L1+L2+L3",
+          "hit_rate_l1_pct": 29.2,
+          "hit_rate_l2_pct": 25.0,
+          "hit_rate_l3_pct": 33.3,
+          "hit_rate_total_pct": 87.5,
+          "p50_ttft_ms": 1138.4,
+          "p90_interactivity_tps": 12.8,
+          "p90_ttft_ms": 2080.2,
+          "recompute_avoided_pct": 87.4,
+          "total_throughput_tps": 121.1
+        }
+      ]
+    }
+  ]
+}
