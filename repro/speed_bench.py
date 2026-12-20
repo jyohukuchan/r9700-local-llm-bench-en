@@ -15,6 +15,7 @@ Key protocol rules:
 from __future__ import annotations
 
 import json
+import math
 import re
 import statistics
 import time
@@ -23,7 +24,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from .bench_config import (
     CONCURRENCY_LEVELS,
@@ -52,6 +53,84 @@ from .cutoff import (
 
 CTX_CODE_VERIFY_RETRY_SEED_SHIFT = 500
 CONC_CODE_VERIFY_RETRY_SEED_SHIFT = 500
+CV_WARN_THRESHOLD_PCT = 10.0
+
+
+def percentile(values: Sequence[Any], q: float) -> float | None:
+    """Linear-interpolated percentile used by the daily and development benches."""
+    ordered = sorted(float(v) for v in values if v is not None and math.isfinite(float(v)))
+    if not ordered:
+        return None
+    if len(ordered) == 1:
+        return round(ordered[0], 3)
+    idx = (len(ordered) - 1) * float(q)
+    lo = int(math.floor(idx))
+    hi = int(math.ceil(idx))
+    value = ordered[lo] + (idx - lo) * (ordered[hi] - ordered[lo])
+    return round(value, 3)
+
+
+def compute_cv_pct(values: Sequence[Any]) -> float:
+    """Return the sample coefficient of variation in percent (0 for fewer than two samples)."""
+    clean = [float(v) for v in values if v is not None and math.isfinite(float(v))]
+    if len(clean) < 2:
+        return 0.0
+    mean_value = statistics.mean(clean)
+    if mean_value <= 0.0:
+        return 0.0
+    return round(100.0 * statistics.stdev(clean) / mean_value, 3)
+
+
+def _itl_gaps_ms(timings: Sequence[Any]) -> list[float]:
+    """Collect inter-update gaps from relative per-request streaming timestamps."""
+    gaps: list[float] = []
+    for timing in timings:
+        timestamps = sorted(float(v) for v in (getattr(timing, "token_timestamps_s", ()) or ()))
+        gaps.extend((b - a) * 1000.0 for a, b in zip(timestamps, timestamps[1:]) if b > a)
+    return gaps
+
+
+def _mean_accept_from_stats(stats: list[dict[str, Any]]) -> float | None:
+    """Normalize and pool both speculative-stat spellings to mean accepted length tau."""
+    if not stats:
+        return None
+    rounds = 0
+    accepted = 0
+    for stat in stats:
+        if stat.get("rounds") is not None:
+            rounds += int(stat.get("rounds", 0))
+            accepted += int(stat.get("accepted_tokens", 0))
+        else:
+            rounds += int(stat.get("draft_rounds", 0))
+            accepted += int(stat.get("accepted_drafts", 0))
+    return round(accepted / rounds, 3) if rounds > 0 else None
+
+
+def _itl_fields(timings: Sequence[Any], *, include_itl: bool = True) -> dict[str, Any]:
+    """Build backward-compatible ITL/update-gap fields from streaming timings."""
+    gaps = _itl_gaps_ms(timings)
+    stats: list[dict[str, Any]] = []
+    for timing in timings:
+        spec_stats = getattr(timing, "speculative_stats", None)
+        if isinstance(spec_stats, dict):
+            stats.append(spec_stats)
+    one_to_one = include_itl and not stats
+    p50 = percentile(gaps, 0.50)
+    p95 = percentile(gaps, 0.95)
+    p99 = percentile(gaps, 0.99)
+    tau = _mean_accept_from_stats(stats)
+    return {
+        "itl_1to1": one_to_one,
+        "itl_p50_ms": p50 if one_to_one else None,
+        "itl_p95_ms": p95 if one_to_one else None,
+        "itl_p99_ms": p99 if one_to_one else None,
+        "update_gap_p50_ms": p50,
+        "update_gap_p95_ms": p95,
+        "update_gap_p99_ms": p99,
+        "itl_samples": len(gaps),
+        "mean_accept": tau,
+        "mean_accept_length_tau": tau,
+    }
 
 # 16 diverse real coding tasks derived from Track B (prepare_prompts.py),
 # spanning Python, C++20, Rust, and TypeScript (full implementations + comprehensive unit tests).
@@ -606,6 +685,10 @@ class RequestTiming:
     task_id: str | None = None
     content_excerpt: str | None = None
     reasoning_excerpt: str | None = None
+    # Relative streaming update timestamps and optional speculative statistics.
+    # They are measurement inputs only and are never emitted as raw public payloads.
+    token_timestamps_s: tuple[float, ...] = ()
+    speculative_stats: dict[str, Any] | None = None
 
 
 def send_openai_streaming_request(
@@ -668,11 +751,14 @@ def send_openai_streaming_request(
     usage_completion_tokens: int | None = None
     usage_reasoning_tokens: int | None = None
     finish_reason: str | None = None
+    token_times_abs: list[float] = []
+    speculative_stats: dict[str, Any] | None = None
 
     def _record_reasoning(text: str, now: float) -> None:
         nonlocal t_first_tok_abs, reasoning_chunks, reasoning_chars, reasoning_excerpt_bytes
         if not text:
             return
+        token_times_abs.append(now)
         if t_first_tok_abs is None:
             t_first_tok_abs = now
         reasoning_chunks += 1
@@ -685,6 +771,7 @@ def send_openai_streaming_request(
         nonlocal t_first_tok_abs, t_first_content_tok_abs, content_chunks, content_chars
         if not text:
             return
+        token_times_abs.append(now)
         if t_first_tok_abs is None:
             t_first_tok_abs = now
         if t_first_content_tok_abs is None:
@@ -705,6 +792,10 @@ def send_openai_streaming_request(
                 evt = json.loads(data_str)
             except json.JSONDecodeError:
                 continue
+            if isinstance(evt.get("speculative_stats"), dict):
+                speculative_stats = evt["speculative_stats"]
+            elif isinstance(evt.get("mtp_stats"), dict):
+                speculative_stats = evt["mtp_stats"]
             usage = evt.get("usage")
             if isinstance(usage, dict):
                 if usage.get("prompt_tokens") is not None:
@@ -828,6 +919,7 @@ def send_openai_streaming_request(
         if not code_ok
         else None
     )
+    relative_token_times = tuple(max(0.0, ts - origin) for ts in token_times_abs)
 
     return RequestTiming(
         prompt_tokens=prompt_toks,
@@ -855,6 +947,8 @@ def send_openai_streaming_request(
         task_id=task_id,
         content_excerpt=content_excerpt,
         reasoning_excerpt=reasoning_excerpt,
+        token_timestamps_s=relative_token_times,
+        speculative_stats=speculative_stats,
     )
 
 
@@ -977,6 +1071,7 @@ def aggregate_concurrency_timings(
         "completion_tokens_max": max(comp_tokens_list),
         "completion_tokens_mean": round(statistics.mean(comp_tokens_list), 2),
     }
+    out.update(_itl_fields(timings))
     if expected_output_tokens is not None:
         early_eos = sum(1 for c in comp_tokens_list if c < expected_output_tokens)
         out["early_eos_count"] = early_eos
@@ -1072,6 +1167,8 @@ def run_concurrency_trial(
                 task_id=rt.task_id if rt.task_id is not None else task_id,
                 content_excerpt=rt.content_excerpt,
                 reasoning_excerpt=rt.reasoning_excerpt,
+                token_timestamps_s=getattr(rt, "token_timestamps_s", ()),
+                speculative_stats=getattr(rt, "speculative_stats", None),
             )
         else:
             if rt.request_id is None:
@@ -1179,6 +1276,7 @@ def run_openai_speed_matrix(
     retry_on_code_verify_failure: bool = True,
     diagnostics_dir: Path | None = None,
     request_fn: Callable[..., RequestTiming] = send_openai_streaming_request,
+    cv_warn_threshold_pct: float = CV_WARN_THRESHOLD_PCT,
 ) -> dict[str, Any]:
     """Run full Option B code-workload speed matrix: ctx sweep (tg128, non-thinking) + concurrency sweep (pp2048 -> tg1024, think<=512)."""
     conc_thinking = engine != "rad"
@@ -1419,6 +1517,10 @@ def run_openai_speed_matrix(
                 "completion_tokens_max": max(comp_vals),
                 "trial_decode_tps": [round(float(s.decode_tps), 2) for s in samples],
             }
+            ctx_cell.update(_itl_fields(samples))
+            ctx_cell["cv_pct"] = compute_cv_pct(tps_vals)
+            ctx_cell["cv_warn_threshold_pct"] = float(cv_warn_threshold_pct)
+            ctx_cell["cv_warning"] = bool(len(samples) >= 2 and ctx_cell["cv_pct"] > float(cv_warn_threshold_pct))
             if div_ratio is not None:
                 ctx_cell["trial_divergence_ratio"] = div_ratio
             if warmup_spike_recovered:
@@ -1677,6 +1779,22 @@ def run_openai_speed_matrix(
                 "early_eos_count": early_eos_total,
                 "all_reached_output_tokens": early_eos_total == 0,
             }
+            for field in (
+                "itl_p50_ms", "itl_p95_ms", "itl_p99_ms",
+                "update_gap_p50_ms", "update_gap_p95_ms", "update_gap_p99_ms",
+                "mean_accept", "mean_accept_length_tau", "wall_s",
+            ):
+                values = [float(r[field]) for r in trial_results if r.get(field) is not None]
+                if values:
+                    cell_out[field] = round(statistics.median(values), 3)
+            cell_out["itl_1to1"] = all(bool(r.get("itl_1to1")) for r in trial_results)
+            cell_out["itl_samples"] = sum(int(r.get("itl_samples", 0)) for r in trial_results)
+            cell_out["cv_pct"] = compute_cv_pct(conc_tps_vals)
+            cell_out["cv_warn_threshold_pct"] = float(cv_warn_threshold_pct)
+            cell_out["cv_warning"] = bool(
+                len(trial_results) >= 2 and cell_out["cv_pct"] > float(cv_warn_threshold_pct)
+            )
+            cell_out["trial_wall_s"] = [round(float(r["wall_s"]), 4) for r in trial_results if r.get("wall_s") is not None]
             if conc_div_ratio is not None:
                 cell_out["trial_divergence_ratio"] = conc_div_ratio
             if conc_spike_recovered:
@@ -1744,6 +1862,7 @@ def run_openai_speed_matrix(
         },
         "min_user_decode_tps": min_user_decode_tps,
         "ignore_eos": bool(ignore_eos),
+        "cv_warn_threshold_pct": float(cv_warn_threshold_pct),
         "ctx_sweep": ctx_sweep,
         "concurrency_sweep": concurrency_sweep,
     }

@@ -47,6 +47,7 @@
     chartEmptySeries: "No series match the selected filters",
     profileChartAria: (model, gpu, axis) => `${model} ${gpu} Decode chart (${axis})`,
     peakTotalCallout: "Peak Total Throughput (c=16)",
+    peakTotalCallout32: "Peak Total Throughput (c=32)",
     peakPerUserCallout: "Peak Per-user (c=1)",
     legendNoSeries: "No series selected",
     longCtxTitle: "Long-Context Performance",
@@ -1322,10 +1323,26 @@
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fillAttr}" stroke="${strokeAttr}" stroke-width="${sw}" />`;
   }
 
+  function getProfileConcurrencies(profile, overlayIds = []) {
+    const has32 = (p) =>
+      (p?.series || []).some(
+        (s) =>
+          typeof getSeriesValue(s, 32, "per_user") === "number" ||
+          typeof getSeriesValue(s, 32, "total") === "number"
+      );
+    if (has32(profile)) return [1, 2, 4, 8, 16, 32];
+    for (const ovId of overlayIds) {
+      if (has32(findMatchingProfile(ovId, profile.id))) return [1, 2, 4, 8, 16, 32];
+    }
+    return CONCURRENCIES;
+  }
+
   function buildChartSvg(profile, visibleSeries, overlayIds) {
     if (!visibleSeries.length) {
       return `<div class="chart-empty">${escapeHtml(I18N.chartEmptySeries)}</div>`;
     }
+
+    const profileConcs = getProfileConcurrencies(profile, overlayIds);
 
     // Height:Width = 3:4 (4:3 landscape chart)
     const W = 800;
@@ -1337,7 +1354,7 @@
     // Collect all values for Y scale
     let rawMax = 0;
     for (const s of visibleSeries) {
-      for (const c of CONCURRENCIES) {
+      for (const c of profileConcs) {
         const v = getSeriesValue(s, c, state.metric);
         if (typeof v === "number" && v > rawMax) rawMax = v;
       }
@@ -1345,7 +1362,7 @@
         const ovProfile = findMatchingProfile(ovId, profile.id);
         const ovSeries = findMatchingSeries(ovProfile, s.id);
         if (!ovSeries) continue;
-        for (const c of CONCURRENCIES) {
+        for (const c of profileConcs) {
           const v = getSeriesValue(ovSeries, c, state.metric);
           if (typeof v === "number" && v > rawMax) rawMax = v;
         }
@@ -1354,7 +1371,7 @@
 
     const yMax = niceMax(rawMax);
     const tickCount = 5;
-    const xPos = (idx) => pad.left + (plotW * idx) / (CONCURRENCIES.length - 1);
+    const xPos = (idx) => pad.left + (plotW * idx) / (profileConcs.length - 1);
     const yPos = (val) => pad.top + plotH * (1 - Math.max(0, val) / yMax);
     const bgSurface = getCssVar("--bg-surface") || "#111621";
 
@@ -1369,7 +1386,7 @@
       );
     }
 
-    const xLabels = CONCURRENCIES.map((c, idx) => {
+    const xLabels = profileConcs.map((c, idx) => {
       const x = xPos(idx);
       return `
         <line x1="${x.toFixed(1)}" y1="${pad.top + plotH}" x2="${x.toFixed(1)}" y2="${pad.top + plotH + 7}" class="chart-axis" />
@@ -1392,8 +1409,8 @@
         const color = getCssVar(meta.colorVar) || "#38bdf8";
 
         const pts = [];
-        for (let idx = 0; idx < CONCURRENCIES.length; idx += 1) {
-          const v = getSeriesValue(ovSeries, CONCURRENCIES[idx], state.metric);
+        for (let idx = 0; idx < profileConcs.length; idx += 1) {
+          const v = getSeriesValue(ovSeries, profileConcs[idx], state.metric);
           if (typeof v === "number") {
             pts.push({ x: xPos(idx), y: yPos(v) });
           }
@@ -1418,8 +1435,8 @@
       const meta = SERIES_META[s.group] || SERIES_META.ar;
       const color = getCssVar(meta.colorVar) || "#38bdf8";
       const pts = [];
-      for (let idx = 0; idx < CONCURRENCIES.length; idx += 1) {
-        const v = getSeriesValue(s, CONCURRENCIES[idx], state.metric);
+      for (let idx = 0; idx < profileConcs.length; idx += 1) {
+        const v = getSeriesValue(s, profileConcs[idx], state.metric);
         if (typeof v === "number") {
           pts.push({ x: xPos(idx), y: yPos(v), val: v, idx });
         }
@@ -1439,11 +1456,11 @@
     }
 
     // Hover crosshair + column hitboxes
-    const colWidth = plotW / (CONCURRENCIES.length - 1);
-    const hitCols = CONCURRENCIES.map((c, idx) => {
+    const colWidth = plotW / (profileConcs.length - 1);
+    const hitCols = profileConcs.map((c, idx) => {
       const cx = xPos(idx);
       const xStart = idx === 0 ? pad.left - 18 : cx - colWidth / 2;
-      const xEnd = idx === CONCURRENCIES.length - 1 ? W - pad.right + 18 : cx + colWidth / 2;
+      const xEnd = idx === profileConcs.length - 1 ? W - pad.right + 18 : cx + colWidth / 2;
       return `<rect x="${xStart.toFixed(1)}" y="${pad.top - 10}" width="${(xEnd - xStart).toFixed(1)}" height="${plotH + 22}" class="chart-hit-col" data-profile-id="${escapeHtml(profile.id)}" data-c-index="${idx}" data-c="${c}" data-cx="${cx.toFixed(1)}" />`;
     }).join("");
 
@@ -1472,7 +1489,8 @@
     const metricMeta = getMetricMeta();
 
     // Peak callout on top-right of card
-    const targetC = state.metric === "total" ? 16 : 1;
+    const profileConcs = getProfileConcurrencies(profile, overlayIds);
+    const targetC = state.metric === "total" ? (profileConcs.includes(32) ? 32 : 16) : 1;
     let peakVal = null;
     let peakSeries = null;
     for (const s of visibleSeries) {
@@ -1515,13 +1533,18 @@
     const prevPf = primaryCompareProfile?.prefill_summary || null;
     const pfC1Delta = prevPf ? computeDelta(pf.c1?.tok_s, prevPf.c1?.tok_s) : null;
     const pfC16Delta = prevPf ? computeDelta(pf.c16?.tok_s, prevPf.c16?.tok_s) : null;
+    const pfC32Delta = prevPf && pf.c32?.tok_s != null ? computeDelta(pf.c32?.tok_s, prevPf.c32?.tok_s) : null;
     const ttftC1Delta = prevPf ? computeLowerIsBetterDelta(pf.c1?.ttft_ms, prevPf.c1?.ttft_ms) : null;
     const ttftC16Delta = prevPf ? computeLowerIsBetterDelta(pf.c16?.ttft_ms, prevPf.c16?.ttft_ms) : null;
+    const ttftC32Delta = prevPf && pf.c32?.ttft_ms != null ? computeLowerIsBetterDelta(pf.c32?.ttft_ms, prevPf.c32?.ttft_ms) : null;
     const ttftC1Title = ttftC1Delta && primaryCompareMeta
       ? `TTFT c=1 vs ${primaryCompareMeta.short_label}: ${formatInt(prevPf.c1?.ttft_ms)} ms (${ttftC1Delta.pctText})`
       : "";
     const ttftC16Title = ttftC16Delta && primaryCompareMeta
       ? `TTFT c=16 vs ${primaryCompareMeta.short_label}: ${formatInt(prevPf.c16?.ttft_ms)} ms (${ttftC16Delta.pctText})`
+      : "";
+    const ttftC32Title = ttftC32Delta && primaryCompareMeta
+      ? `TTFT c=32 vs ${primaryCompareMeta.short_label}: ${formatInt(prevPf.c32?.ttft_ms)} ms (${ttftC32Delta.pctText})`
       : "";
 
     // Long context rows
@@ -1587,7 +1610,7 @@
           </div>
 
           <div class="card-callout">
-            <div class="callout-label">${escapeHtml(state.metric === "total" ? I18N.peakTotalCallout : I18N.peakPerUserCallout)}</div>
+            <div class="callout-label">${escapeHtml(state.metric === "total" ? (targetC === 32 ? I18N.peakTotalCallout32 : I18N.peakTotalCallout) : I18N.peakPerUserCallout)}</div>
             <div class="callout-value tabular">${peakVal !== null ? formatNum(peakVal, 1) : "—"}</div>
             <div class="callout-sub">
               <span>${escapeHtml(peakSeries ? `${peakSeries.label} · ${metricMeta.shortUnit}` : "—")}</span>
@@ -1621,6 +1644,13 @@
               <span class="prefill-ttft" title="${escapeHtml(ttftC16Title)}">TTFT ${formatInt(pf.c16?.ttft_ms)} ms</span>
               ${pfC16Delta ? `<span class="delta-inline ${pfC16Delta.cls}" title="Prefill c=16 vs ${escapeHtml(primaryCompareMeta?.short_label || "")}">${pfC16Delta.pctText}</span>` : ""}
             </span>
+            ${pf.c32?.tok_s != null ? `
+            <span class="prefill-item">
+              <span class="prefill-c">c=32</span>
+              <span class="prefill-speed">${formatInt(pf.c32?.tok_s)} tok/s</span>
+              <span class="prefill-ttft" title="${escapeHtml(ttftC32Title)}">TTFT ${formatInt(pf.c32?.ttft_ms)} ms</span>
+              ${pfC32Delta ? `<span class="delta-inline ${pfC32Delta.cls}" title="Prefill c=32 vs ${escapeHtml(primaryCompareMeta?.short_label || "")}">${pfC32Delta.pctText}</span>` : ""}
+            </span>` : ""}
           </div>
         </div>
 
