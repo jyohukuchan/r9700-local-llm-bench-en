@@ -1,7 +1,7 @@
 {
   "data_mode": "measured",
-  "default_snapshot_id": "2026-12-21_1370fe60",
-  "notice": "2026-12-21 · shelf 1370fe60 · 12 published cards · 6 recommended profiles on R9700 · Option B pp2048→tg1024",
+  "default_snapshot_id": "2026-12-24_4d17155c",
+  "notice": "2026-12-24 · shelf 4d17155c · 12 published cards · 6 recommended profiles on R9700 · Option B pp2048→tg1024",
   "project": "shelf",
   "schema_version": "1.1",
   "title": "R9700 Local LLM Benchmark",
@@ -20,12 +20,12 @@
   ],
   "snapshots": [
     {
-      "commit": "1370fe60",
-      "date": "2026-12-21",
-      "file": "data/snapshots/2026-12-21_1370fe60.json",
-      "id": "2026-12-21_1370fe60",
-      "label": "Latest (2026-12-21)",
-      "note": "Daily measurements for nine series on one R9700. Other configurations retain their previous measurements.",
+      "commit": "4d17155c",
+      "date": "2026-12-24",
+      "file": "data/snapshots/2026-12-24_4d17155c.json",
+      "id": "2026-12-24_4d17155c",
+      "label": "Latest (2026-12-24)",
+      "note": "Daily measurements for nine series plus KV tiering and multi-turn agent benchmarks on one R9700 (RAD's 4 corrupted cells and Strata Balanced's 128Ki page fault / c=1 TTFT masked invalid). Other configurations retain their previous measurements.",
       "role": "latest",
       "short_label": "Latest"
     },
@@ -34,51 +34,49 @@
       "date": "2026-12-20",
       "file": "data/snapshots/2026-12-20_c4d04e82.json",
       "id": "2026-12-20_c4d04e82",
-      "label": "1d ago (2026-12-20)",
-      "note": "Daily measurements for nine series plus KV tiering and multi-turn agent benchmarks on one R9700. Other configurations retain their previous measurements.",
-      "role": "history",
-      "short_label": "1d ago"
-    },
-    {
-      "commit": "139f73e2",
-      "date": "2026-12-19",
-      "file": "data/snapshots/2026-12-19_139f73e2.json",
-      "id": "2026-12-19_139f73e2",
-      "label": "2d ago (2026-12-19)",
-      "note": "2026-12-19 · shelf 139f73e2 · 6 TP profiles including Mistral 5 Nano · 9 engine series, 6 measured today including hipfire in AR mode (hipcc 7.17). Radiance 2.10.0 uses December 17 data due to an IQ4R-V4 startup failure. Strata Balanced and llama.cpp use December 18 data due to pending model conversion and large c=1 trial differences, respectively.",
-      "role": "history",
-      "short_label": "2d ago"
-    },
-    {
-      "commit": "f18148e0",
-      "date": "2026-12-17",
-      "file": "data/snapshots/2026-12-17_f18148e0.json",
-      "id": "2026-12-17_f18148e0",
-      "label": "4d ago (2026-12-17)",
+      "label": "4d ago (2026-12-20)",
       "note": "Daily measurements for nine series plus KV tiering and multi-turn agent benchmarks on one R9700. Other configurations retain their previous measurements.",
       "role": "history",
       "short_label": "4d ago"
     },
     {
-      "commit": "6c6949d7",
-      "date": "2026-12-15",
-      "file": "data/snapshots/2026-12-15_6c6949d7.json",
-      "id": "2026-12-15_6c6949d7",
-      "label": "6d ago (2026-12-15)",
-      "note": "Daily measurements for nine series on one R9700. Other configurations retain their previous measurements.",
+      "commit": "dc670140",
+      "date": "2026-12-18",
+      "file": "data/snapshots/2026-12-18_dc670140.json",
+      "id": "2026-12-18_dc670140",
+      "label": "6d ago (2026-12-18)",
+      "note": "Measured results from 2026-12-18 (1× R9700 9-series daily benchmark on shelf dc670140; radiance 2.10.0 [666dc2024] carried forward from 2026-12-17 due to 2.10.1 moe_gemm_q_gated IQ4R-V4 startup regression; rad measured on previous e1ae05f22 due to v0.91.0 Cargo.lock mismatch; other sections carried forward from latest measured runs)",
       "role": "history",
       "short_label": "6d ago"
     }
   ],
   "archive": [
     {
-      "commit": "dc670140",
-      "date": "2026-12-18",
-      "file": "data/snapshots/2026-12-18_dc670140.json",
-      "id": "2026-12-18_dc670140",
-      "label": "2026-12-18",
+      "commit": "139f73e2",
+      "date": "2026-12-19",
+      "file": "data/snapshots/2026-12-19_139f73e2.json",
+      "id": "2026-12-19_139f73e2",
+      "label": "2026-12-19",
       "role": "history",
-      "short_label": "2026-12-18"
+      "short_label": "2026-12-19"
+    },
+    {
+      "commit": "f18148e0",
+      "date": "2026-12-17",
+      "file": "data/snapshots/2026-12-17_f18148e0.json",
+      "id": "2026-12-17_f18148e0",
+      "label": "2026-12-17",
+      "role": "history",
+      "short_label": "2026-12-17"
+    },
+    {
+      "commit": "6c6949d7",
+      "date": "2026-12-15",
+      "file": "data/snapshots/2026-12-15_6c6949d7.json",
+      "id": "2026-12-15_6c6949d7",
+      "label": "2026-12-15",
+      "role": "history",
+      "short_label": "2026-12-15"
     },
     {
       "commit": "3875044d",
